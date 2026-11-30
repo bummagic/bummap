@@ -179,9 +179,14 @@ if need and VW and not DRY:
         try:
             with urllib.request.urlopen(urllib.request.Request(u, headers={'Referer': 'https://bummagic.github.io/bummap/'}), timeout=15) as r: j = json.loads(r.read())
             pt = j['response']['result']['point']; LOC[k] = [round(float(pt['x']), 5), round(float(pt['y']), 5)]; found += 1
-        except Exception: pass
+        except Exception as e:
+            if not found and not globals().get('_vwe'): globals()['_vwe'] = 1; print('브이월드 지오코더 실패 예:', str(e)[:200], str(locals().get('j', ''))[:300])
         time.sleep(0.4)
 print('위치 모르는 주소', len(need), '새로 찾음', found)
+# 못 찾은 주소 목록(브이월드가 해외 서버 요청을 막는 경우 등) → 내장 브라우저에서 지오코딩해 apt_loc.json에 보태기용
+left = sorted(k for k in need if k not in LOC)
+with open(P('pipeline', 'apt_need.json'), 'w') as f:
+    f.write('[\n' + ',\n'.join(json.dumps([k, ' '.join(x for x in [SDN.get(k[:2], ''), SGN.get(k[:5], ''), k.split('|', 1)[1]] if x)], ensure_ascii=False) for k in left) + '\n]\n')
 with open(LOCF, 'w') as f:
     f.write('{\n' + ',\n'.join(json.dumps(k, ensure_ascii=False) + ':' + json.dumps(v) for k, v in sorted(LOC.items())) + '\n}\n')
 E = os.path.join(tempfile.gettempdir(), 'empty.json'); open(E, 'w').write('{}')

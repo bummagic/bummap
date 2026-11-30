@@ -101,7 +101,7 @@
 - 매일 05:23(KST) `pipeline/update_apt.py`가 돈다. **저장소 Secret `DATA_GO_KR_KEY`**(공공데이터포털 인코딩 키, 활용신청: 아파트 매매 실거래가 상세·아파트 전월세 실거래가)가 있어야 한다. 키는 Secret에만 두고 파일·문서에 쓰지 않는다.
 - 원본 월 묶음(`T_YYYYMM.json.gz`·`R_YYYYMM.json.gz`)은 저장소가 아니라 Actions 캐시(`rtcache`)에 둔다. 최근 3개월은 매일 다시 받고(신고 30일·해제 반영), 36개월까지 빈 달은 API별 하루 9,500회 안에서 최근 달부터 채운다(처음 한두 날). 캐시가 지워지면 다시 채운다.
 - 최근 12개월이 다 모이면 `build_apt.py`로 `data/apt.json`(한 줄에 한 단지 — git이 바뀐 줄만 저장)과 **`data/apt_h/<시군구코드>.json`**(전체 기간 면적별 월별 [월 번호, 매매 중앙값(만원), 건수]·전세 같은 꼴, 키 "동 지번|단지명")을 만든다. 12개월이 덜 모였으면 빌드하지 않는다(지도 자료가 줄지 않게).
-- 위치: `pipeline/apt_loc.json`("시군구코드|동 지번" → [lon,lat], 기존 apt.json에서 만듦). 새 단지는 브이월드 지오코더(PARCEL, vwkey.js의 키, 시군구 이름은 `pipeline/sgg_names.json`)로 찾아 보탠다(하루 600곳까지, 실패하면 다음 날 다시).
+- 위치: `pipeline/apt_loc.json`("시군구코드|동 지번" → [lon,lat], 기존 apt.json에서 만듦). 새 단지 위치: 브이월드는 GitHub(해외) 서버 요청에 502를 돌려줘 Actions에서는 못 찾는다(8번 연속 실패하면 중단). 못 찾은 주소는 `pipeline/apt_need.json`([키, 전체 주소])에 남으므로, 가끔 내장 브라우저로 사이트(bummagic.github.io)를 열어 vwkey.js 키로 브이월드 지오코더를 JSONP(callback, domain=bummagic.github.io, PARCEL→ROAD)로 불러 찾은 좌표를 apt_loc.json에 보탠다(2026-11-30: 157곳 중 61곳; 나머지는 지번이 아직 등록 안 된 신규 단지 등). 다음 자동 실행 때 지도에 들어간다.
 - 관심 단지 알림(선택): Secret `WATCH_KEYS`(지도 아파트 탭 '즐겨찾는 단지 → 알림 목록 복사' 내용: 줄마다 `시군구코드|동 지번|단지명`), `TELEGRAM_TOKEN`(텔레그램 @BotFather로 만든 봇 토큰), `TELEGRAM_CHAT`(내 대화방 번호: 봇에게 아무 말을 보낸 뒤 `https://api.telegram.org/bot<토큰>/getUpdates`의 chat.id). 다시 받은 달에 새로 생긴 매매가 있으면 보낸다.
 - 화면: 지도 문구의 실거래 기간은 apt.json의 from·to·ref를 읽어 표시. 단지 카드 '면적별 흐름'(최대 36개월, 면적 고르기), 즐겨찾기 비교 그림 '최대 3년 · 대표 면적'.
 - 시험: `RTDIR=<원본 폴더> APT_DRY=1 python3 pipeline/update_apt.py`(받기 없이 캐시만으로 빌드).

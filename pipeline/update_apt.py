@@ -172,14 +172,17 @@ try: VW = re.search(r"'([^']+)'", open(P('vwkey.js')).read()).group(1)
 except Exception: pass
 found = 0
 if need and VW and not DRY:
+    fails = 0
     for k in list(need)[:600]:
+        if fails >= 8 and not found: print('브이월드 지오코더가 응답하지 않아 중단(내장 브라우저로 apt_need.json 처리)'); break
         sg, addr = k.split('|', 1); q = ' '.join(x for x in [SDN.get(sg[:2], ''), SGN.get(sg, ''), addr] if x)
         u = 'https://api.vworld.kr/req/address?' + urllib.parse.urlencode({'service': 'address', 'request': 'getcoord', 'version': '2.0', 'crs': 'epsg:4326',
             'address': q, 'refine': 'true', 'simple': 'false', 'format': 'json', 'type': 'PARCEL', 'key': VW, 'domain': 'https://bummagic.github.io'})
         try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers={'Referer': 'https://bummagic.github.io/bummap/'}), timeout=15) as r: j = json.loads(r.read())
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'Referer': 'https://bummagic.github.io/bummap/'}), timeout=8) as r: j = json.loads(r.read())
             pt = j['response']['result']['point']; LOC[k] = [round(float(pt['x']), 5), round(float(pt['y']), 5)]; found += 1
         except Exception as e:
+            fails += 1
             if not found and not globals().get('_vwe'): globals()['_vwe'] = 1; print('브이월드 지오코더 실패 예:', str(e)[:200], str(locals().get('j', ''))[:300])
         time.sleep(0.4)
 print('위치 모르는 주소', len(need), '새로 찾음', found)

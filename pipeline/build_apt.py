@@ -127,7 +127,11 @@ if HD:
             tt, jj = by[a]
             if sum(len(v) for v in tt.values()) < 2 and sum(len(v) for v in jj.values()) < 2: continue
             rows.append([a, [[i, round(med(v)), len(v)] for i, v in sorted(tt.items())], [[i, round(med(v)), len(v)] for i, v in sorted(jj.items())]])
-        if rows: H[kk[0]][kk[1] + '|' + kk[2]] = rows
+        # 개별 거래 전부: 매매 [계약일, 전용㎡, 만원, 층] 전체 기간, 전월세 [계약일, 전용㎡, 보증금, 월세, 층] 최근 RENTM개월 — 최신순
+        tl = sorted(([t[0], t[2], t[1], t[3]] for t in c['T'] if t[0] // 100 in HI), reverse=True)
+        rm = HM[-int(os.environ.get('RENTM', '24')):][0]
+        rl = sorted(([x[0], x[3], x[1], x[2], x[4]] for x in c['R'] if x[0] // 100 >= rm), reverse=True)
+        if rows or tl or rl: H[kk[0]][kk[1] + '|' + kk[2]] = {'a': rows, 't': tl, 'r': rl}
     for sg, D in H.items():
         with open(os.path.join(HD, sg + '.json'), 'w') as f:
             f.write('{"m":%s,"k":{\n' % jl([str(m) for m in HM])); f.write(',\n'.join(jl(k) + ':' + jl(v) for k, v in sorted(D.items()))); f.write('\n}}\n')

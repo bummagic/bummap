@@ -49,8 +49,8 @@ return {lon:g.longitude/RD,lat:g.latitude/RD,z:Math.log2(40075016.7*Math.cos(g.l
 const camAt=(lon,lat,Zm,Pt,Br,fovy)=>{const h=innerHeight||700,mpp=40075016.7*Math.cos(lat*RD)/(512*2**Zm),range=(h/2*mpp)/Math.tan(fovy/2),up=range*Math.cos(Pt*RD),hz=range*Math.sin(Pt*RD),dn=-hz*Math.cos(Br*RD),de=-hz*Math.sin(Br*RD);
  return {lon:lon+de/(111320*Math.cos(lat*RD)),lat:lat+dn/111320,h:Math.max(30,up),head:Br,pitch:-(90-Pt),range}};
 let ORB=0,ORBN=0,KICK=null;const kick=ms=>{clearInterval(KICK);const t0=Date.now();KICK=setInterval(()=>{try{ws3d.viewer.scene.requestRender()}catch(e){}if(Date.now()-t0>ms)clearInterval(KICK)},60)};
-const stopOrb=()=>{if(ORB){ORB=0;try{ws3d.viewer.camera.lookAtTransform(ws3d.common.Matrix4.IDENTITY)}catch(e){}}};
-let MK=[];const FS=innerWidth<600?12:14,FAR=1800;
+const stopOrb=()=>{PATH=0;if(ORB){ORB=0;try{ws3d.viewer.camera.lookAtTransform(ws3d.common.Matrix4.IDENTITY)}catch(e){}}};
+let MK=[],DOTN=0,PATH=0;const FS=innerWidth<600?12:14,FAR=1800;
 // 이름표 겹침 풀기: 화면 좌표로 상자를 재서 겹치면 옆·위로 비켜 놓음(중요한 이름표 먼저), 카메라가 움직이면 다시 계산
 let dclT=0,dclHook=false,LC=null;
 // 말꼬리: 이름표를 비켜 놓았으면 점에서 이름표까지 가는 선(화면 위 투명 캔버스에 매 프레임 그림)
@@ -80,15 +80,25 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.v
   if(m.v3c==='view'){cam.setView({destination:dest,orientation:ori});kick(3000)}else{cam.flyTo({destination:dest,orientation:ori,duration:m.dur||2});kick((m.dur||2)*1000+1500)}}
  else if(m.v3c==='orbit'){stopOrb();const c=camAt(m.lon,m.lat,m.z,m.p,m.b,fy),tgt=C.Cartesian3.fromDegrees(m.lon,m.lat,m.alt||0),t0=Date.now(),dur=(m.dur||8)*1000;
   const id=ORB=++ORBN,step=()=>{if(ORB!==id)return;const k=Math.min(1,(Date.now()-t0)/dur);try{cam.lookAt(tgt,new C.HeadingPitchRange((m.b+m.deg*k)*RD,-(90-m.p)*RD,c.range));v.scene.requestRender()}catch(er){}if(k>=1)stopOrb();else requestAnimationFrame(step)};step()}
+ else if(m.v3c==='path'){// 드론 비행: 길을 따라 카메라가 낮게 날아감(진행 방향을 보며, 방향은 부드럽게 따라감)
+  stopOrb();const g=m.pts||[];if(g.length<2)return;const kmf=(a,b)=>Math.hypot((a[0]-b[0])*88.8,(a[1]-b[1])*111.2),cum=[0];for(let i=1;i<g.length;i++)cum.push(cum[i-1]+kmf(g[i-1],g[i]));const L=cum[cum.length-1]||1e-6;
+  const at=d=>{d=Math.max(0,Math.min(L,d));let i=1;while(i<g.length-1&&cum[i]<d)i++;const a=g[i-1],b=g[i],u=(d-cum[i-1])/((cum[i]-cum[i-1])||1);return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]};
+  const brg=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*RD),b[1]-a[1])/RD,la=Math.max(.06,L*.12);let bb=brg(g[0],at(la)),t0=performance.now(),last=t0;const dur=m.dur||3000,id=PATH=++ORBN;
+  const step=()=>{if(PATH!==id)return;const now=performance.now(),dt=now-last;last=now;const f=Math.min(1,(now-t0)/dur),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,d=L*e,q=at(d),bt=brg(q,at(d+la)),df=((bt-bb+540)%360)-180;if(d<L-la*.5)bb+=df*(1-Math.exp(-dt/450));
+   let gh=0;try{gh=v.scene.globe.getHeight(C.Cartographic.fromDegrees(q[0],q[1]))||0}catch(er){}const cc=camAt(q[0],q[1],m.z,m.p,bb,fy);try{cam.setView({destination:C.Cartesian3.fromDegrees(cc.lon,cc.lat,cc.h+gh),orientation:{heading:cc.head*RD,pitch:cc.pitch*RD,roll:0}});v.scene.requestRender()}catch(er){}
+   if(f<1)requestAnimationFrame(step);else PATH=0};step()}
  else if(m.v3c==='stop')stopOrb();
  else if(m.v3c==='clean'){document.body.classList.toggle('clean',!!m.on);['poi_base','poi_bound','poi_road'].forEach(id=>{try{const e2=v.map.getElementById(id);if(e2)m.on?e2.hide():e2.show()}catch(er){}})}
  else if(m.v3c==='marks'){if(v.entities){MK.forEach(x=>{v.entities.remove(x);if(x._el)x._el.remove()});MK=[];
-  (m.line||[]).forEach((L,li)=>{const col=C.Color.fromCssColorString((m.lc&&m.lc[li])||'#fab005'),all=C.Cartesian3.fromDegreesArray(L.flat());
-   // 점선이 출발지부터 목적지까지 찍히며 나아감(약 1.2초). 엔진에 점선·콜백이 없으면 실선 그대로
-   let mat=col;try{if(C.PolylineDashMaterialProperty)mat=new C.PolylineDashMaterialProperty({color:col,gapColor:C.Color.WHITE.withAlpha(.55),dashLength:18})}catch(er){}
-   let pos=all;if(C.CallbackProperty&&all.length>1){const t0=performance.now(),cum=[0];for(let i=1;i<all.length;i++)cum.push(cum[i-1]+C.Cartesian3.distance(all[i-1],all[i]));const T=cum[cum.length-1]||1,dur=Math.min(1600,Math.max(900,T*.5));let done=null;
-    pos=new C.CallbackProperty(()=>{if(done)return done;const f=Math.min(1,(performance.now()-t0)/dur),e=1-Math.pow(1-f,2),Lm=T*e,o=[all[0]];let i=1;for(;i<all.length&&cum[i]<=Lm;i++)o.push(all[i]);if(i<all.length){o.push(C.Cartesian3.lerp(all[i-1],all[i],(Lm-cum[i-1])/((cum[i]-cum[i-1])||1),new C.Cartesian3()))}if(o.length<2)o.push(all[0]);if(f>=1)done=all;return o},false);kick(dur+300)}
-   try{MK.push(v.entities.add({polyline:{positions:pos,width:7,material:mat,clampToGround:true}}))}catch(er){MK.push(v.entities.add({polyline:{positions:all,width:6,material:col,clampToGround:true}}))}});
+  // 길: 땅 높이(+2m)를 따라 옅은 선 + 그 위로 점이 단지 → 목적지 차례로 찍힘(ldur ms 동안, 드론 비행과 같은 속도). 땅에 붙이는(clamp) 점선은 엔진에서 깨져 보여 쓰지 않음
+  const did=++DOTN;(m.line||[]).forEach((L,li)=>{const col=C.Color.fromCssColorString((m.lc&&m.lc[li])||'#fab005'),gh=(lo,la)=>{try{const h=v.scene.globe.getHeight(C.Cartographic.fromDegrees(lo,la));return isFinite(h)?h:null}catch(er){return null}};
+   const D=[];for(let i=0;i<L.length;i++){if(i){const a=L[i-1],b2=L[i],n=Math.ceil(Math.hypot((b2[0]-a[0])*88800,(b2[1]-a[1])*111200)/15);for(let k=1;k<n;k++)D.push([a[0]+(b2[0]-a[0])*k/n,a[1]+(b2[1]-a[1])*k/n])}D.push(L[i])}
+   let lh=0;const H=D.map(q=>{const h=gh(q[0],q[1]);if(h!=null)lh=h;return lh+2.5}),P=D.map((q,i)=>C.Cartesian3.fromDegrees(q[0],q[1],H[i]));
+   try{MK.push(v.entities.add({polyline:{positions:P,width:5,material:col.withAlpha(.38),clampToGround:false}}))}catch(er){}
+   const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+C.Cartesian3.distance(P[i-1],P[i]));const T=cum[cum.length-1]||1,gap=Math.max(18,T/170),dots=[];
+   for(let d=0,i=1;d<=T;d+=gap){while(i<P.length-1&&cum[i]<d)i++;const u=(d-cum[i-1])/((cum[i]-cum[i-1])||1);dots.push({d,p:C.Cartesian3.lerp(P[i-1],P[i],Math.max(0,Math.min(1,u)),new C.Cartesian3())})}
+   const dur=m.ldur||Math.min(1600,Math.max(900,T*.5)),t0=performance.now(),E=dots.map(o=>{const e=v.entities.add({position:o.p,point:{pixelSize:8,color:col,outlineColor:C.Color.WHITE,outlineWidth:2,disableDepthTestDistance:Number.POSITIVE_INFINITY},show:dur<=1});MK.push(e);return e});
+   if(dur>1){const step=()=>{if(did!==DOTN)return;const f=Math.min(1,(performance.now()-t0)/dur),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,Lm=T*e;E.forEach((x,k)=>{const on=dots[k].d<=Lm;if(x.show!==on)x.show=on});v.scene.requestRender();if(f<1)requestAnimationFrame(step)};step()}});
   (m.pts||[]).forEach(q=>{q._dy=-4;let gh=0;try{gh=v.scene.globe.getHeight(C.Cartographic.fromDegrees(q.lon,q.lat))||0}catch(er){}try{const en=(v.entities.add({position:C.Cartesian3.fromDegrees(q.lon,q.lat,gh+(q.big?40:25)),label:{text:q.n||'',font:(q.big?'bold ':'500 ')+(FS+(q.big?2:0))+'px "Noto Sans KR",sans-serif',fillColor:C.Color.WHITE.withAlpha(0),style:C.LabelStyle.FILL,showBackground:false,verticalOrigin:C.VerticalOrigin.BOTTOM,pixelOffset:new C.Cartesian2(0,q._dy),disableDepthTestDistance:Number.POSITIVE_INFINITY}}));en._q=q;MK.push(en)}catch(er){}});DCL(1);kick(2200)}}
  else if(m.v3c==='blds'){// 도로명주소 건물을 직접 세움(지형 높이 위에 지상층수×3.1m) — 실사 모델이 없는 지역도 입체로, 이 단지만 주황
   const sc=v.scene;(window._BP||[]).forEach(q=>sc.primitives.remove(q));window._BP=null;

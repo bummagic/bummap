@@ -49,7 +49,7 @@ return {lon:g.longitude/RD,lat:g.latitude/RD,z:Math.log2(40075016.7*Math.cos(g.l
 const camAt=(lon,lat,Zm,Pt,Br,fovy)=>{const h=innerHeight||700,mpp=40075016.7*Math.cos(lat*RD)/(512*2**Zm),range=(h/2*mpp)/Math.tan(fovy/2),up=range*Math.cos(Pt*RD),hz=range*Math.sin(Pt*RD),dn=-hz*Math.cos(Br*RD),de=-hz*Math.sin(Br*RD);
  return {lon:lon+de/(111320*Math.cos(lat*RD)),lat:lat+dn/111320,h:Math.max(30,up),head:Br,pitch:-(90-Pt),range}};
 let ORB=0,ORBN=0,KICK=null;const kick=ms=>{clearInterval(KICK);const t0=Date.now();KICK=setInterval(()=>{try{ws3d.viewer.scene.requestRender()}catch(e){}if(Date.now()-t0>ms)clearInterval(KICK)},60)};
-const stopOrb=()=>{PATH=0;if(ORB){ORB=0;try{ws3d.viewer.camera.lookAtTransform(ws3d.common.Matrix4.IDENTITY)}catch(e){}}};
+const stopOrb=()=>{PATH=0;try{ws3d.viewer.camera.cancelFlight()}catch(e){}if(ORB){ORB=0;try{ws3d.viewer.camera.lookAtTransform(ws3d.common.Matrix4.IDENTITY)}catch(e){}}};
 let MK=[],DOTN=0,PATH=0;const FS=innerWidth<600?12:14,FAR=1800;
 // 이름표 겹침 풀기: 화면 좌표로 상자를 재서 겹치면 옆·위로 비켜 놓음(중요한 이름표 먼저), 카메라가 움직이면 다시 계산
 let dclT=0,dclHook=false,LC=null;

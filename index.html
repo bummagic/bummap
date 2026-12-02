@@ -1626,7 +1626,7 @@ if(me.real)v3({v3c:'marks',pts:pts.concat(tk.map(t=>({lon:t.c[0],lat:t.c[1],n:t.
 SHD=await getJ('cm','data/shop.json');if(!map.getSource('tshop')){map.addSource('tshop',{type:'geojson',data:EMPTY});map.addLayer({id:'tshopf',type:'fill',source:'tshop',paint:{'fill-color':'#7048e8','fill-opacity':['interpolate',['linear'],['get','v'],8,.12,40,.3,120,.5]}},'tourlc')}map.getSource('tshop').setData(EMPTY);
 const view=(s,fly)=>{const o={lon:s.at[0],lat:s.at[1],z:s.z,p:s.p,b:s.b};if(me.real){v3({v3c:fly?'fly':'view',...o,dur:2.2})}else if(fly)map.flyTo({center:s.at,zoom:s.z,pitch:s.p,bearing:s.b,duration:2200,essential:true});else map.jumpTo({center:s.at,zoom:s.z,pitch:s.p,bearing:s.b})};
 const settle=async()=>{if(me.real){const t0=Date.now();await new Promise(r=>setTimeout(r,1200));while(Date.now()-t0<3000){const r=await v3Ask({v3c:'tiles'},1500);if(!r||r.ok)break;await new Promise(r=>setTimeout(r,300))}}else{if(O.b3&&!me.bs)await race(bLoad(),3000);await idle(2500)}await new Promise(r=>setTimeout(r,250))};
-const orbit=s=>{if(!s.rot||TR.pz)return;if(me.real)v3({v3c:'orbit',lon:s.at[0],lat:s.at[1],z:s.z,p:s.p,b:s.b,deg:s.rot,dur:s.h*(TR.sp||1)/1000});else map.easeTo({bearing:s.b+s.rot,duration:s.h*(TR.sp||1),easing:x=>x})};
+const orbit=s=>{if(!s.rot||TR.pz)return;const r=Math.max(-10,Math.min(10,s.rot));if(me.real)v3({v3c:'orbit',lon:s.at[0],lat:s.at[1],z:s.z,p:s.p,b:s.b,deg:r,dur:s.h*(TR.sp||1)/1000});else map.easeTo({bearing:s.b+r,duration:s.h*(TR.sp||1),easing:x=>x,essential:true})};
 let cur=null;tCap.hidden=false;
 // 나침반(빨간 바늘 = 북쪽)
 let cps=fig.querySelector('.tcomp');if(!cps){cps=document.createElement('div');cps.className='tcomp';cps.innerHTML='<svg viewBox="0 0 60 60" aria-label="나침반"><circle cx="30" cy="30" r="27" fill="rgba(17,30,37,.72)" stroke="#fff" stroke-width="2"/><g class="nd"><path d="M30 8 L36 30 L30 27 L24 30Z" fill="#ff4d4f"/><path d="M30 52 L36 30 L30 33 L24 30Z" fill="#e9eef1"/><text x="30" y="7.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" dy="-1">N</text></g></svg>';fig.appendChild(cps)}cps.hidden=false;
@@ -1638,24 +1638,20 @@ if(bh&&bh.a[0]&&bh.a[0].dk<=3)lmAdd(bh.a[0].c,bh.a[0].n,'#e03131');if(L)['hosp',
 if(!map.getSource('tlm'))map.addSource('tlm',{type:'geojson',data:EMPTY});
 if(!map.getLayer('tlmc')){map.addLayer({id:'tlmc',type:'circle',source:'tlm',paint:{'circle-color':['get','col'],'circle-radius':4.5,'circle-stroke-color':'#fff','circle-stroke-width':1.5}},'tourl');map.addLayer({id:'tlmn',type:'symbol',source:'tlm',layout:{'text-field':['get','n'],'text-size':11.5,'text-font':['Noto Sans Medium'],'text-anchor':'top','text-offset':[0,.6],'text-optional':true,'text-max-width':7,'symbol-sort-key':['get','r']},paint:{'text-color':['get','col'],'text-halo-color':'#fff','text-halo-width':1.8}},'tourl')}
 map.getSource('tlm').setData(FC(LM.map(x=>pt(x.c,{n:x.n,col:x.col,r:km(c,x.c)}))));['tlmc','tlmn'].forEach(l=>map.setLayoutProperty(l,'visibility','visible'));
-// ── 드론 비행: 멀리서 한 화면에 담는 대신 단지에서 목적지까지 길을 따라 낮게 날아감(길 방향을 보며, 점선이 같은 속도로 찍힘)
-const brg=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*Math.PI/180),b[1]-a[1])*180/Math.PI;
-const dPrep=g=>{const cum=[0];for(let i=1;i<g.length;i++)cum.push(cum[i-1]+km(g[i-1],g[i]));const L=cum[cum.length-1]||1e-6;const at=d=>{d=Math.max(0,Math.min(L,d));let i=1;while(i<g.length-1&&cum[i]<d)i++;const a=g[i-1],b=g[i],u=(d-cum[i-1])/((cum[i]-cum[i-1])||1);return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]};return {L,at}};
-const dZoom=L=>Math.max(14,Math.min(16.6,16.6-.9*Math.log2(Math.max(L,.3)/.3)));
+// ── 길 보여 주기: 1인칭 드론 비행은 없앰. 단지와 그 길이 한 화면에 들어오게 잡고(장면 방향 그대로, 돌지 않음),
+//    점선이 찍히는 동안 카메라는 아주 살짝만(방향 +4°, 조금 가까이) 움직임
+const dPrep=g=>{let L=0;for(let i=1;i<g.length;i++)L+=km(g[i-1],g[i]);return {L}};
 const dDur=L=>Math.min(5200,Math.max(2400,1700+L*1100));
-const dStart=g=>{const P=dPrep(g),la=Math.max(.06,P.L*.15);return {center:g[0],zoom:dZoom(P.L),pitch:60,bearing:brg(g[0],P.at(la))}};
-const drone=async(g,dur)=>{const P=dPrep(g),z=dZoom(P.L),la=Math.max(.06,P.L*.12);let b=brg(g[0],P.at(la)),t=0,last=performance.now();
- if(me.real){v3({v3c:'path',pts:g.length>300?g.filter((_,i)=>i%Math.ceil(g.length/300)===0||i===g.length-1):g,z,p:60,dur:dur*(TR.sp||1)});const sk=await tWait(dur);if(sk)v3({v3c:'stop'});return sk}
- while(TR===me&&t<dur*(TR.sp||1)){if(TR.nx){TR.nx=false;return true}const now=performance.now(),dt=now-last;last=now;if(!TR.pz)t+=dt;const f=Math.min(1,t/(dur*(TR.sp||1))),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,d=P.L*e,q=P.at(d),bt=brg(q,P.at(d+la)),df=((bt-b+540)%360)-180;if(d<P.L-la*.5)b+=df*(1-Math.exp(-dt/450));
-  map.jumpTo({center:q,zoom:z,pitch:60,bearing:b});await new Promise(r=>requestAnimationFrame(r))}return false};
+const frame=(g,s)=>{const b=new maplibregl.LngLatBounds(c,c);g.forEach(q=>b.extend(q));const cm=map.cameraForBounds(b,{padding:{top:150,bottom:320,left:110,right:110},bearing:s.b||0});return {center:cm?[cm.center.lng,cm.center.lat]:g[0],zoom:cm?Math.min(16.4,Math.max(11,cm.zoom-.25)):15,pitch:s.p||50,bearing:s.b||0}};
+const gentle=async(v,dur)=>{const T=dur*(TR.sp||1);if(me.real)v3({v3c:'fly',lon:v.center[0],lat:v.center[1],z:v.zoom+.15,p:v.pitch,b:v.bearing+4,dur:T/1000});else map.easeTo({zoom:v.zoom+.15,bearing:v.bearing+4,duration:T,easing:x=>x,essential:true});const sk=await tWait(dur);if(sk){if(me.real)v3({v3c:'stop'});else map.stop()}return sk};
 for(let k=0;k<st.length&&TR===me;k++){const s=st[k];$('tStep').textContent=`${k+1} / ${st.length}`;
 if(s.same){tSay(s.em,esc(s.t),s.s,s.sm);await tWait(s.h);continue}
-const SQ=s.multi?s.multi.map((it,ix)=>[it,ix]).filter(x=>x[0].route&&x[0].rt&&x[0].rt.g&&x[0].rt.g.length>1).slice(0,5):[],DR=SQ.length>0;const s0=DR?{...s,...(()=>{const v=dStart(SQ[0][0].rt.g);return {at:v.center,z:v.zoom,p:60,b:v.bearing}})()}:s;// 길이 둘 이상이면 하나씩 차례로 보여 주고 마지막에 한꺼번에
+const SQ=s.multi?s.multi.map((it,ix)=>[it,ix]).filter(x=>x[0].route&&x[0].rt&&x[0].rt.g&&x[0].rt.g.length>1).slice(0,5):[],DR=SQ.length>0;const s0=DR?{...s,...(()=>{const v=frame(SQ[0][0].rt.g,s);return {at:v.center,z:v.zoom,p:v.pitch,b:v.bearing}})()}:s;// 길이 둘 이상이면 하나씩 차례로 보여 주고 마지막에 한꺼번에
 tCap.classList.remove('on');marks({mk:[{c,n:nm,big:1}],lines:DR||SQ.length>1?[]:s.lines,z:s0.z,b:s0.b,lmOff:!!s.multi});if(!cur){view(s0,false);await settle();await cloud(false)}else{const dk=km(cur.at,s0.at),du=Math.min(4,2+dk/4);if(me.real)v3({v3c:'fly',lon:s0.at[0],lat:s0.at[1],z:s0.z,p:s0.p,b:s0.b,dur:du});else map.flyTo({center:s0.at,zoom:s0.z,pitch:s0.p,bearing:s0.b,duration:du*1000,essential:true,curve:1.2});await tWait(du*1000+200)}
 if(TR!==me)break;cur=s0;tSay(s.em,esc(s.t),s.s,s.sm);if(!DR)orbit(s);
 if(DR){let sk=0;for(let j=0;j<SQ.length&&TR===me;j++){const [it,ix]=SQ[j],g=it.rt.g,du=dDur(dPrep(g).L);
- if(j){const v=dStart(g);if(me.real)v3({v3c:'fly',lon:v.center[0],lat:v.center[1],z:v.zoom,p:60,b:v.bearing,dur:.9});else map.easeTo({...v,duration:900,essential:true});if(await tWait(1000)){sk=1;break}}
- marks({...s,mk:[s.mk[0],{...s.mk[1+ix],big:1,hero:1}],multi:[it],lines:[it.rt],ldur:du*(TR.sp||1)});if(await drone(g,du)){sk=1;break}if(await tWait(SQ.length>1?900:1600)){sk=1;break}}
+ const fv=frame(g,s);if(j){if(me.real)v3({v3c:'fly',lon:fv.center[0],lat:fv.center[1],z:fv.zoom,p:fv.pitch,b:fv.bearing,dur:1.1});else map.easeTo({...fv,duration:1100,essential:true});if(await tWait(1200)){sk=1;break}}
+ marks({...s,mk:[s.mk[0],{...s.mk[1+ix],big:1,hero:1}],multi:[it],lines:[it.rt],ldur:du*(TR.sp||1)});if(await gentle(fv,du)){sk=1;break}if(await tWait(SQ.length>1?900:1600)){sk=1;break}}
  if(TR!==me)break;
  // 마지막: 모든 길을 한 화면에(여럿일 때만), 하나면 도착 지점에서 그대로
  if(SQ.length>1){marks(s);view(s,true);if(!sk)await tWait(Math.max(3200,s.h*.45))}else{marks({...s,ldur:1});if(!sk)await tWait(1800)}}
@@ -2080,7 +2076,7 @@ const camSet=c=>c&&map.jumpTo({center:[c.lon,c.lat],zoom:Math.min(22,Math.max(3,
 addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data||!e.data.v3d)return;if(e.data.v3d==='ok'&&vw3){fig.classList.add('v3ok');bst.textContent='실사 3D · 끌어서 이동, 오른쪽 버튼(또는 Ctrl+끌기)으로 회전·기울이기, 휠로 확대';return}
 if(e.data.v3d==='fail'&&vw3){vw3Fail=true;window._v3why=e.data.why||'';vw3Off();sty();attrEl.textContent='실사 3D를 못 불러와 색 블록으로 표시 — '+(e.data.why||'');bst.textContent='⚠ 실사 3D 실패: '+(e.data.why||'')+' · 3D 버튼을 다시 누르면 재시도';vkm.textContent='위성 3D의 실사 건물은 브이월드 키에 WebGL 3D 지도 API 권한이 있어야 합니다.'}});
 function vw3On(){const c=camNow();vw3=true;vw3C=c;fig.classList.remove('v3ok');fig.classList.add('vw3');$('vrot').style.display='none';
-v3f.src=`v3d.html?v=20261125c&embed=1&lat=${c.lat.toFixed(6)}&lon=${c.lon.toFixed(6)}&z=${c.z.toFixed(2)}&p=${c.p.toFixed(1)}&b=${c.b.toFixed(1)}`;attrEl.textContent='3D: 브이월드 WebGL 3D 지도(국토교통부)';bst.textContent='실사 3D 불러오는 중… (끌어서 이동, 오른쪽 버튼·Ctrl+끌기로 회전·기울이기)'}
+v3f.src=`v3d.html?v=20261202a&embed=1&lat=${c.lat.toFixed(6)}&lon=${c.lon.toFixed(6)}&z=${c.z.toFixed(2)}&p=${c.p.toFixed(1)}&b=${c.b.toFixed(1)}`;attrEl.textContent='3D: 브이월드 WebGL 3D 지도(국토교통부)';bst.textContent='실사 3D 불러오는 중… (끌어서 이동, 오른쪽 버튼·Ctrl+끌기로 회전·기울이기)'}
 function vw3Off(){let c=null;try{c=v3f.contentWindow.getCam&&v3f.contentWindow.getCam()}catch(e){}vw3=false;fig.classList.remove('vw3','v3ok');v3f.src='about:blank';setBaseLayer();c=c||vw3C;camSet(c);if(mode3)$('vrot').style.display='';return c}
 const rot=on=>{if(on){map.dragRotate.enable();map.touchZoomRotate.enableRotation()}else{map.dragRotate.disable();map.touchZoomRotate.disableRotation()}};
 // 2D→3D: 배율은 건물이 보이는 축척(z14) 이상이면 그대로, 기울기는 이미 기울어 있으면 그대로(아니면 55°)

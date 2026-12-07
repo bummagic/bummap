@@ -67,7 +67,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--zB);outline-off
 .muted{color:var(--sub);font-size:14px}
 path.d{fill:var(--land);stroke:var(--line);stroke-width:.35px;vector-effect:non-scaling-stroke}
 path.d.zA{fill:var(--fA)}path.d.zB,path.d.zH{fill:var(--fB)}
-.nozone path.d.zA,.nozone path.d.zB,.nozone path.d.zH{fill:var(--land)}
+.nozone path.d.zA,.nozone path.d.zB,.nozone path.d.zH,.noA path.d.zA,.noB path.d.zB,.noB path.d.zH{fill:var(--land)}.noA path.ob.A,.noB path.ob.B{display:none}.fig.bm .noA path.d.zA,.fig.bm .noB path.d.zB,.fig.bm .noB path.d.zH{fill:transparent}
 path.tr{stroke:none;pointer-events:none}path.tr1{fill:light-dark(#e2eed6,#1f3a2c)}path.tr2{fill:light-dark(#cfe3c0,#25453a)}path.tr3{fill:light-dark(#b8d5a6,#2c5244)}
 .trg{mix-blend-mode:multiply}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .trg{mix-blend-mode:normal;opacity:.6}}:root[data-theme=dark] .trg{mix-blend-mode:normal;opacity:.6}
 path.wb{fill:light-dark(#a9d3e6,#1d4d63);stroke:light-dark(#7fb6d0,#2b6680);stroke-width:.5px;vector-effect:non-scaling-stroke;pointer-events:none}
@@ -176,8 +176,8 @@ footer{font-size:13px;color:var(--sub)}
 <div class="lay">
 <h3>규제지역</h3>
 <label><input type="checkbox" id="L_zone" checked><span class="sw" style="background:var(--fA);border:2.4px solid var(--zA)"></span><span>3중 규제 · 10·15 대책<small>서울 25개구, 경기 12곳 · 토허 ~2026.12.31</small></span></label>
-<label><input type="checkbox" checked disabled><span class="sw" style="background:var(--fB);border:2.4px solid var(--zB)"></span><span>3중 규제 · 2026.7.1 신규<small>화성 동탄구, 용인 기흥구, 구리시 · 토허 ~2027.12.31</small></span></label>
-<label><input type="checkbox" checked disabled><span class="sw" style="border:2px dashed var(--zW)"></span><span>비규제 · 추가 지정 거론<small>수원 권선, 안양 만안, 군포, 부천 원미, 화성 병점구</small></span></label>
+<label><input type="checkbox" id="L_zB" checked><span class="sw" style="background:var(--fB);border:2.4px solid var(--zB)"></span><span>3중 규제 · 2026.7.1 신규<small>화성 동탄구, 용인 기흥구, 구리시 · 토허 ~2027.12.31</small></span></label>
+<label><input type="checkbox" id="L_zW" checked><span class="sw" style="border:2px dashed var(--zW)"></span><span>비규제 · 추가 지정 거론<small>수원 권선, 안양 만안, 군포, 부천 원미, 화성 병점구</small></span></label>
 <label><input type="checkbox" id="L_fz"><span class="sw" style="background:repeating-linear-gradient(45deg,transparent 0 3px,var(--sub) 3px 4px);border:1px solid var(--sub)"></span><span>외국인 토지거래허가구역<small>외국인 등만 대상 · ~2027.8.25</small></span></label>
 <h3 style="margin-top:14px">지형</h3>
 <label><input type="checkbox" id="L_tr" checked><span class="sw" style="background:linear-gradient(90deg,#e2eed6,#b8d5a6)"></span><span>산지<small>해발 200m·450m·800m 이상을 단계별 초록으로</small></span></label>
@@ -265,7 +265,7 @@ window.open('https://github.com/bummagic/bummap/new/main?filename=vwkey.js&value
 </section>
 
 <footer class="band" style="padding-top:0">
-<p>경계: 통계청 2013년 행정경계(southkorea-maps). 화성시 동탄구(동탄1~9동)는 2013년 경계의 동탄1·2·3동과 동탄면으로, 병점구는 진안·병점1·병점2·반월·화산동으로 표시해 실제 경계와 조금 다를 수 있습니다. 배경 지도(도로·건물)는 이 페이지에서 불러올 수 없어 행정경계만 그렸습니다.</p>
+<p>경계: 통계청 2013년 행정경계(southkorea-maps). 원자료 좌표가 약 360m 어긋나 있어 2026.12.7 최신 행정동 경계(2026.10)와 맞춰 보정했습니다. 화성시 동탄구(동탄1~9동)는 2013년 경계의 동탄1·2·3동과 동탄면으로, 병점구는 진안·병점1·병점2·반월·화산동으로 표시해 실제 경계와 조금 다를 수 있습니다. 배경 지도(도로·건물)는 이 페이지에서 불러올 수 없어 행정경계만 그렸습니다.</p>
 <p>철도: 운행 노선·GTX·동북선·지방 공사 노선은 kr-rail-map(OpenStreetMap 기반, 2026.11.22 갱신), 그 밖의 수도권 공사·계획 노선은 OpenStreetMap(2026.7.15 기준)입니다. GTX-D·E·F·G·H는 역을 이은 개략선이라 실제 선형과 다릅니다. 고속도로: OpenStreetMap highway=motorway(2026년 11월 17일 조회 기준), 25~120m 단위로 단순화. 도로: 국토교통부 <a href="https://www.its.go.kr/nodelink/nodelinkRef">ITS 전국 표준노드링크</a>(2026년 11월 11일 배포판 기준) 중 고속국도·도시고속도로, 한 방향 4차로 이상(왕복 8차선 이상) 구간, 그리고 '주요도로 전체'에서는 일반국도·특별광역시도·국가지원지방도·지방도의 한 방향 2차로 이상 구간. 차로 수는 링크별 값이라 구간마다 다를 수 있고, 약 15m 단위로 단순화. 지형(산지 음영): <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a> 표고를 200·450·800m 3단계로만 나눈 개략 표현. 강·호수·저수지: OpenStreetMap(waterway=river 선형, natural=water·landuse=reservoir 면 중 0.1㎢(10ha) 이상, 이름이 있는 곳은 1ha 이상). 학교: 초·중·고는 공공데이터포털 <a href="https://www.data.go.kr/data/15021148/standard.do">전국초중등학교위치표준데이터</a>(한국교육시설안전원, 2026-10-01 기준, 서울·인천·경기·대전·세종·충북·충남·전북 운영 학교), 대학은 OpenStreetMap(amenity=university·college, 원격·사이버대학과 부속시설 제외). 인구밀도: 공공데이터포털 <a href="https://www.data.go.kr/data/15141768/fileData.do">국가데이터처 SGIS 격자 통계 및 경계</a>(2024년 인구·가구, 1km 격자, 비밀보호용 잡음 포함). 유동인구: 서울 열린데이터광장 <a href="https://data.seoul.go.kr/dataList/OA-14991/S/1/datasetView.do">행정동 단위 서울 생활인구(내국인)</a>(2026년 7월), 행정동 경계는 <a href="https://github.com/vuski/admdongkor">vuski/admdongkor</a>(2026.10.1). 경기·충청·전북 유동인구는 행정동 단위로 쓸 수 있는 공개 자료를 아직 확보하지 못했습니다. 상권: 점포 밀집도는 공공데이터포털 <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단 상가(상권)정보</a>(2026년 9월 기준)를 약 250m 칸으로 센 것, 상권 이름표는 생활업종 점포가 많은 이웃 칸을 묶어 가장 많은 행정동 이름을 붙인 것입니다. 상권 경계는 서울 열린데이터광장 <a href="https://data.seoul.go.kr/dataList/OA-15560/S/1/datasetView.do">서울시 상권분석서비스(영역-상권)</a>와 공공데이터포털 <a href="https://www.data.go.kr/data/15090955/fileData.do">소상공인시장진흥공단 주요상권현황</a>(2024-01-01 기준, 서울 밖). 학원: 공공데이터포털 <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단 상가(상권)정보</a>(2026년 9월 기준) 중 교육 업종의 학원만 골라 표시. 국세청·카드사 자료 기반이라 교육청 등록 학원 목록과 다를 수 있습니다. 학원가 이름은 입시·교과·외국어 학원이 많은 이웃 칸을 묶어 가장 많은 행정동 이름을 붙인 것입니다. © OpenStreetMap contributors, ODbL.</p>
 <p>출처: <a href="https://mobile.newsis.com/view/NISX20251015_0003363935">뉴시스(10·15 대책)</a> · <a href="https://m.seoul.co.kr/news/2025/10/16/20251016001004">서울신문</a> · <a href="https://imnews.imbc.com/news/2026/econo/article/6833827_36932.html">MBC(동탄·기흥·구리)</a> · <a href="https://www.fnnews.com/news/202508231349341303">파이낸셜뉴스(화성 4개 구)</a> · <a href="https://biz.heraldcorp.com/article/10928147">헤럴드경제</a> · <a href="https://www.mediapen.com/news/view/1136176">미디어펜</a> · <a href="https://www.newspim.com/news/view/20261113001166">뉴스핌</a> · <a href="https://www.korea.kr/news/customizedNewsView.do?newsId=148970419">정책브리핑(외국인 토허)</a> · <a href="https://www.economicpost.co.kr/181427">이코노믹포스트</a> · <a href="https://www.kyeonggi.com/article/20251015580444">경기일보</a> · 철도: <a href="https://biz.sbs.co.kr/amp/article/20000275878">SBS Biz(신안산선)</a> · <a href="https://kbthink.com/realestate/basics/blog/260805.html">KB(월판선)</a> · <a href="https://www.kyeongin.com/article/1769309">경인일보(인동선)</a> · <a href="https://www.hankyung.com/article/202506105435i">한국경제(7·9호선)</a> · <a href="https://www.kukinews.com/article/view/kuk202601080154">쿠키뉴스(도봉산옥정선)</a> · <a href="https://news.bizwatch.co.kr/article/real_estate/2025/03/26/0033">비즈워치(옥정포천선)</a> · <a href="https://v.daum.net/v/8QcQCBZvN9">세계일보(신분당선 호매실)</a> · <a href="https://www.segye.com/newsView/20260417515082">세계일보(대장홍대선)</a> · <a href="https://www.kukinews.com/article/view/kuk202512230122">쿠키뉴스(송파하남선)</a> · <a href="https://www.dailian.co.kr/news/view/1526769/">데일리안(강동하남남양주선)</a> · <a href="https://news.mtn.co.kr/news-detail/2025061022392194618">MTN(신분당선 용산~신사)</a> · <a href="https://github.com/plazalabs/kr-rail-map">kr-rail-map</a> · <a href="https://www.openstreetmap.org">OpenStreetMap</a></p>
 </footer>
@@ -280,7 +280,7 @@ const SIDO={'11':'서울','21':'부산','22':'대구','23':'인천','24':'광주
 const A12=['31110','31060','31021','31022','31023','31011','31013','31014','31042','31193','31170','31180'];
 const B5=['31120','31192'],DT=['3124060','3124061','3124062','3124044'];
 const W5=['31012','31041','31160','31051'],BJ=['3124052','3124053','3124054','3124055','3124057'];
-const FX=['31030','31080','31210','31260','31280','31350','31370','31380','23310','23320'];
+const FX=['31030','31080','31210','31260','31280','31350','31370','31380','23020','23310','23320'];
 const OLD4=['11230','11220','11240','11030'];
 const cat=c=>{const m=c.slice(0,5);if(m.startsWith('11')||A12.includes(m))return'A';if(B5.includes(m)||DT.includes(c))return'B';if(W5.includes(m)||BJ.includes(c))return'W';return'N'};
 const foreign=c=>/^(11|23|31)/.test(c)&&!FX.includes(c.slice(0,5));
@@ -495,7 +495,7 @@ document.getElementById('zi').onclick=()=>zs.transition().call(zoom.scaleBy,1.8)
 document.getElementById('zo').onclick=()=>zs.transition().call(zoom.scaleBy,1/1.8);
 document.getElementById('zr').onclick=()=>zs.transition().duration(800).call(zoom.transform,d3.zoomIdentity);
 const tog=(id,fn)=>document.getElementById(id).addEventListener('change',e=>fn(e.target.checked));
-tog('L_zone',on=>{g.D.classed('nozone',!on);g.O.style('display',on?null:'none');g.Wt.style('display',on?null:'none')});
+tog('L_zone',on=>{g.D.classed('noA',!on);g.O.classed('noA',!on)});tog('L_zB',on=>{g.D.classed('noB',!on);g.O.classed('noB',!on)});tog('L_zW',on=>g.Wt.style('display',on?null:'none'));
 tog('L_dong',()=>zs.call(zoom.transform,d3.zoomTransform(fig)));
 tog('L_tr',on=>g.TR.style('display',on?null:'none'));tog('L_wa',on=>{g.WA.style('display',on?null:'none');wl.style('opacity',on?1:0)});
 tog('L_fz',on=>g.F.style('display',on?null:'none'));

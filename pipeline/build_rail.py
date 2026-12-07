@@ -19,6 +19,9 @@ def lines_of(g):
 def inbox(ls):
     return True
 OPEN_SKIP={'wolmi-sea-train','incheon-international-airport-shuttle-train','incheon-airport-maglev-line-eastbound','jichuk-depot-line','seoul-metro-line-4-chang-dong-depot-line','seoul-metro-line-4-nowon-chang-dong-line','gtx-a-changneung','dongbu-line'}
+# kr-rail-map이 2026-12 이후 공사 노선을 직접 싣기 시작함. META(osm_raw.json)로 그리는 노선과 같은 것은 kr-rail-map 쪽을 건너뛴다.
+META_DUP={'sinansan-line','seoul-subway-line-9-phase4','wolgot-pangyo-line','indeogwon-dongtan-line','shinbundang-line-homaesil',
+ 'daejang-hongdae-line','seoul-subway-line-7-cheongna','dobongsan-okjeong-line','okjeong-pocheon-line'}
 out=[];IDS=[]
 def add(name,status,color,ls,info,src_note,approx=False,k='m',lid=None):
     IDS.append(lid)
@@ -30,6 +33,7 @@ for f in src['features']:
     if not inbox(ls): continue
     st=p['status']; cat=p['category']; pid=p['id']
     if pid in OPEN_SKIP or p['name_ko'] in ('군산항선','옥서삼각선','장항화물선','포스코 포항제철소선'): continue
+    if st!='open' and pid in META_DUP: continue  # 아래 META(osm_raw.json)로 그리는 노선 — 중복 방지
     k={'metro':'m','urban':'m','ktx':'ktx','conventional':'rail'}.get(cat,'rail')
     if st=='open':
         add(p['name_ko'],'open',p.get('color') or '#888',ls,'운행 중','OSM',False,k,pid)
@@ -53,8 +57,31 @@ META={
  '강동하남남양주선':('planned','#BDB092','9호선 연장 · 기본계획 승인(2025.7) · 2027년 착공 목표'),
  '신분당선 용산-신사 연장':('planned','#D4003B','신분당선 2단계 · 실시설계 중 · 2027년 상반기 착공 목표'),
 }
+# 구간 선형 덮어쓰기: OSM 선이 다른 자료와 크게 다른 구간. (이름: [(바꿀 범위 lon0,lon1,lat0,lat1), 새 점들(선 방향 순서), 설명 덧붙임])
+# 동탄인덕원선 능동~나노시티: OSM 선은 SK뷰파크2차 서쪽(참누리에듀파크)으로 지나지만 지도앱 노선도는 단지 동쪽 도로를 따름.
+#   공식 선형 좌표 미공개라 지도앱 노선을 따라 그린 개략선(2026-12-07, 사용자 확인). 역 위치(능동 444-4, 반월동 944-7)는 그대로.
+SEG_FIX={
+ '동탄인덕원선':[((127.049,127.0600,37.2112,37.2245),
+   [[127.0557,37.2117],[127.0527,37.2121],[127.0522,37.2129],[127.0523,37.2138],[127.0529,37.2146],[127.0539,37.2155],
+    [127.0548,37.2166],[127.0556,37.2177],[127.0562,37.2189],[127.0566,37.22],[127.0569,37.2211],[127.0569,37.2222],
+    [127.0572,37.2233],[127.0587,37.224]],
+   ' · 능동~나노시티 구간 선형은 개략(SK뷰파크2차 동쪽 도로)')],
+}
+def seg_fix(n,ls,info):
+    for (x0,x1,y0,y1),pts,note in SEG_FIX.get(n,[]):
+        new=[]
+        for l in ls:
+            idx=[i for i,p in enumerate(l) if x0<p[0]<x1 and y0<p[1]<y1]
+            if idx and idx==list(range(idx[0],idx[-1]+1)):
+                seg=pts if (l[idx[0]-1][1] if idx[0] else l[0][1])<(l[idx[-1]+1][1] if idx[-1]+1<len(l) else l[-1][1]) else pts[::-1]
+                l=l[:idx[0]]+seg+l[idx[-1]+1:]; info+=note
+            new.append(l)
+        ls=new
+    return ls,info
 for n,(s,c,info) in META.items():
     v=osm[n]
+    fixed,info=seg_fix(n,v['l'],info)
+    v={**v,'l':fixed}
     nm={'서울 지하철 7호선':'7호선 청라 연장','서울 지하철 7호선 도봉산옥정선':'7호선 도봉산옥정선','3호선 하남연장':'3호선 하남연장(송파하남선)'}.get(n,n)
     add(nm,s,c,v['l'],info,'OSM')
 json.dump(out,open('data/rail.json','w'),ensure_ascii=False,separators=(',',':'))

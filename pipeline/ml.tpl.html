@@ -862,7 +862,7 @@ const my=++busSeq;await Promise.all(ks.filter(k=>!busCache.has(k)).map(k=>fetch(
 const all=ks.flatMap(k=>busCache.get(k)||[]);window._busV=all;src.setData(FC(all.map((d,i)=>pt([d[2]/1e5,d[1]/1e5],{i,n:d[0]}))));bst.textContent=`버스정류장 ${all.length.toLocaleString()}곳 · 누르면 이름·번호`}
 $('L_bus').addEventListener('change',busLoad);window._busLoad=busLoad;let busT;map.on('moveend',()=>{if(onId('L_bus')){clearTimeout(busT);busT=setTimeout(busLoad,200)}});
 // 교통 편의도: data/busr/a/<위도10>_<경도10>.json [위도e5, 경도e5, 점수, 가까운 역 m, 400m 안 노선, 광역, 버스로 닿는 철도역, 버스 자료 일부, 지하철 A, 버스 B]
-S('acc',EMPTY);LB({id:'accf',type:'fill',source:'acc',paint:{'fill-color':['step',['get','s'],'#f1f3f5',25,'#b2f2bb',45,'#69db7c',65,'#2f9e44',80,'#1b5e20'],'fill-opacity':['interpolate',['linear'],['zoom'],10,.55,15,.4]}},'rlc');vis('accf',false);
+S('acc',EMPTY);LB({id:'accf',type:'fill',source:'acc',layout:{visibility:'none'},paint:{'fill-color':['step',['get','s'],'#f1f3f5',25,'#b2f2bb',45,'#69db7c',65,'#2f9e44',80,'#1b5e20'],'fill-opacity':['interpolate',['linear'],['zoom'],10,.55,15,.4]}},'rlc');
 let accIdx=null,accSeq=0;const accC=new Map();window._accV=[];
 const ACG=s=>s>=80?'매우 편리':s>=65?'편리':s>=45?'보통':s>=25?'불편':'매우 불편';
 async function accLoad(){const on=onId('L_acc');vis('accf',on);if(!on)return;if(!accIdx)accIdx=await fetch('data/busr/a/index.json').then(r=>r.json()).catch(()=>null);if(!accIdx)return;

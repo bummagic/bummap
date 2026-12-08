@@ -22,6 +22,7 @@
 
 ## B. 철도 (매월)
 - `python3 build_rail.py` → data/rail.json, data/stations.json (kr-rail-map 최신 + osm_raw.json 수도권 공사·계획 노선)
+- 철도를 다시 만들었으면 교차점도 다시 만든다: `python3 pipeline/build_xing.py data/rail.json data/stations.json data/future.json data/xing.json` (저장소 루트에서) → data/xing.json(환승역 현재·예정, 도보 환승, 선만 교차·역 확인 필요). 지도 '후보지' 탭 '교차점 찾기'가 이 파일을 읽는다. 커밋할 때 data/xing.json도 함께 넣는다. 출력 줄 '역 정보 확인 필요'와 '환승역에 합친 확인 필요 노선'은 역 자료(future.json)에서 정차역이 빠졌을 수 있는 곳이니 보고에 적는다.
 - build_rail.py의 `META`(공사·계획 노선 개통 목표 문구)는 최근 보도로 점검해 바뀐 것만 고친다(예: 개통 연기, 착공, 개통 완료 → 개통이면 META에서 빼고 kr-rail-map open 노선으로 들어오는지 확인).
 
 ## C. 고속도로 (반기: 1월·7월, 내장 브라우저 필요)

@@ -1446,7 +1446,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612081418';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612081449';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -1493,7 +1493,7 @@ const wkey=q=>(+q[0]).toFixed(5)+','+(+q[1]).toFixed(5),GT=d._gates||[];
 const near=(arr,q,R)=>arr.map(x=>[x,km(q,x.c)]).filter(x=>x[1]<=R).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
 // 추가 자료: 가까운 고속도로 IC(OpenStreetMap), 교통 편의도(지하철+버스), 학군(1km 안 입시·교과 학원·가까운 학원가)
 const [ICJ,AC,HGN,HGD]=await Promise.all([getJ('ic','data/ic.json'),race(window._accAt?window._accAt(c[0],c[1]):null,5000),race(hgNear(c[0],c[1],1),5000),getJ('hg','data/hagwon_grid.json')]);
-const IC0=ICJ?ICJ.t.map(x=>({n:x[0],c:[x[2],x[1]],dk:km(c,[x[2],x[1]])})).sort((p,q)=>p.dk-q.dk)[0]:null,ICI=IC0&&IC0.dk<=15?{c:IC0.c,n:IC0.n,tag:'IC',col:'#e67700',route:1,car:1}:null;
+const IC0=ICJ?ICJ.t.map(x=>({n:x[0],c:[x[2],x[1]],dk:km(c,[x[2],x[1]])})).sort((p,q)=>p.dk-q.dk)[0]:null,ICI=IC0&&IC0.dk<=15?{c:IC0.c,n:IC0.n,tag:'IC',col:'#e67700',route:0,car:1,icm:Math.max(2,Math.round(IC0.dk*1.4/35*60))}:null;// IC 점은 본선 위라 길찾기가 엉뚱한 IC로 돌아감 → 직선×1.4, 시속 35km로 어림
 const HGL=HGD?HGD.L.filter(l=>l[1]>=50).map(l=>({n:l[0],cnt:l[1],dk:km(c,[l[3],l[2]])})).sort((p,q)=>p.dk-q.dk)[0]:null;
 const HS0=HGN?HGN.S[0]:null,HGG=HS0==null?null:HS0>=250?'학군지(학원가 한가운데)':HS0>=100?'학원가 가까움':HS0>=30?'학원 보통':'학원 적음';
 const OR=d._bl&&d._bl.or,ORJ=OR?OR.s+OR.ss+OR.ew:0;
@@ -1528,7 +1528,7 @@ const BW=await race(bestWalk(c,GT,fo.map(x=>x.c)),11000)||[];fo.forEach((it,k)=>
 const WMAX=15;for(let k=fo.length-1;k>=0;k--){const it=fo[k],wm=it.w&&it.w.s!=null?Math.round(it.w.s/60):Math.round(km(c,it.c)*1.2/4.8*60);if(wm>WMAX){it.wm=wm;it.car=1;it.w=null;fo.splice(k,1);ca.push(it)}}
 await Promise.all([...fo.map(async it=>{const o=it.w&&it.w.oi?it.w.o:c,r=await race(routeGeo(o,it.c,'foot'),11000);if(r){it.rt={...r,g:o===c?r.g:[c,o,...r.g],gate:o!==c};if(!it.w)it.w={m:r.m,s:r.s,oi:0}}}),
 ...ca.map(async it=>{const r=await race(routeGeo(c,it.c,'car'),11000);if(r){it.rt=r;if(it.s==null){it.s=r.s;it.m=r.m}}})]);
-const rTx=(it,sh2)=>{if(it.car&&it.s!=null)return sh2?`차 ${mins(it.s)}분`:`차로 약 ${mins(it.s)}분 · 도로 ${dkm(it.m/1000)}`;if(it.w&&it.w.m!=null){const mm=Math.max(1,Math.round(it.w.s/60));return sh2?`${dkm(it.w.m/1000)}·${mm}분`:`걷는 길 ${dkm(it.w.m/1000)} · ${mm}분${it.w.oi?' (단지 옆 출입구에서)':''}`}const v=(L&&Object.values(L.by).flat().find(x=>x.n===it.n));if(v&&v.w&&v.w.m!=null)return `${dkm(v.w.m/1000)}·${Math.max(1,Math.round(v.w.s/60))}분`;return sh2?`약 ${dkm(km(c,it.c)*1.2)}`:`길로 약 ${dkm(km(c,it.c)*1.2)}(추정)`};
+const rTx=(it,sh2)=>{if(it.icm)return sh2?`차 약 ${it.icm}분`:`차로 약 ${it.icm}분 · 직선 ${dkm(km(c,it.c))}(어림)`;if(it.car&&it.s!=null)return sh2?`차 ${mins(it.s)}분`:`차로 약 ${mins(it.s)}분 · 도로 ${dkm(it.m/1000)}`;if(it.w&&it.w.m!=null){const mm=Math.max(1,Math.round(it.w.s/60));return sh2?`${dkm(it.w.m/1000)}·${mm}분`:`걷는 길 ${dkm(it.w.m/1000)} · ${mm}분${it.w.oi?' (단지 옆 출입구에서)':''}`}const v=(L&&Object.values(L.by).flat().find(x=>x.n===it.n));if(v&&v.w&&v.w.m!=null)return `${dkm(v.w.m/1000)}·${Math.max(1,Math.round(v.w.s/60))}분`;return sh2?`약 ${dkm(km(c,it.c)*1.2)}`:`길로 약 ${dkm(km(c,it.c)*1.2)}(추정)`};
 const RL=!!(O.real&&VK);
 // 2) 장면 만들기
 const st=[];let G0='base';const add=o=>st.push({g:G0,...o});const TG=['#ff8f6b','#ffd43b','#69db7c'];
@@ -1581,8 +1581,8 @@ const ix=st.findIndex(x=>x.em==='단지')+1;st.splice(ix||st.length,0,{g:'base',
 s:`<span class="brag">${T.map((x,k)=>`<span><i>${k+1}</i><b>${esc(x.big)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}</span>`).join('')}</span>`,sm:'이 지도 자료로 자동으로 고른 장점 · 걷는 시간은 OpenStreetMap 보행 경로'})}}
 const NS=[];
 const ACG2=v=>v>=80?'매우 편리':v>=65?'편리':v>=45?'보통':v>=25?'불편':'매우 불편';
-const tail=x=>{let o='';if(x.g==='st'&&x===SC.find(z=>z.g==='st')){const ic=x.items.find(it=>it.tag==='IC');if(ic&&x.em!=='고속도로 IC'){const mm=mOf(ic);o+=` 고속도로는 ${ic.n}까지 차로 약 ${mm}분이라 ${mm<=10?'차로 다른 도시에 가기 편한 편입니다.':mm<=20?'고속도로 타기는 무난한 편입니다.':'고속도로까지는 조금 먼 편입니다.'}`}
-if(AC){o+=` 대중교통으로 보면, 단지 400m 안 정류장에 버스 노선이 ${AC[4]}개${AC[5]?`(광역·직행 ${AC[5]}개)`:''} 서고, 버스 한 번에 지하철·KTX역 ${AC[6]}곳에 닿습니다. 이 지도의 교통 편의도로는 ${AC[2]}점, ${ACG2(AC[2])} 수준입니다.${AC[7]?' 다만 이 지역 버스 노선 자료는 아직 모으는 중이라 실제보다 낮게 나올 수 있어요.':''}`}}
+const tail=x=>{let o='';if(x.g==='st'&&x===SC.find(z=>z.g==='st')){const ic=x.items.find(it=>it.tag==='IC');if(ic&&x.em!=='고속도로 IC'){const mm=ic.icm;o+=` 고속도로는 ${ic.n}까지 차로 약 ${mm}분(직선거리로 어림)이라 ${mm<=10?'차로 다른 도시에 가기 편한 편입니다.':mm<=20?'고속도로 타기는 무난한 편입니다.':'고속도로까지는 조금 먼 편입니다.'}`}
+if(AC){o+=` 대중교통으로 보면, 단지 400m 안 정류장에 버스 노선이 ${AC[4]}개${AC[5]?`(광역·직행 ${AC[5]}개)`:''} 서고, 버스 한 번에 지하철·KTX역 ${AC[6]}곳에 닿습니다. 이 지도의 교통 편의도로는 ${AC[2]}점, ${ACG2(AC[2])} 수준입니다.${AC[7]?' 다만 이 지역 버스 노선 자료는 아직 모으는 중이라 실제보다 낮게 나올 수 있어요.':''}`}else o+=' 대중교통(버스) 편의도는 이 지역 버스 노선 자료를 아직 모으는 중이라 이번에는 빼고, 자료가 채워지면 함께 보여 드리겠습니다.'}
 if(x.em==='학교'&&HGG){o+=` 학군을 보면, 단지 1km 안에 입시·교과 학원이 ${HS0.toLocaleString()}곳${HGL&&HGL.dk<=3?`, 가장 가까운 학원가는 ${HGL.n}(학원 ${HGL.cnt.toLocaleString()}곳)까지 직선 ${dkm(HGL.dk)}`:''}라 이 지도 기준으로 '${HGG}'입니다. 학교 배정과 학업성취도는 교육청 자료로 따로 확인해 보세요.`}
 return o};
 const tailDet=x=>[x.g==='st'&&x===SC.find(z=>z.g==='st')&&AC&&`교통 편의도 ${AC[2]}점(지하철 ${AC[8]}/60 · 버스 ${AC[9]}/60) · 400m 안 버스 ${AC[4]}개 노선 · 버스 한 번에 철도역 ${AC[6]}곳${AC[7]?' · 버스 자료 수집 중':''}`,x.em==='학교'&&HGG&&`학군: 1km 안 입시·교과 학원 ${HS0}곳 → ${HGG}(이 지도 기준)${HGL&&HGL.dk<=3?` · 학원가 ${HGL.n} ${dkm(HGL.dk)}`:''}`].filter(Boolean).join('<br>');

@@ -154,6 +154,64 @@ def dp(pts, eps=8):
         if md > eps: keep.add(mi); st += [(i, mi), (mi, j)]
     return [pts[k] for k in sorted(keep)]
 
+# ── 경로 좌표가 없는 노선(TAGO 등): 정류소를 차례로 이어 도로 길찾기(OSRM 공개 서버)로 경로를 만듦
+OSRM = os.environ.get('OSRM_URL', 'https://router.project-osrm.org')
+OSRM_MAX = int(os.environ.get('OSRM_MAX', '900'))
+def osrm_legs(pts):
+    u = OSRM + '/route/v1/driving/' + ';'.join(f'{x:.6f},{y:.6f}' for x, y in pts) + '?overview=false&steps=true&geometries=geojson&continue_straight=false'
+    for t in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'bummap-bus/1.0'}), timeout=40) as r: j = json.load(r)
+            if j.get('code') != 'Ok': return None
+            out = []
+            for lg in j['routes'][0]['legs']:
+                g = []
+                for st in lg['steps']:
+                    for c in st['geometry']['coordinates']:
+                        if not g or g[-1] != c: g.append(c)
+                out.append((lg['distance'], g))
+            return out
+        except Exception as e:
+            print('OSRM 다시', t, str(e)[:80]); time.sleep(5)
+    return None
+def road_paths(C):
+    R = C['routes']; n = ok = 0
+    todo = [k for k, r in R.items() if r.get('s') and not (r.get('p') and len(r['p']) > 1) and r.get('pr') != r.get('d')]
+    print('도로 길찾기로 경로 만들 노선', len(todo))
+    for k in todo:
+        if n >= OSRM_MAX: break
+        S = [s for s in R[k]['s'] if s[2] and s[3] and not re.search(r'\(경유\)|경유\)|미정차|가상', s[1] or '')]
+        if len(S) < 2: continue
+        P = []; fail = False
+        for i0 in range(0, len(S)-1, 79):
+            ch = S[i0:i0+80]
+            if len(ch) < 2: break
+            n += 1; legs = osrm_legs([(s[2], s[3]) for s in ch]); time.sleep(1.05)
+            if not legs: fail = True; break
+            for (dist, g), a, b in zip(legs, ch, ch[1:]):
+                st = mdist(a[2:], b[2:])
+                seg = g if g and dist <= max(2.5*st, st+1500) else [[a[2], a[3]], [b[2], b[3]]]  # 엉뚱하게 돌아가면 그 구간만 직선
+                P += seg if not P else seg[1:]
+        if fail: continue
+        R[k]['p'] = [[round(x, 5), round(y, 5)] for x, y in dp(P, 6)]; R[k]['pr'] = R[k].get('d'); ok += 1
+    # 경로가 있어도 빈 구간(2km 넘게 건너뜀: 서울 API는 시 경계 밖 경로를 빼는 경우가 있음)을 두 점 길찾기로 채움
+    fill = 0
+    for k, r in R.items():
+        if n >= OSRM_MAX: break
+        P = r.get('p') or []
+        if len(P) < 2 or r.get('pr') or r.get('pf') == r.get('d'): continue
+        gaps = [i for i in range(len(P)-1) if mdist(P[i], P[i+1]) > 2000]
+        if not gaps: continue
+        NP = P[:gaps[0]+1]; good = True
+        for gi, i in enumerate(gaps):
+            n += 1; legs = osrm_legs([tuple(P[i]), tuple(P[i+1])]); time.sleep(1.05)
+            st = mdist(P[i], P[i+1])
+            if legs and legs[0][1] and legs[0][0] <= max(2.5*st, st+3000): NP += [[round(x, 5), round(y, 5)] for x, y in dp(legs[0][1], 6)][1:]
+            else: NP.append(P[i+1]); good = False
+            NP += P[i+2:(gaps[gi+1]+1 if gi+1 < len(gaps) else len(P))]
+        r['p'] = NP; r['pf'] = r.get('d'); r['pfn'] = len(gaps); fill += 1
+    print('도로 길찾기 호출', n, '경로 만든 노선', ok, '빈 구간 채운 노선', fill)
+
 # ── 모으기
 def load():
     if os.path.exists(CACHE):
@@ -233,7 +291,9 @@ def build(C):
         # 광역·공항버스는 고속도로 구간이 길어 제외, 그 밖은 기준 거리를 넘고 그 노선 평소 간격의 6배를 넘을 때만
         jumps = 0 if m['c'] in ('W', 'A') else sum(1 for g in gaps if g > (3000 if urban else 8000) and g > 6 * max(med, 300))
         if jumps: fl += 'J'
-        if P and len(P) > 1:
+        if r.get('pf') and r.get('pfn'): fl += 'F'
+        if P and len(P) > 1 and r.get('pr'): fl += 'R'
+        elif P and len(P) > 1:
             off = 0
             for s in S2[::max(1, len(S2)//40)]:
                 p = s[2:]; d = min(segd(p, P[j], P[j+1]) for j in range(len(P)-1))
@@ -278,7 +338,7 @@ def build(C):
                'n': dict(n), 'want': dict(tot_meta), 'tiles': sorted(tiles), 'r': routes},
               open(os.path.join(OUTD, 'routes.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
     json.dump({'ref': TODAY, 'by': {k: dict(v) for k, v in chk.items()},
-               'note': 'J 정류소 사이 3km(도시)·8km(그 밖) 넘게 건너뜀, O 정류소가 경로에서 120m 넘게 벗어남(3곳 이상), X 국토부 정류장 위치(같은 이름 100m 안)와 30% 넘게 안 맞음, P 경로 좌표 없음'},
+               'note': 'J 정류소 사이 3km(도시)·8km(그 밖) 넘게 건너뜀, O 정류소가 경로에서 120m 넘게 벗어남(3곳 이상), X 국토부 정류장 위치(같은 이름 100m 안)와 30% 넘게 안 맞음, P 경로 좌표 없음, R 경로 좌표가 없어 정류소를 따라 도로 길찾기(OSRM)로 만든 추정 경로, F 경로의 빈 구간(2km 넘게 건너뜀)을 도로 길찾기로 채움'},
               open(os.path.join(OUTD, 'check.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
     print('노선', len(routes), '/ 목록', sum(tot_meta.values()), '정류소', len(stops), '칸', len(tiles))
     for k, v in sorted(chk.items(), key=lambda x: -x[1]['노선'])[:12]: print(' ', k, dict(v))
@@ -287,5 +347,7 @@ if __name__ == '__main__':
     C = load()
     if 'nocollect' not in sys.argv:
         try: collect(C)
+        finally: save(C)
+        try: road_paths(C)
         finally: save(C)
     build(C)

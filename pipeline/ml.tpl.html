@@ -2000,7 +2000,7 @@ LB({id:'brtc',type:'line',source:'brtc',paint:{'line-color':'#343a40','line-widt
 LB({id:'brt',type:'line',source:'brt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','c'],'L1','#2f9e44','L2','#f5c400','L3','#f76707','L4','#e03131','W','#d6336c','B','#2f9e44','T','#e67700','C','#ae3ec9','N','#495057','A','#0c8599','#1c7ed6'],'line-width':['interpolate',['linear'],['zoom'],10,1.6,15,3.5],'line-opacity':.5}});
 LB({id:'brte',type:'circle',source:'brte',paint:{'circle-color':['match',['get','c'],'L1','#2f9e44','L2','#f5c400','L3','#f76707','L4','#e03131','W','#d6336c','B','#2f9e44','T','#e67700','C','#ae3ec9','N','#495057','A','#0c8599','#1c7ed6'],'circle-radius':['case',['has','s'],2.6,3.2],'circle-stroke-color':'#fff','circle-stroke-width':1}});
 const BCN={W:'광역·직행좌석',G:'간선·일반',B:'지선',T:'마을',C:'순환',N:'심야',A:'공항',E:'기타'},BCC={W:'#d6336c',G:'#1c7ed6',B:'#2f9e44',T:'#e67700',C:'#ae3ec9',N:'#495057',A:'#0c8599',E:'#868e96'};
-const BFL={J:'정류소 사이가 그 노선 평소 간격보다 크게 건너뜀(정류소 누락·노선 개편 의심, 실제 무정차 구간일 수도 있음)',O:'정류소 일부가 경로에서 120m 넘게 벗어남',X:'국토부 정류장 위치와 안 맞는 정류소가 30% 넘음',P:'경로 좌표를 주지 않는 자료(TAGO 등) → 정류소를 곧게 이어 그림(오류 아님, 대략 경로)'};
+const BFL={J:'정류소 사이가 그 노선 평소 간격보다 크게 건너뜀(정류소 누락·노선 개편 의심, 실제 무정차 구간일 수도 있음)',O:'정류소 일부가 경로에서 120m 넘게 벗어남',X:'국토부 정류장 위치와 안 맞는 정류소가 30% 넘음',P:'경로 좌표를 주지 않는 자료(TAGO 등) → 정류소를 곧게 이어 그림, 1.2km 넘게 건너뛰는 곳은 끊음(오류 아님, 대략 경로)',F:'노선 경로 자료에 빈 구간(시 경계 밖 등)이 있어 그 구간을 도로 길찾기(OSRM)로 채움',R:'경로 좌표를 주지 않는 자료 → 정류소를 차례로 따라 도로 길찾기(OSRM)로 만든 추정 경로'};
 let BRX=null,BRt=new Map(),BRg=new Map();
 const brIdx=async()=>BRX||(BRX=await fetch('data/busr/routes.json').then(r=>r.json()).catch(()=>null));
 async function brNear(lon,lat,rad){const d=await brIdx();if(!d)return null;const ks=new Set(),ry=rad/111000+.001,rx=rad/88000+.001;for(let y=Math.floor((lat-ry)*10);y<=Math.floor((lat+ry)*10);y++)for(let x=Math.floor((lon-rx)*10);x<=Math.floor((lon+rx)*10);x++)ks.add(y+'_'+x);
@@ -2043,18 +2043,20 @@ mark();box._re=()=>{if(on==='T'||(on==='L'&&(isBs?bsm()==='near':false)))redo()}
 const inp=box.querySelector('.brR'),out=box.querySelector('.brRV');let t=0;
 inp.oninput=()=>{out.textContent=inp.value+'m';BRv[k]=+inp.value;try{localStorage.setItem('krmap_brr',JSON.stringify(BRv))}catch(e){}clearTimeout(t);t=setTimeout(()=>{draw();box._re&&box._re()},180)};
 await draw();box.dataset.on=1;return box}
+// 경로 좌표가 없는 노선은 정류소를 잇되 1.2km 넘게 건너뛰는 곳은 끊어서(직선으로 가로지르지 않게) 여러 토막으로
+const brRuns=x=>{if(x.p&&x.p.length>1){const o=[];let r=[];for(const c of x.p){if(r.length&&km(r[r.length-1],c)>3){if(r.length>1)o.push(r);r=[]}r.push(c)}if(r.length>1)o.push(r);return o}const o=[];let r=[];for(const s of x.s){const c=[s[1]/1e5,s[0]/1e5];if(r.length&&km(r[r.length-1],c)>1.2){if(r.length>1)o.push(r);r=[]}r.push(c)}if(r.length>1)o.push(r);return o};
 async function brShow(i){const d=await brIdx();const r=d.r[i],g=Math.floor(i/50);if(!BRg.has(g))BRg.set(g,await fetch('data/busr/g/'+g+'.json').then(x=>x.json()).catch(()=>({})));const x=BRg.get(g)[i];if(!x)return;
-const sp=x.s.map(s=>[s[1]/1e5,s[0]/1e5]),line=x.p&&x.p.length>1?x.p:sp;
-map.getSource('busrl').setData(FC([{type:'Feature',properties:{c:r[2]},geometry:{type:'LineString',coordinates:line}}]));map.getSource('busrs').setData(FC(sp.map((c,k)=>pt(c,{n:x.s[k][2]}))));
+const sp=x.s.map(s=>[s[1]/1e5,s[0]/1e5]),runs=brRuns(x),line=runs.length?runs.flat():sp;
+map.getSource('busrl').setData(FC([{type:'Feature',properties:{c:r[2]},geometry:{type:'MultiLineString',coordinates:runs}}]));map.getSource('busrs').setData(FC(sp.map((c,k)=>pt(c,{n:x.s[k][2]}))));
 const b=new maplibregl.LngLatBounds(line[0],line[0]);line.forEach(c=>b.extend(c));map.fitBounds(b,{padding:{top:80,bottom:isMob()?320:80,left:60,right:isMob()?60:420},duration:700,maxZoom:15});
 const fl=[...(r[7]||'')].map(f=>`<li>${BFL[f]||f}</li>`).join('');
-info.innerHTML=`<h3>${r[1]}번 버스</h3><div class="muted">${r[3]} · ${BCN[r[2]]}</div><span class="tag" style="background:${BCC[r[2]]}">${r[4]} → ${r[5]}</span><dl><dt>정류소</dt><dd>${r[6]}곳 (가상 경유 지점 제외)</dd><dt>경로</dt><dd>${x.p&&x.p.length>1?'노선 경로 좌표':'정류소를 이어 그린 대략 경로'}</dd><dt>검증</dt><dd>${fl?`<ul style="margin:0;padding-left:1.1em">${fl}</ul>`:'이상 없음 (정류소 간격·경로·국토부 정류장 위치 대조)'}</dd><dt>받은 날</dt><dd>${r[8]}</dd><dt>출처</dt><dd>${r[0][0]==='S'?'서울특별시_노선정보조회 서비스':r[0][0]==='G'?'경기도_버스노선 조회':'국토교통부_(TAGO)_버스노선정보'}</dd></dl><div class="chips"><button id="brOff">노선 지우기</button><button id="brKk">카카오맵에서 확인</button></div>`;
+info.innerHTML=`<h3>${r[1]}번 버스</h3><div class="muted">${r[3]} · ${BCN[r[2]]}</div><span class="tag" style="background:${BCC[r[2]]}">${r[4]} → ${r[5]}</span><dl><dt>정류소</dt><dd>${r[6]}곳 (가상 경유 지점 제외)</dd><dt>경로</dt><dd>${(r[7]||'').includes('R')?'정류소를 따라 도로 길찾기로 만든 추정 경로':x.p&&x.p.length>1?'노선 경로 좌표':'정류소를 이어 그린 대략 경로(1.2km 넘는 건너뜀은 끊음)'}</dd><dt>검증</dt><dd>${fl?`<ul style="margin:0;padding-left:1.1em">${fl}</ul>`:'이상 없음 (정류소 간격·경로·국토부 정류장 위치 대조)'}</dd><dt>받은 날</dt><dd>${r[8]}</dd><dt>출처</dt><dd>${r[0][0]==='S'?'서울특별시_노선정보조회 서비스':r[0][0]==='G'?'경기도_버스노선 조회':'국토교통부_(TAGO)_버스노선정보'}</dd></dl><div class="chips"><button id="brOff">노선 지우기</button><button id="brKk">카카오맵에서 확인</button></div>`;
 $('brOff').onclick=()=>{map.getSource('busrl').setData(EMPTY);map.getSource('busrs').setData(EMPTY)};$('brKk').onclick=()=>window.open('https://map.kakao.com/link/search/'+encodeURIComponent(r[1]+'번 버스'),'_blank','noopener')}
 // 버스 뻗어나감: 역 둘레 rad 안 정류소에 서는 노선을, 역에 가장 가까운 지점에서 앞뒤로 reach km 원을 벗어날 때까지 그림
 async function brTree(lon,lat,rad,reach){const n=await brNear(lon,lat,rad);if(!n||!n.R.size){['brt','brte','brtc'].forEach(id=>map.getSource(id).setData(EMPTY));return null}
 const {d,R}=n,ids=[...R.keys()],c0=[lon,lat];await Promise.all([...new Set(ids.map(i=>Math.floor(i/50)))].filter(g=>!BRg.has(g)).map(g=>fetch('data/busr/g/'+g+'.json').then(x=>x.json()).catch(()=>({})).then(v=>BRg.set(g,v))));
 const L=[],E=[],out=new Set();let nb=0;
-for(const i of ids){const x=BRg.get(Math.floor(i/50))[i];if(!x)continue;const sp=x.s.map(s=>[s[1]/1e5,s[0]/1e5]),ln=x.p&&x.p.length>1?x.p:sp;
+for(const i of ids){const x=BRg.get(Math.floor(i/50))[i];if(!x)continue;const RN=brRuns(x);if(!RN.length)continue;let ln=RN[0],bb=1e9;for(const q of RN)for(const c of q){const v=km(c0,c);if(v<bb){bb=v;ln=q}}
 let j=0,bd=1e9;ln.forEach((c,k)=>{const v=km(c0,c);if(v<bd){bd=v;j=k}});
 for(const dir of [1,-1]){const seg=[ln[j]];let k=j+dir,ex=null;while(k>=0&&k<ln.length){const c=ln[k],v=km(c0,c);if(v>reach){const p=seg[seg.length-1],vp=km(c0,p),t=(reach-vp)/Math.max(1e-6,v-vp);ex=[p[0]+(c[0]-p[0])*t,p[1]+(c[1]-p[1])*t];seg.push(ex);break}seg.push(c);k+=dir}
 if(seg.length>1){L.push({type:'Feature',properties:{i,c:d.r[i][2]},geometry:{type:'LineString',coordinates:seg}});if(ex){nb++;out.add(i);E.push(pt(ex,{i,c:d.r[i][2]}))}}}}
@@ -2076,9 +2078,9 @@ for(let n=1;n<=4;n++){const B=new Set();ST.forEach((s,k)=>{if(lv[k]===n-1)B.add(
 const nr=[];for(const k of B)for(const i of ST[k].r)if(!RL.has(i)){RL.set(i,n);nr.push(i)}
 for(const i of nr)for(const k of RS.get(i)||[])if(lv[k]>n)lv[k]=n;if(!nr.length)break}
 await Promise.all([...new Set([...RL.keys()].map(i=>Math.floor(i/50)))].filter(g=>!BRg.has(g)).map(g=>fetch('data/busr/g/'+g+'.json').then(x=>x.json()).catch(()=>({})).then(v=>BRg.set(g,v))));
-const L=[];for(const [i,n] of RL){const x=BRg.get(Math.floor(i/50))[i];if(!x)continue;const ln=x.p&&x.p.length>1?x.p:x.s.map(s=>[s[1]/1e5,s[0]/1e5]);let run=[];
+const L=[];for(const [i,n] of RL){const x=BRg.get(Math.floor(i/50))[i];if(!x)continue;for(const ln of brRuns(x)){let run=[];
 const flush=()=>{if(run.length>1)L.push({type:'Feature',properties:{i,c:'L'+n,n},geometry:{type:'LineString',coordinates:run}});run=[]};
-for(const c of ln){if(km(c0,c)<=reach)run.push(c);else flush()}flush()}
+for(const c of ln){if(km(c0,c)<=reach)run.push(c);else flush()}flush()}}
 L.sort((a,b)=>b.properties.n-a.properties.n);
 const P=[],cnt=[0,0,0,0,0],rc=[0,0,0,0,0];ST.forEach((s,k)=>{if(lv[k]>=1&&lv[k]<=4){cnt[lv[k]]++;P.push(pt(s.c,{c:'L'+lv[k],s:1,n:lv[k]}))}});P.sort((a,b)=>b.properties.n-a.properties.n);for(const n of RL.values())rc[n]++;
 const ring=r=>{const o=[];for(let a=0;a<=64;a++){const t=a/64*2*Math.PI;o.push([lon+r/88.8*Math.cos(t),lat+r/111*Math.sin(t)])}return o};

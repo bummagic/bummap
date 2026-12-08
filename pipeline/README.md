@@ -218,3 +218,12 @@
 - `.github/workflows/kapt-fac.yml`이 매일 새벽 3:17(한국)에 `pipeline/build_kapt_fac.py`를 돌려 `data/kapt_fac.json`과 캐시(`pipeline/kapt_fac_cache.json.gz`)를 커밋한다. 하루 호출 한도에 걸리면 멈췄다가 다음 날 이어서 채운다(전국 처음 채우기 3~4일).
 - 필요: 공공데이터포털 활용신청 2개(단지목록 15057332, 공동주택 기본·상세 15058453) → 인증키(인코딩)를 저장소 Secret `DATA_GO_KR_KEY`로 등록. 키가 없으면 그냥 건너뛴다.
 - data/kapt_fac.json = {ref, src, t:[시설 13종], k:{"시군구코드|동 지번":[시설 비트, 전기차충전기 수]}}. 앞 9종을 '커뮤니티 N종'으로 센다.
+
+## W. 버스 노선 모으기·검증 — GitHub Actions가 매일 자동 (2026-12-08)
+- `.github/workflows/bus-routes.yml`이 매일 새벽 4:41(한국)에 `pipeline/build_bus_routes.py`를 돌려 `data/busr/`를 커밋한다. 수동 실행: Actions → '버스 노선 모으기' → mode `collect`(기본) 또는 `probe`(응답 필드 확인 → `pipeline/bus_probe.json`).
+- 필요: 공공데이터포털 활용신청 3개(2026-12-08 승인) — 서울특별시_노선정보조회 서비스, 경기도_버스노선 조회, 국토교통부_(TAGO)_버스노선정보. 키는 Secret `DATA_GO_KR_KEY`(V와 같은 키, 파일에 적지 않음).
+- 개발계정 하루 한도 때문에 API마다 하루 950번(환경변수 SEOUL_MAX·GG_MAX·TAGO_MAX)에서 멈추고 다음 날 캐시(`busr_cache.json.gz`, Actions cache)에 없는 노선부터 이어 받는다. 노선 목록은 7일마다, 노선 상세는 30일 지나면 다시 받는다. 전부 모이기까지 며칠 걸림 — routes.json의 n(모은 수)/want(목록 수)로 확인.
+- 범위: 서울(서울시 API), 경기(경기도 API, 시외버스 41~43 제외), 인천·대전·세종·충북·충남·전북(TAGO, 시도 코드 앞자리 12·23·25·33·34·35). 가상 경유 지점은 정류소에서 뺌.
+- 검증 표시(routes.json r[7] 글자): J 정류소 사이가 비정상적으로 멂, O 정류소 일부가 경로에서 120m 넘게 벗어남, X 국토부 전국 정류장 위치(data/bus)와 안 맞는 정류소 30% 초과, P 경로 좌표 없음(정류소를 곧게 이어 그림). 요약은 data/busr/check.json.
+- 출력: routes.json {ref, src, n, want, tiles, r:[[키, 번호, 종류, 지역, 기점, 종점, 정류소 수, 검증, 받은 날]]} · s/<위도10>_<경도10>.json 정류소→노선 번호 · g/<번호//50>.json 노선별 정류소·경로. 종류: W 광역·직행좌석, G 간선·일반, B 지선, T 마을, C 순환, N 심야, A 공항, E 기타.
+- 지도(ml.tpl.html): 역 카드·교차점 카드(역 300m 안), 버스정류장 카드(40m 안)에 노선 목록, 노선을 누르면 경로·정류소를 그리고 검증 결과·카카오맵 확인 단추. 변수 이름 BR은 시세 색에 쓰이므로 버스 쪽은 BRX.

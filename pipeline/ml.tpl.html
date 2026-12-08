@@ -1892,12 +1892,12 @@ map.on('moveend',()=>window._rkDraw&&_rkDraw());
 document.querySelectorAll('#abA button').forEach(b=>b.onclick=()=>{aptArea=b.dataset.a;$('L_apt').checked=true;aptApply()});
 const RL={osr:['L_osr'],jb:['L_jb']};
 // 묶음 버튼: 지하철(노선·역세권·호재역) / 버스(정류장·그린 노선) / 학군(학교·학원) — 누르면 작은 창에서 골라 켬, 옆 패널 체크박스와 같이 움직임
-const RG={sub:{t:'지하철',it:[['L_m','전철·도시철도 노선·역'],['ysm','역세권 원'],['L_construction','공사 중 노선·호재역'],['L_planned','계획 노선·호재역']],note:'역을 누르면 지나는 노선, 주변 버스, 버스 뻗어나감·환승 횟수'},
+const RGP={sub:{t:'지하철',it:[['L_m','전철·도시철도 노선·역'],['ysm','역세권 원'],['L_construction','공사 중 노선·호재역'],['L_planned','계획 노선·호재역']],note:'역을 누르면 지나는 노선, 주변 버스, 버스 뻗어나감·환승 횟수'},
 bus:{t:'버스',it:[['L_bus','버스정류장 (동네 단위로 확대하면 보임)']],note:'정류장을 누르면 서는 노선 · 버스 뻗어나감 · 환승 횟수(이 정류장만 / 주변 포함). 역·교차점 카드에도 같은 기능',clr:1},
 edu:{t:'학군',it:[['L_se','초등학교'],['L_sm','중학교'],['L_sh','고등학교'],['L_hg','학원 밀집도'],['L_hp','학원 위치 (크게 확대)']]}};
-const rgOn=g=>RG[g].it.some(([id])=>id==='ysm'?$('ysm').value!=='0':(id==='L_m'?false:onId(id)));
+const rgOn=g=>RGP[g].it.some(([id])=>id==='ysm'?$('ysm').value!=='0':(id==='L_m'?false:onId(id)));
 let rgCur=null;const rgp=$('rgPop');
-function rgDraw(g){const G=RG[g];rgp.innerHTML=`<h4>${G.t}</h4>`+G.it.map(([id,lab])=>id==='ysm'?`<label>역세권 원<select data-x="ysm">${[...$('ysm').options].map(o=>`<option value="${o.value}"${o.value===$('ysm').value?' selected':''}>${o.text}</option>`).join('')}</select></label>`:`<label><input type="checkbox" data-x="${id}"${$(id).checked?' checked':''}>${lab}</label>`).join('')+`<div class="chips"><button data-a="all">모두 켜기</button><button data-a="none">모두 끄기</button>${G.clr?'<button data-a="clr">그린 버스 선 지우기</button>':''}</div>`+(G.note?`<p class="muted">${G.note}</p>`:'');
+function rgDraw(g){const G=RGP[g];rgp.innerHTML=`<h4>${G.t}</h4>`+G.it.map(([id,lab])=>id==='ysm'?`<label>역세권 원<select data-x="ysm">${[...$('ysm').options].map(o=>`<option value="${o.value}"${o.value===$('ysm').value?' selected':''}>${o.text}</option>`).join('')}</select></label>`:`<label><input type="checkbox" data-x="${id}"${$(id).checked?' checked':''}>${lab}</label>`).join('')+`<div class="chips"><button data-a="all">모두 켜기</button><button data-a="none">모두 끄기</button>${G.clr?'<button data-a="clr">그린 버스 선 지우기</button>':''}</div>`+(G.note?`<p class="muted">${G.note}</p>`:'');
 rgp.querySelectorAll('[data-x]').forEach(e=>e.onchange=()=>{const t=$(e.dataset.x);if(e.tagName==='SELECT')t.value=e.value;else t.checked=e.checked;t.dispatchEvent(new Event('change'));railSync()});
 rgp.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='clr'){['brt','brte','brtc','busrl','busrs'].forEach(id=>map.getSource(id)&&map.getSource(id).setData(EMPTY));document.querySelectorAll('.brTg.on,.brTl.on').forEach(x=>x.click());railSync();return}
 G.it.forEach(([id])=>{const t=$(id);if(id==='ysm'){t.value=a==='all'?(t.value==='0'?'1':t.value):'0'}else{if(id==='L_m'&&a==='none')return;t.checked=a==='all'}t.dispatchEvent(new Event('change'))});railSync();rgDraw(g)})}

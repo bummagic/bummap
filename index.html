@@ -1455,7 +1455,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='20261209002315';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='20261209002503';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -1992,7 +1992,7 @@ function trOff(){$('xgOff').click();window._xgOn=0;['L_acc','L_ic'].forEach(id=>
 function rgOpen(g,b){if(rgCur===g){rgClose();return}const was=g==='tr'&&rgOn('tr');rgCur=g;rgDraw(g);if(g==='tr'&&!was)xgAuto();rgp.hidden=false;const r=b.getBoundingClientRect(),h=rgp.offsetHeight;rgp.style.top=Math.max(8,Math.min(r.top,innerHeight-h-8))+'px';rgp.style.right=(innerWidth-r.left+6)+'px';railSync()}
 function rgClose(){rgCur=null;rgp.hidden=true;railSync()}
 map.on('dragstart',()=>{if(rgCur)rgClose()});
-document.addEventListener('click',e=>{if(rgCur&&!rgp.contains(e.target)&&!e.target.closest('#rail'))rgClose()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rgCur)rgClose()});
+document.addEventListener('click',e=>{if(rgCur&&e.target.isConnected&&!rgp.contains(e.target)&&!e.target.closest('#rail'))rgClose()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rgCur)rgClose()});
 document.querySelectorAll('#rail button[data-g]').forEach(b=>b.onclick=e=>{e.stopPropagation();rgOpen(b.dataset.g,b)});
 const railOn=l=>RL[l].some(onId);
 function railSync(){document.querySelectorAll('#rail button[data-l]').forEach(b=>{const on=railOn(b.dataset.l);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});document.querySelectorAll('#rail button[data-g]').forEach(b=>{const on=rgOn(b.dataset.g)||rgCur===b.dataset.g;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});window._grpSync&&_grpSync()}

@@ -1992,7 +1992,7 @@ function trOff(){$('xgOff').click();window._xgOn=0;['L_acc','L_ic'].forEach(id=>
 function rgOpen(g,b){if(rgCur===g){rgClose();return}const was=g==='tr'&&rgOn('tr');rgCur=g;rgDraw(g);if(g==='tr'&&!was)xgAuto();rgp.hidden=false;const r=b.getBoundingClientRect(),h=rgp.offsetHeight;rgp.style.top=Math.max(8,Math.min(r.top,innerHeight-h-8))+'px';rgp.style.right=(innerWidth-r.left+6)+'px';railSync()}
 function rgClose(){rgCur=null;rgp.hidden=true;railSync()}
 map.on('dragstart',()=>{if(rgCur)rgClose()});
-document.addEventListener('click',e=>{if(rgCur&&!rgp.contains(e.target)&&!e.target.closest('#rail'))rgClose()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rgCur)rgClose()});
+document.addEventListener('click',e=>{if(rgCur&&e.target.isConnected&&!rgp.contains(e.target)&&!e.target.closest('#rail'))rgClose()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rgCur)rgClose()});
 document.querySelectorAll('#rail button[data-g]').forEach(b=>b.onclick=e=>{e.stopPropagation();rgOpen(b.dataset.g,b)});
 const railOn=l=>RL[l].some(onId);
 function railSync(){document.querySelectorAll('#rail button[data-l]').forEach(b=>{const on=railOn(b.dataset.l);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});document.querySelectorAll('#rail button[data-g]').forEach(b=>{const on=rgOn(b.dataset.g)||rgCur===b.dataset.g;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});window._grpSync&&_grpSync()}

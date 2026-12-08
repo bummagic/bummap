@@ -1,0 +1,56 @@
+name: 런웨이 인트로 만들기
+# 사진 한 장(저장소에 올린 그림의 주소)으로 런웨이 image_to_video를 돌려 mp4를 받아 작업 결과물(artifact)로 남긴다.
+# 필요: 저장소 Secret RUNWAY_API_KEY (dev.runwayml.com 프로젝트의 API 키, 크레딧 차감됨)
+on:
+  workflow_dispatch:
+    inputs:
+      image_url: {description: '첫 장면 그림 주소(HTTPS)', required: true}
+      prompt: {description: '움직임 설명(영어 권장)', required: true}
+      model: {description: '모델', default: 'gen4.5'}
+      ratio: {description: '화면 비율', default: '1280:720'}
+      duration: {description: '길이(초)', default: '6'}
+      name: {description: '결과 이름', default: 'intro'}
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 런웨이 호출
+        env:
+          RUNWAYML_API_SECRET: ${{ secrets.RUNWAY_API_KEY }}
+          IMG: ${{ github.event.inputs.image_url }}
+          PROMPT: ${{ github.event.inputs.prompt }}
+          MODEL: ${{ github.event.inputs.model }}
+          RATIO: ${{ github.event.inputs.ratio }}
+          DUR: ${{ github.event.inputs.duration }}
+          NAME: ${{ github.event.inputs.name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, time, urllib.request
+          K = os.environ.get('RUNWAYML_API_SECRET')
+          if not K: sys.exit('RUNWAY_API_KEY Secret이 없습니다')
+          H = {'Authorization': 'Bearer ' + K, 'X-Runway-Version': '2024-11-06', 'Content-Type': 'application/json'}
+          B = 'https://api.dev.runwayml.com'
+          def req(m, p, body=None):
+              r = urllib.request.Request(B + p, data=json.dumps(body).encode() if body else None, headers=H, method=m)
+              try:
+                  with urllib.request.urlopen(r, timeout=60) as x: return json.load(x)
+              except urllib.error.HTTPError as e:
+                  sys.exit(f'{m} {p} → {e.code} {e.read().decode()[:500]}')
+          body = {'model': os.environ['MODEL'], 'promptImage': os.environ['IMG'], 'promptText': os.environ['PROMPT'],
+                  'ratio': os.environ['RATIO'], 'duration': int(os.environ['DUR'])}
+          t = req('POST', '/v1/image_to_video', body); print('작업', t.get('id'), '예상 크레딧', (t.get('estimatedCost') or {}).get('credits'))
+          while True:
+              time.sleep(8); s = req('GET', '/v1/tasks/' + t['id']); print(s.get('status'), s.get('progress'))
+              if s.get('status') == 'SUCCEEDED': break
+              if s.get('status') in ('FAILED', 'CANCELLED'): sys.exit('실패: ' + str(s.get('failure')) + ' ' + str(s.get('failureCode')))
+          os.makedirs('out', exist_ok=True)
+          for i, u in enumerate(s['output']):
+              urllib.request.urlretrieve(u, f"out/{os.environ['NAME']}_{i}.mp4")
+          print('받음', os.listdir('out'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runway-${{ github.event.inputs.name }}
+          path: out/
+          retention-days: 14

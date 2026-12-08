@@ -3,7 +3,7 @@
 #  - 서울: 서울특별시_노선정보조회 서비스(ws.bus.go.kr busRouteInfo) getBusRouteList / getStaionByRoute / getRoutePath
 #  - 경기: 경기도_버스노선 조회(apis.data.go.kr/6410000/busrouteservice/v2) getBusRouteListv2 / getBusRouteStationListv2 / getBusRouteLineListv2
 #  - 그 밖(인천·대전·세종·충북·충남·전북): 국토교통부_(TAGO)_버스노선정보 getRouteNoList / getRouteAcctoThrghSttnList (경로 좌표 없음 → 정류소를 이어 그림)
-#  - 개발계정 하루 한도가 API마다 있어 API별 MAX(기본 950)에서 멈추고, 다음 날 캐시에 없는 노선부터 이어 받는다.
+#  - API 셋을 동시에 돌리고, 서버가 한도 응답(또는 빈 응답 40번 연속)을 주거나 시간 예산(BUSR_BUDGET_MIN 200분)이 끝나면 멈춤. TAGO는 덜 모인 시군부터 돌아가며 하나씩. 다음 날 캐시에 없는 노선부터 이어 받는다.
 #  - 다 모이면 30일 넘은 노선부터 다시 받는다(노선 개편 반영).
 # 캐시: busr_cache.json.gz (Actions 캐시에 보관, 저장소에는 넣지 않음)
 # 출력(data/busr/):
@@ -20,7 +20,9 @@ KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.environ.get('BUSR_CACHE', os.path.join(ROOT, 'busr_cache.json.gz'))
 OUTD = os.path.join(ROOT, 'data', 'busr')
-MAX = {k: int(os.environ.get(k + '_MAX', '950')) for k in ('SEOUL', 'GG', 'TAGO')}
+MAX = {k: int(os.environ.get(k + '_MAX', d)) for k, d in (('SEOUL', '9000'), ('GG', '9000'), ('TAGO', '9000'))}  # 서버가 한도 응답을 주면 그 API만 멈춤(Quota)
+BUDGET = float(os.environ.get('BUSR_BUDGET_MIN', '200')) * 60  # 이 시간(분)이 지나면 모으기를 멈추고 저장(작업 시간 제한 300분 안에 캐시 저장되게)
+T0 = time.time()
 TODAY = date.today().isoformat()
 STALE = int(os.environ.get('BUSR_STALE_DAYS', '30'))
 TAGO_PREFIX = ('12', '23', '25', '33', '34', '35')  # 세종·인천·대전·충북·충남·전북(시 코드 앞자리)
@@ -179,7 +181,7 @@ def road_paths(C):
     todo = [k for k, r in R.items() if r.get('s') and not (r.get('p') and len(r['p']) > 1) and r.get('pr') != r.get('d')]
     print('도로 길찾기로 경로 만들 노선', len(todo))
     for k in todo:
-        if n >= OSRM_MAX: break
+        if n >= OSRM_MAX or time.time() - T0 > BUDGET + 40*60: break
         S = [s for s in R[k]['s'] if s[2] and s[3] and not re.search(r'\(경유\)|경유\)|미정차|가상', s[1] or '')]
         if len(S) < 2: continue
         P = []; fail = False
@@ -243,19 +245,41 @@ def collect(C):
         d = R.get(key, {}).get('d'); return 10**6 if not d else (date.fromisoformat(TODAY) - date.fromisoformat(d)).days
     jobs = [j for j in jobs if age(j[1]) >= STALE]
     jobs.sort(key=lambda j: -age(j[1]))  # 안 받은 것 먼저, 그다음 오래된 것
-    stopped = set(); n = 0
-    for api, key, rid, fn in jobs:
-        if api in stopped: continue
-        try:
-            st, p = fn(rid)
-        except Quota as e:
-            print('멈춤:', e); stopped.add(api); continue
-        if not st: continue
-        R[key] = {'d': TODAY, 's': [[s[0], s[1], round(s[2], 6), round(s[3], 6)] for s in st if s[2] and s[3]],
-                  'p': [[round(a, 6), round(b, 6)] for a, b in dp([x for x in p if x[0] and x[1]])]}
-        n += 1
-        if n % 100 == 0: save(C)
-    print('이번에 받은 노선', n, '호출', dict(calls))
+    # API마다 따로(동시에) 돌림. TAGO는 시군을 돌아가며 하나씩 → 모든 지역이 매일 조금씩 채워짐(예전엔 인천부터 차례라 전북까지 못 옴)
+    import threading
+    by = collections.defaultdict(list)
+    for j in jobs: by[j[0]].append(j)
+    if by.get('TAGO'):
+        q = collections.defaultdict(list)
+        for j in by['TAGO']: q[j[2].split(':', 1)[0]].append(j)
+        have = collections.Counter(k[2:].split(':', 1)[0] for k in R if k.startswith('T:'))
+        order = sorted(q, key=lambda c: have[c])  # 덜 모인 시군부터
+        rr = []
+        while any(q[c] for c in order):
+            for c in order:
+                if q[c]: rr.append(q[c].pop(0))
+        by['TAGO'] = rr
+    lock = threading.Lock(); cnt = collections.Counter()
+    def worker(api):
+        empty = 0
+        for _, key, rid, fn in by[api]:
+            if empty >= 40: print(api, '빈 응답 40번 연속 → 한도로 보고 멈춤'); return
+            if time.time() - T0 > BUDGET: print(api, '시간 예산 끝'); return
+            try:
+                st, p = fn(rid)
+            except Quota as e:
+                print('멈춤:', e); return
+            if not st: empty += 1; continue
+            empty = 0
+            v = {'d': TODAY, 's': [[s[0], s[1], round(s[2], 6), round(s[3], 6)] for s in st if s[2] and s[3]],
+                 'p': [[round(a, 6), round(b, 6)] for a, b in dp([x for x in p if x[0] and x[1]])]}
+            with lock:
+                R[key] = v; cnt[api] += 1
+                if sum(cnt.values()) % 300 == 0: save(C)
+    th = [threading.Thread(target=worker, args=(a,)) for a in by]
+    for t in th: t.start()
+    for t in th: t.join()
+    print('이번에 받은 노선', dict(cnt), '호출', dict(calls))
 
 # ── 정류장 위치 대조용: 국토부 전국 버스정류장(data/bus)
 def national_stops():

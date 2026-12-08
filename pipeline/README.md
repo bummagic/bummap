@@ -270,3 +270,8 @@
 - 장소 검색 순위(2026-12-09): vwSearch place size=30(+district L4 '동·읍·면·리·가'로 끝날 때), vwScore = 이름 같음 0 / 앞부분 같음 1+남는 글자/8 / 포함 2+…/ 글자 순서 맞음(줄임말) 1.4+… / 그 밖 4, 분류가 점포·식당·편의·정류장(VWBAD)이면 +1.5(같은 이름이면 +1), 병원·학교·역·관공서·백화점·마트·공원(VWGOOD)이면 −1.2. 0.5 단위로 묶고 묶음 안은 지도 가운데에서 가까운 순.
 - 길 지도에(2026-12-09): .lfRt(data-p='생활권,길') 줄 클릭 → lifeDraw(o,ev,pick,1): 그 길만 brt(버스 L1/L2·지하철 C)·brte(시작 점·생활권 점)·brtc(걷기 점선: 앞뒤 탈것 끝점 또는 출발·도착을 잇는 직선). 화면에 다 들어오면 확대 그대로, 벗어나면 fitBounds(카드 자리만큼 여백, 최대 z15).
 - 길 고르면 조용히(2026-12-09): window._rtFocus(true) = 보이던 symbol 레이어 전부 + xpt·xwl·bus·accf·icp를 숨기고 목록(RTH, window._rtH)에 기억, vis()는 그 목록 레이어를 다시 켜지 않음. 레이어 rtl(원본 rtl)에 출발·도착·타는 곳·내리는/갈아타는 곳 이름(색 = 그 구간). _brClear(카드 닫기·새 카드)·pick 없는 lifeDraw에서 _rtFocus(false)로 되돌림.
+
+## AB. 조건 찾기에 교통·생활 조건 (2026-12-09)
+- 단지(recGo): 바로 거르는 것 = 초등(d.el[1] km, d.el[0]이 학교 기록), 학원(d.hg1), 큰 상권(d.cb[1]), 상급종합병원(bighosp 직선), 버스 거점(hub.json 기본 표시 d=1, hubNear 0.02° 격자). 그다음 비동기 = 교통 편의도(_accAt, 남은 단지 모두), 내 생활권(생활권까지 직선거리 중요도 가중 합이 작은 60곳만 lifeRoutes → lfPick(LMODE); 필수는 LMAX). recL: must/60/40/sort, recC, recH, recE, recG, recM, recQ. 정렬 life·acc·el·hg·cb.
+- 동(cdGo): agg 종류 hb(동 안 버스 거점 수)·el(동 가운데에서 가장 가까운 초등 km)·cb(큰 상권 km) 추가, cdT 교통 편의도는 동 가운데 칸 점수, cdL 생활권은 가까운 40개 동만 동 가운데에서 길찾기, 점수순 정렬.
+- 생활권이 없는데 생활권 조건을 고르면 생활권 창을 먼저 띄움.

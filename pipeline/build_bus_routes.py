@@ -243,7 +243,7 @@ def save(C):
 def collect(C):
     if not KEY: print('DATA_GO_KR_KEY 없음 → 모으기 건너뜀'); return
     L = C['lists']
-    def fresh(k): return k in L and (date.fromisoformat(TODAY) - date.fromisoformat(L[k]['d'])).days < 7 and (k != 'seoul' or any('tm' in v for v in L[k]['r'].values()))
+    def fresh(k): return k in L and (date.fromisoformat(TODAY) - date.fromisoformat(L[k]['d'])).days < 7 and (k != 'seoul' or any('tm' in v for v in L[k]['r'].values())) and (k != 'tago_cities' or len(L[k]['r']) > 60)  # 전국으로 넓히기 전 목록(40여 곳)이면 다시 받음
     jobs = []  # (api, 지역 키, 노선 키, 받는 함수)
     try:
         if not fresh('seoul'): L['seoul'] = {'d': TODAY, 'r': seoul_list()}

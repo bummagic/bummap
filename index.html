@@ -587,7 +587,7 @@ tabs.forEach(b=>b.onclick=()=>{const was=b.classList.contains('on');show(b.datas
 window._showTab=t=>{show(t);if(mob())side.classList.add('open')};
 // 정보가 바뀌면 카드를 띄운다(좁은 화면에서는 패널을 내림)
 new MutationObserver(()=>{card.hidden=false;info.scrollTop=0;if(mob())side.classList.remove('open');if(!info.querySelector('#aSave'))window._aptUnsel&&_aptUnsel()}).observe(info,{childList:true});
-$('infoX').onclick=()=>{card.hidden=true;window._aptUnsel&&_aptUnsel()};
+$('infoX').onclick=()=>{card.hidden=true;window._aptUnsel&&_aptUnsel();window._brClear&&_brClear()};
 $('moptB').onclick=e=>{e.stopPropagation();mo.classList.toggle('open')};
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(mo.classList.contains('open'))mo.classList.remove('open');else if(!card.hidden)$('infoX').click();else side.classList.remove('open')});
 $('map').addEventListener('pointerdown',()=>{mo.classList.remove('open');if(mob())side.classList.remove('open')});
@@ -849,7 +849,7 @@ flow:(p,f)=>{const d=window._flow,x=d.f[p.i],K={4:'서울 상위 10%',3:'상위 
 function showRd(p){const d=p.src==='b'?window._rdb:window._rdm,x=d.r[p.i];setSel({type:'MultiLineString',coordinates:x.g});info.innerHTML=`<h3>${x.n||'(이름 없음)'}</h3><div class="muted">${RK[x.k]||''}</div><span class="tag" style="background:${x.c==='x'?C3.rdx:x.c==='8'?C3.rd8:C3.rdm}">왕복 약 ${x.l}${x.l>=12?'+':''}차선</span><dl><dt>차선</dt><dd>한 방향 차로 수 × 2로 추정 (구간마다 다를 수 있음)</dd><dt>출처</dt><dd>국토교통부 전국 표준노드링크 (${d.ref})</dd></dl>`}
 // 누르기 우선순위: 점(학교·대학·학원·역) → 선(도로·고속도로·철도) → (정비구역은 기존 처리) → 칸(상권 경계·상권·학원·인구·유동인구) → 동
 window._pick3=(e,stage)=>{const P0=e.point,box=[[P0.x-6,P0.y-6],[P0.x+6,P0.y+6]];
-window._osrPt=P0;const ord=stage===1?['xpt','xwl','brt','fst','apt','hgln','sch','uni','hp','bus','stc','rdb','rdm','hwh','rlh','osr','accf']:['czf','cm','hg','flow','pop'];
+window._osrPt=P0;const ord=stage===1?['xpt','xwl','bus','brt','fst','apt','hgln','sch','uni','hp','stc','rdb','rdm','hwh','rlh','osr','accf']:['czf','cm','hg','flow','pop'];
 for(const l of ord){if(!map.getLayer(l)||map.getLayoutProperty(l,'visibility')==='none')continue;const f=map.queryRenderedFeatures(stage===1?box:P0,{layers:[l]})[0];if(f){SHOW[l](f.properties,f);return true}}return false};
 // ── 버스정류장(0.1° 칸 조각 파일, 확대했을 때 화면 안 칸만)
 S('bus',EMPTY);
@@ -1455,7 +1455,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='20261208214131';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='20261208221535';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -2108,20 +2108,20 @@ const cnt={};ix.forEach(i=>cnt[d.r[i][2]]=(cnt[d.r[i][2]]||0)+1);
 return `<p style="margin:10px 0 4px;font-weight:700;font-size:13.5px">${title} 버스 ${ix.length}개 노선 <small class="muted">(정류소 ${st.length}곳, ${rad}m 안)</small></p><p class="muted" style="font-size:12px;margin:0 0 4px">${Object.entries(cnt).map(([c,v])=>`<span style="color:${BCC[c]}">●</span> ${BCN[c]} ${v}`).join(' · ')}</p><div class="chips">${ix.slice(0,120).map(i=>`<button class="brGo" data-i="${i}" style="border-left:5px solid ${BCC[d.r[i][2]]}">${d.r[i][1]}${/[JOX]/.test(d.r[i][7]||'')?' ⚠':''}</button>`).join('')}</div>${ix.length>48?`<p class="muted" style="font-size:12px">앞 48개만</p>`:''}<p class="src">버스: ${d.src} (${d.ref} 기준) · ⚠ = 검증에서 확인이 필요한 노선</p>`}
 function brBind(){info.querySelectorAll('.brGo').forEach(b=>b.onclick=()=>brShow(+b.dataset.i))}
 // 범위 막대: 역·교차점(st) 100~1000m, 정류장(bs) 20~300m, 브라우저에 기억
-const BRR={st:[100,1000,50,300],bs:[20,300,10,40]};let BRv={};try{BRv=JSON.parse(localStorage.getItem('krmap_brr')||'{}')}catch(e){}
+const BRR={st:[100,1000,50,300],bs:[20,300,10,40],hb:[50,500,10,150]};let BRv={};try{BRv=JSON.parse(localStorage.getItem('krmap_brr')||'{}')}catch(e){}
 const brWalk=()=>{const v=+BRv.wk;return v>=100&&v<=1000?v:500};const brReach=()=>{const v=+BRv.rch;return v>=1&&v<=10?v:3};const brRad=k=>{const v=+BRv[k],q=BRR[k];return v>=q[0]&&v<=q[1]?v:q[3]};
 async function brBlock(lon,lat,k,title){const box=document.createElement('div');box.className='brBox';const q=BRR[k],me=info.innerHTML;
 const draw=async()=>{const r=brRad(k),h=await brHtml(lon,lat,r,title.replace('{r}',r));if(!box.isConnected&&box.dataset.on)return;
 box.querySelector('.brIn').innerHTML=h||`<p class="muted" style="font-size:12.5px">${r}m 안 버스 노선 자료 없음</p>`;box.querySelectorAll('.brGo').forEach(b=>b.onclick=()=>brShow(+b.dataset.i))};
 const RG=(c,lab,mn,mx,st,v,u)=>`<label style="display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:12.5px"><span style="white-space:nowrap">${lab}</span><input class="${c}" type="range" min="${mn}" max="${mx}" step="${st}" value="${v}" style="flex:1"><b class="${c}V" style="min-width:52px;text-align:right">${v}${u}</b></label>`;
-const isBs=k==='bs';
+const isBs=k==='bs'||k==='hb',MK=k==='hb'?'hbm':'bsm',MD=k==='hb'?'near':'one';
 box.innerHTML=RG('brR',isBs?'정류장 둘레 범위':'역 둘레 범위',q[0],q[1],q[2],brRad(k),'m').replace('margin:6px','margin:10px')+`<div style="margin:6px 0 4px;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px"><b style="font-size:13px">버스로 어디까지 가나</b>${isBs?`<div class="seg" style="margin:6px 0 0"><button class="brM" data-m="one">이 정류장만</button><button class="brM" data-m="near">주변 정류장 포함</button></div>`:''}${RG('brTr','뻗어나감 거리',1,10,.5,brReach(),'km')}${RG('brWk',isBs?'갈아탈 때 걷는 거리':'걸어갈 거리',100,1000,50,brWalk(),'m')}<div class="chips"><button class="brTg">버스 뻗어나감 보기</button><button class="brTl">환승 횟수로 보기</button><button class="brRs" title="그린 선을 지우고 막대를 처음 값으로">초기화</button></div><p class="muted brTs" style="font-size:12px;margin:2px 0 0"></p></div><div class="brIn"><p class="muted" style="font-size:12.5px">버스 노선 찾는 중…</p></div>`;
 const Q=c=>box.querySelector(c),ts=Q('.brTs'),bT=Q('.brTg'),bL=Q('.brTl');let on=false,t2=0;
 const save=()=>{try{localStorage.setItem('krmap_brr',JSON.stringify(BRv))}catch(e){}};
-const bsm=()=>BRv.bsm==='near'?'near':'one';
+const bsm=()=>{const v=BRv[MK];return v==='near'||v==='one'?v:MD};
 // 출발 범위: 역 = 뻗어나감은 역 둘레 범위, 환승은 걸어갈 거리 / 정류장 = 이 정류장만 30m, 주변이면 정류장 둘레 범위
-const startT=()=>isBs?(bsm()==='one'?30:brRad('bs')):brRad('st'),startL=()=>isBs?(bsm()==='one'?30:brRad('bs')):brWalk();
-const where=()=>isBs?(bsm()==='one'?'이 정류장':`이 정류장 둘레 ${brRad('bs')}m 안 정류소`):(on==='T'?`역 둘레 ${brRad('st')}m 안 정류소`:`역에서 ${brWalk()}m 안 정류소`);
+const startT=()=>isBs?(bsm()==='one'?30:brRad(k)):brRad('st'),startL=()=>isBs?(bsm()==='one'?30:brRad(k)):brWalk();
+const where=()=>isBs?(bsm()==='one'?'이 정류장':`이 정류장 둘레 ${brRad(k)}m 안 정류소`):(on==='T'?`역 둘레 ${brRad('st')}m 안 정류소`:`역에서 ${brWalk()}m 안 정류소`);
 const mark=()=>{bT.classList.toggle('on',on==='T');bL.classList.toggle('on',on==='L');if(isBs)box.querySelectorAll('.brM').forEach(b=>b.classList.toggle('on',b.dataset.m===bsm()))};
 const clear=()=>{on=false;ts.textContent='';['brt','brte','brtc'].forEach(id=>map.getSource(id).setData(EMPTY));mark()};
 const LV=['','#2f9e44','#f5c400','#f76707','#e03131'],LN=['','1번 탑승','2번(1회 환승)','3번(2회 환승)','4번(3회 환승)'];
@@ -2129,13 +2129,13 @@ const goL=async()=>{on='L';mark();const r=await brLevels(lon,lat,brWalk(),brReac
 ts.innerHTML=r.start?`${where()}${isBs&&bsm()==='one'?'':` ${r.start}곳`}에서 출발, ${brReach()}km 원 안:<br>`+[1,2,3,4].map(n=>`<span style="color:${LV[n]}">●</span> ${LN[n]} 정류소 ${r.cnt[n].toLocaleString()}곳·노선 ${r.rc[n]}개`).join('<br>')+`<br>갈아탈 때 ${brWalk()}m까지 걷는다고 봄 · 방향·배차·시간은 안 따짐 · 아직 모은 노선만(인천·대전·세종·충북 일부는 정류소를 곧게 이은 선) · 다시 누르면 끔`:`${where()}에 노선 자료가 있는 정류소가 없음`};
 const go=async()=>{on='T';mark();const r=await brTree(lon,lat,startT(),brReach());if(on!=='T')return;ts.textContent=r?`${where()}에 서는 노선 ${r.nr}개가 ${brReach()}km 원 밖으로 가지 ${r.nb}개를 뻗음 (색 = 버스 종류, 진할수록 여러 노선이 겹친 길, 끝 점·선을 누르면 그 노선 · 다시 누르면 끔)`:`${where()}에 노선 자료 없음`};
 bT.onclick=()=>on==='T'?clear():go();bL.onclick=()=>on==='L'?clear():goL();Q('.brRs').onclick=()=>{clear();['busrl','busrs'].forEach(id=>map.getSource(id)&&map.getSource(id).setData(EMPTY));
-delete BRv[k];delete BRv.rch;delete BRv.wk;delete BRv.bsm;save();
+delete BRv[k];delete BRv.rch;delete BRv.wk;delete BRv[MK];save();
 const set=(c,v,u)=>{const e=Q('.'+c);if(e){e.value=v;Q('.'+c+'V').textContent=v+u}};set('brR',brRad(k),'m');set('brTr',brReach(),'km');set('brWk',brWalk(),'m');mark();draw()};
 const redo=()=>{clearTimeout(t2);if(on)t2=setTimeout(on==='L'?goL:go,250)};
 const ti=Q('.brTr'),wi=Q('.brWk');
 ti.oninput=()=>{Q('.brTrV').textContent=ti.value+'km';BRv.rch=+ti.value;save();redo()};
 wi.oninput=()=>{Q('.brWkV').textContent=wi.value+'m';BRv.wk=+wi.value;save();if(on==='L')redo()};
-if(isBs)box.querySelectorAll('.brM').forEach(b=>b.onclick=()=>{BRv.bsm=b.dataset.m;save();mark();redo()});
+if(isBs)box.querySelectorAll('.brM').forEach(b=>b.onclick=()=>{BRv[MK]=b.dataset.m;save();mark();redo()});
 mark();box._re=()=>{if(on==='T'||(on==='L'&&(isBs?bsm()==='near':false)))redo()};
 const inp=box.querySelector('.brR'),out=box.querySelector('.brRV');let t=0;
 inp.oninput=()=>{out.textContent=inp.value+'m';BRv[k]=+inp.value;try{localStorage.setItem('krmap_brr',JSON.stringify(BRv))}catch(e){}clearTimeout(t);t=setTimeout(()=>{draw();box._re&&box._re()},180)};
@@ -2184,13 +2184,14 @@ const ring=r=>{const o=[];for(let a=0;a<=64;a++){const t=a/64*2*Math.PI;o.push([
 map.getSource('brt').setData(FC(L));map.getSource('brte').setData(FC(P));map.getSource('brtc').setData(FC([ring(reach),ring(Math.max(sw,.03))].map(c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}))));
 ['brt','brte','brtc'].forEach(id=>vis(id,true));
 return {cnt,rc,start:[...lv].filter(v=>v===0).length,total:ST.length}}
+window._brClear=()=>{['brt','brte','brtc','busrl','busrs'].forEach(id=>map.getSource(id)&&map.getSource(id).setData(EMPTY))};
 SHOW.brt=p=>brShow(p.i);SHOW.brte=p=>{if(p.i!=null)brShow(p.i)};
 window._brShow=brShow;
 // 교차점·역·정류장 카드에 붙이기
-{const _x=SHOW.xpt;SHOW.xpt=async p=>{await _x(p);const it=xgList[p.i];if(!it)return;const me=info.innerHTML,bx=await brBlock(it.c[0],it.c[1],'st','역 {r}m 안');if(info.innerHTML!==me)return;const a=$('xgApt');a?a.before(bx):info.append(bx)};SHOW.xwl=p=>SHOW.xpt(p)}
-{const _s=showStation;showStation=d=>{_s(d);const me=info.innerHTML;brBlock(d[1],d[2],'st','역 {r}m 안').then(bx=>{if(info.innerHTML===me)info.append(bx)})}}
+{const _x=SHOW.xpt;SHOW.xpt=async p=>{await _x(p);const it=xgList[p.i];if(!it)return;window._brClear&&_brClear();const me=info.innerHTML,bx=await brBlock(it.c[0],it.c[1],it.k==='b'?'hb':'st',it.k==='b'?'이 정류장 {r}m 안':'역 {r}m 안');if(info.innerHTML!==me)return;const a=$('xgApt');a?a.before(bx):info.append(bx)};SHOW.xwl=p=>SHOW.xpt(p)}
+{const _s=showStation;showStation=d=>{window._brClear&&_brClear();_s(d);const me=info.innerHTML;brBlock(d[1],d[2],'st','역 {r}m 안').then(bx=>{if(info.innerHTML===me)info.append(bx)})}}
 {const _a=SHOW.apt;SHOW.apt=p=>{_a(p);const d=aptD.a[p.i],me=info.innerHTML;window._accAt(d[1],d[2]).then(x=>{if(x&&info.innerHTML===me){const h=document.createElement('div');h.innerHTML='<p style="margin:10px 0 4px;font-weight:700;font-size:13.5px">단지 자리의 교통 편의도</p>'+window._accHtml(x);const hero=info.querySelector('.hero');hero?hero.after(h):info.append(h)}})}}
-{const _b=SHOW.bus;SHOW.bus=p=>{_b(p);const d=window._busV[p.i],me=info.innerHTML;brBlock(d[2]/1e5,d[1]/1e5,'bs','이 정류장 {r}m 안').then(bx=>{if(info.innerHTML===me)info.append(bx)})}}
+{const _b=SHOW.bus;SHOW.bus=p=>{window._brClear&&_brClear();_b(p);const d=window._busV[p.i],me=info.innerHTML;brBlock(d[2]/1e5,d[1]/1e5,'bs','이 정류장 {r}m 안').then(bx=>{if(info.innerHTML===me)info.append(bx)})}}
 $('xgOff').onclick=()=>{['xpt','xptn','xwl'].forEach(id=>vis(id,false));$('xgR').innerHTML='';window._xgOn=0;try{railSync()}catch(e){}};
 
 $('lblAll').onclick=()=>{document.querySelectorAll('input.lbl').forEach(c=>c.checked=true);$('L_dong').checked=true;lblApply();_grpSync()};

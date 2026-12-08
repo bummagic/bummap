@@ -1,12 +1,15 @@
 name: 버스 노선 모으기
-# 서울(서울특별시_노선정보조회)·경기(경기도_버스노선 조회)·TAGO(국토교통부 버스노선정보) 노선과 경유 정류소를 모은다.
+# 서울(서울특별시_노선정보조회)·경기(경기도_버스노선 조회)·TAGO(국토교통부 버스노선정보: 인천·대전·세종·충북·충남·전북) 노선·경유 정류소·경로.
+# 매일 새벽 4시 41분(한국 시간). API마다 하루 950번까지만 부르고 다음 날 이어 받는다(원본 캐시는 Actions 캐시 busr-…).
 # 필요: 저장소 Secret DATA_GO_KR_KEY (공공데이터포털 인증키, 인코딩 키) + 위 3개 API 활용신청(2026-12-08 승인)
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'probe = 응답 형식만 확인, collect = 모으기'
-        default: 'probe'
+        description: 'collect = 모으기·만들기, probe = 응답 형식만 확인'
+        default: 'collect'
+  schedule:
+    - cron: '41 19 * * *'
 permissions:
   contents: write
 concurrency: bus-routes
@@ -21,11 +24,29 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python3 pipeline/bus_probe.py
+      - name: 캐시 꺼내기
+        if: ${{ github.event.inputs.mode != 'probe' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: busr_cache.json.gz
+          key: busr-${{ github.run_id }}
+          restore-keys: busr-
+      - name: 모으기·만들기
+        if: ${{ github.event.inputs.mode != 'probe' }}
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 pipeline/build_bus_routes.py
+      - name: 캐시 넣기
+        if: ${{ always() && github.event.inputs.mode != 'probe' }}
+        uses: actions/cache/save@v4
+        with:
+          path: busr_cache.json.gz
+          key: busr-${{ github.run_id }}
       - name: 저장
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pipeline/bus_probe.json 2>/dev/null || true
+          git add -A data/busr pipeline/bus_probe.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
-          git commit -m "버스 노선 API 시험 호출 결과"
+          git commit -m "버스 노선 자료 갱신"
           git pull --rebase -q origin main && git push origin HEAD:main

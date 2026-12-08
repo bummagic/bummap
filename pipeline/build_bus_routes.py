@@ -1,0 +1,288 @@
+# 버스 노선·경유 정류소·경로 모으기 + 검증 → data/busr/
+# GitHub Actions(.github/workflows/bus-routes.yml)에서 매일 돈다. 키: Secret DATA_GO_KR_KEY(값은 기록하지 않음)
+#  - 서울: 서울특별시_노선정보조회 서비스(ws.bus.go.kr busRouteInfo) getBusRouteList / getStaionByRoute / getRoutePath
+#  - 경기: 경기도_버스노선 조회(apis.data.go.kr/6410000/busrouteservice/v2) getBusRouteListv2 / getBusRouteStationListv2 / getBusRouteLineListv2
+#  - 그 밖(인천·대전·세종·충북·충남·전북): 국토교통부_(TAGO)_버스노선정보 getRouteNoList / getRouteAcctoThrghSttnList (경로 좌표 없음 → 정류소를 이어 그림)
+#  - 개발계정 하루 한도가 API마다 있어 API별 MAX(기본 950)에서 멈추고, 다음 날 캐시에 없는 노선부터 이어 받는다.
+#  - 다 모이면 30일 넘은 노선부터 다시 받는다(노선 개편 반영).
+# 캐시: busr_cache.json.gz (Actions 캐시에 보관, 저장소에는 넣지 않음)
+# 출력(data/busr/):
+#   routes.json {ref, src, n:{지역:노선 수}, r:[[키, 번호, 종류, 지역, 기점, 종점, 정류소 수, 검증 표시, 받은 날]]}
+#     종류: W 광역·직행·좌석·M  G 간선·일반  B 지선  T 마을  C 순환  N 심야  A 공항  E 기타
+#     검증 표시: J 정류소 사이 비정상 간격, O 경로에서 벗어난 정류소, X 국토부 정류장 위치와 안 맞는 정류소 많음, P 경로 좌표 없음(정류소 이어 그림)
+#   s/<위도×10>_<경도×10>.json [[정류소 이름, 위도×1e5, 경도×1e5, [노선 순번…]]] (같은 이름 30m 안은 한 정류소)
+#   g/<노선 순번 // 50>.json {순번: {s:[[위도×1e5, 경도×1e5, 이름]…], p:[[경도, 위도]…]}}
+#   check.json 지역별 검증 요약
+import gzip, json, math, os, re, sys, time, urllib.parse, urllib.request, collections
+from datetime import date, datetime
+
+KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE = os.environ.get('BUSR_CACHE', os.path.join(ROOT, 'busr_cache.json.gz'))
+OUTD = os.path.join(ROOT, 'data', 'busr')
+MAX = {k: int(os.environ.get(k + '_MAX', '950')) for k in ('SEOUL', 'GG', 'TAGO')}
+TODAY = date.today().isoformat()
+STALE = int(os.environ.get('BUSR_STALE_DAYS', '30'))
+TAGO_PREFIX = ('12', '23', '25', '33', '34', '35')  # 세종·인천·대전·충북·충남·전북(시 코드 앞자리)
+
+calls = collections.Counter()
+class Quota(Exception): pass
+
+def fetch(api, url):
+    if calls[api] >= MAX[api]: raise Quota(api)
+    for t in range(3):
+        calls[api] += 1
+        try:
+            with urllib.request.urlopen(url, timeout=30) as r: txt = r.read().decode('utf-8', 'replace')
+        except urllib.error.HTTPError as e:
+            if e.code == 429: raise Quota(api + ' 429')
+            if t == 2: return None
+            time.sleep(2); continue
+        except Exception:
+            if t == 2: return None
+            time.sleep(2); continue
+        if 'LIMITED_NUMBER_OF_SERVICE_REQUESTS' in txt or '"returnReasonCode":"22"' in txt or '한도' in txt[:300]: raise Quota(api + ' 한도')
+        if 'SERVICE_KEY_IS_NOT_REGISTERED' in txt or 'SERVICE_ACCESS_DENIED' in txt or '등록되지 않은 키' in txt[:400]:
+            print(api, '키 미등록/권한 없음:', txt[:200].replace(KEY, '***')); raise Quota(api + ' 키')
+        try: return json.loads(txt)
+        except ValueError:
+            if t == 2: return None
+            time.sleep(2)
+    return None
+q = lambda **p: urllib.parse.urlencode(p)
+def lst(j, *path):
+    o = j
+    for k in path:
+        if not isinstance(o, dict): return []
+        o = o.get(k)
+    if isinstance(o, dict): o = [o]
+    return o or []
+def fnum(x):
+    try: return float(x)
+    except (TypeError, ValueError): return None
+
+# ── 서울
+S = 'http://ws.bus.go.kr/api/rest/busRouteInfo'
+SCL = {'1': 'A', '2': 'T', '3': 'G', '4': 'B', '5': 'C', '6': 'W', '7': 'W', '8': 'W', '0': 'E'}
+def seoul_list():
+    R = {}
+    for ch in '0123456789':
+        for x in lst(fetch('SEOUL', f'{S}/getBusRouteList?ServiceKey={KEY}&{q(strSrch=ch, resultType="json")}'), 'msgBody', 'itemList'):
+            if x.get('routeType') == '9': continue  # 폐지
+            nm = x.get('busRouteNm', ''); c = 'N' if re.match(r'^(N|심야|새벽)', nm) else SCL.get(x.get('routeType'), 'E')
+            R[str(x['busRouteId'])] = {'no': nm, 'c': c, 'rg': '서울', 'st': x.get('stStationNm', ''), 'ed': x.get('edStationNm', '')}
+    return R
+def seoul_route(rid):
+    st = [[x.get('station'), x.get('stationNm'), fnum(x.get('gpsX')), fnum(x.get('gpsY'))] for x in
+          lst(fetch('SEOUL', f'{S}/getStaionByRoute?ServiceKey={KEY}&{q(busRouteId=rid, resultType="json")}'), 'msgBody', 'itemList')]
+    p = [[fnum(x.get('gpsX')), fnum(x.get('gpsY'))] for x in
+         lst(fetch('SEOUL', f'{S}/getRoutePath?ServiceKey={KEY}&{q(busRouteId=rid, resultType="json")}'), 'msgBody', 'itemList')]
+    return st, p
+
+# ── 경기
+G = 'https://apis.data.go.kr/6410000/busrouteservice/v2'
+GCL = {11: 'W', 12: 'W', 14: 'W', 16: 'W', 21: 'W', 22: 'W', 13: 'G', 15: 'G', 23: 'G', 30: 'T', 51: 'A', 52: 'A', 53: 'A'}
+def gg_list():
+    R = {}
+    for ch in '0123456789':
+        for x in lst(fetch('GG', f'{G}/getBusRouteListv2?serviceKey={KEY}&{q(keyword=ch, format="json")}'), 'response', 'msgBody', 'busRouteList'):
+            tc = int(x.get('routeTypeCd') or 0)
+            if tc in (41, 42, 43): continue  # 시외버스 제외
+            nm = str(x.get('routeName', ''))
+            R[str(x['routeId'])] = {'no': nm, 'c': 'N' if re.search(r'^N|심야', nm) else GCL.get(tc, 'E'), 'rg': '경기',
+                                    'st': x.get('startStationName', ''), 'ed': x.get('endStationName', ''), 'adm': x.get('adminName', '')}
+    return R
+def gg_route(rid):
+    st = [[x.get('stationId'), x.get('stationName'), fnum(x.get('x')), fnum(x.get('y'))] for x in
+          lst(fetch('GG', f'{G}/getBusRouteStationListv2?serviceKey={KEY}&{q(routeId=rid, format="json")}'), 'response', 'msgBody', 'busRouteStationList')]
+    p = [[fnum(x.get('x')), fnum(x.get('y'))] for x in
+         lst(fetch('GG', f'{G}/getBusRouteLineListv2?serviceKey={KEY}&{q(routeId=rid, format="json")}'), 'response', 'msgBody', 'busRouteLineList')]
+    return st, p
+
+# ── TAGO
+T = 'https://apis.data.go.kr/1613000/BusRouteInfoInqireService'
+def tcls(tp, no):
+    tp = str(tp)
+    if re.search(r'광역|좌석|직행|급행', tp): return 'W'
+    if '마을' in tp: return 'T'
+    if '지선' in tp: return 'B'
+    if '순환' in tp: return 'C'
+    if '심야' in tp or str(no).startswith('N'): return 'N'
+    if '공항' in tp: return 'A'
+    if re.search(r'간선|일반|시내', tp): return 'G'
+    return 'E'
+def tago_cities():
+    return [(str(x['citycode']), x['cityname']) for x in
+            lst(fetch('TAGO', f'{T}/getCtyCodeList?serviceKey={KEY}&{q(_type="json")}'), 'response', 'body', 'items', 'item')
+            if str(x.get('citycode', '')).startswith(TAGO_PREFIX)]
+def tago_list(city, cname):
+    R = {}; page = 1
+    while True:
+        b = fetch('TAGO', f'{T}/getRouteNoList?serviceKey={KEY}&{q(cityCode=city, numOfRows=1000, pageNo=page, _type="json")}')
+        it = lst(b, 'response', 'body', 'items', 'item')
+        for x in it:
+            R[city + ':' + str(x['routeid'])] = {'no': str(x.get('routeno', '')), 'c': tcls(x.get('routetp', ''), x.get('routeno', '')),
+                                                 'rg': cname, 'st': x.get('startnodenm', ''), 'ed': x.get('endnodenm', '')}
+        tot = (b or {}).get('response', {}).get('body', {}).get('totalCount', 0) or 0
+        if page * 1000 >= int(tot) or not it: break
+        page += 1
+    return R
+def tago_route(key):
+    city, rid = key.split(':', 1)
+    it = lst(fetch('TAGO', f'{T}/getRouteAcctoThrghSttnList?serviceKey={KEY}&{q(cityCode=city, routeId=rid, numOfRows=1000, pageNo=1, _type="json")}'),
+             'response', 'body', 'items', 'item')
+    it.sort(key=lambda x: int(x.get('nodeord') or 0))
+    return [[x.get('nodeid'), x.get('nodenm'), fnum(x.get('gpslong')), fnum(x.get('gpslati'))] for x in it], []
+
+# ── 기하
+def mdist(a, b):
+    return math.hypot((a[0]-b[0])*88.8e3*math.cos(math.radians(a[1]))/math.cos(math.radians(37.0)), (a[1]-b[1])*111.2e3)
+def segd(p, a, b):
+    k = math.cos(math.radians(p[1]))*111.2e3
+    ax, ay, bx, by, px, py = a[0]*k, a[1]*111.2e3, b[0]*k, b[1]*111.2e3, p[0]*k, p[1]*111.2e3
+    dx, dy = bx-ax, by-ay; L = dx*dx+dy*dy
+    t = max(0, min(1, ((px-ax)*dx+(py-ay)*dy)/L)) if L else 0
+    return math.hypot(px-ax-t*dx, py-ay-t*dy)
+def dp(pts, eps=8):
+    if len(pts) < 3: return pts
+    st = [(0, len(pts)-1)]; keep = {0, len(pts)-1}
+    while st:
+        i, j = st.pop(); md, mi = 0, -1
+        for k in range(i+1, j):
+            d = segd(pts[k], pts[i], pts[j])
+            if d > md: md, mi = d, k
+        if md > eps: keep.add(mi); st += [(i, mi), (mi, j)]
+    return [pts[k] for k in sorted(keep)]
+
+# ── 모으기
+def load():
+    if os.path.exists(CACHE):
+        with gzip.open(CACHE, 'rt', encoding='utf8') as f: return json.load(f)
+    return {'lists': {}, 'routes': {}}
+def save(C):
+    with gzip.open(CACHE, 'wt', encoding='utf8') as f: json.dump(C, f, ensure_ascii=False, separators=(',', ':'))
+
+def collect(C):
+    if not KEY: print('DATA_GO_KR_KEY 없음 → 모으기 건너뜀'); return
+    L = C['lists']
+    def fresh(k): return k in L and (date.fromisoformat(TODAY) - date.fromisoformat(L[k]['d'])).days < 7
+    jobs = []  # (api, 지역 키, 노선 키, 받는 함수)
+    try:
+        if not fresh('seoul'): L['seoul'] = {'d': TODAY, 'r': seoul_list()}
+        if not fresh('gg'): L['gg'] = {'d': TODAY, 'r': gg_list()}
+        if not fresh('tago_cities'): L['tago_cities'] = {'d': TODAY, 'r': tago_cities()}
+        for city, cname in L['tago_cities']['r']:
+            k = 'tago_' + city
+            if not fresh(k): L[k] = {'d': TODAY, 'r': tago_list(city, cname)}
+    except Quota as e: print('목록 받다가 멈춤:', e)
+    for rg, api, fn, pre in (('seoul', 'SEOUL', seoul_route, 'S:'), ('gg', 'GG', gg_route, 'G:')):
+        for rid in (L.get(rg) or {}).get('r', {}): jobs.append((api, pre + rid, rid, fn))
+    for k, v in L.items():
+        if k.startswith('tago_') and k != 'tago_cities':
+            for rid in v['r']: jobs.append(('TAGO', 'T:' + rid, rid, tago_route))
+    R = C['routes']
+    def age(key):
+        d = R.get(key, {}).get('d'); return 10**6 if not d else (date.fromisoformat(TODAY) - date.fromisoformat(d)).days
+    jobs = [j for j in jobs if age(j[1]) >= STALE]
+    jobs.sort(key=lambda j: -age(j[1]))  # 안 받은 것 먼저, 그다음 오래된 것
+    stopped = set(); n = 0
+    for api, key, rid, fn in jobs:
+        if api in stopped: continue
+        try:
+            st, p = fn(rid)
+        except Quota as e:
+            print('멈춤:', e); stopped.add(api); continue
+        if not st: continue
+        R[key] = {'d': TODAY, 's': [[s[0], s[1], round(s[2], 6), round(s[3], 6)] for s in st if s[2] and s[3]],
+                  'p': [[round(a, 6), round(b, 6)] for a, b in dp([x for x in p if x[0] and x[1]])]}
+        n += 1
+        if n % 100 == 0: save(C)
+    print('이번에 받은 노선', n, '호출', dict(calls))
+
+# ── 정류장 위치 대조용: 국토부 전국 버스정류장(data/bus)
+def national_stops():
+    D = {}
+    bd = os.path.join(ROOT, 'data', 'bus')
+    if not os.path.isdir(bd): return D
+    for fn in os.listdir(bd):
+        if fn == 'index.json' or not fn.endswith('.json'): continue
+        for s in json.load(open(os.path.join(bd, fn), encoding='utf8')):
+            D.setdefault((int(s[1]/100), int(s[2]/100)), []).append((s[0], s[2]/1e5, s[1]/1e5))
+    return D
+def norm(n): return re.sub(r'[\s.·()\-]|정류장|정류소|\(.*?\)', '', str(n or ''))
+
+def build(C):
+    L, R = C['lists'], C['routes']
+    meta = {}
+    for rg, pre in (('seoul', 'S:'), ('gg', 'G:')):
+        for rid, m in (L.get(rg) or {}).get('r', {}).items(): meta[pre + rid] = m
+    for k, v in L.items():
+        if k.startswith('tago_') and k != 'tago_cities':
+            for rid, m in v['r'].items(): meta['T:' + rid] = m
+    NS = national_stops()
+    keys = [k for k in meta if k in R and R[k]['s']]
+    keys.sort(key=lambda k: (k[0], meta[k]['rg'], meta[k]['no']))
+    routes = []; geo = collections.defaultdict(dict); stops = {}  # (이름, 칸) → 정류소
+    chk = collections.defaultdict(lambda: collections.Counter())
+    for i, k in enumerate(keys):
+        m, r = meta[k], R[k]; P = r['p']; fl = ''
+        S2 = [s for s in r['s'] if not re.search(r'\(경유\)|경유\)|미정차|가상|차고지대기|출발\(', s[1] or '')] or r['s']  # 경기 노선의 가상 경유 지점 제외
+        urban = m['rg'] in ('서울', '경기', '인천광역시', '대전광역시/계룡시', '세종특별시')
+        jumps = sum(1 for a, b in zip(S2, S2[1:]) if mdist(a[2:], b[2:]) > (3000 if urban else 8000))
+        if jumps: fl += 'J'
+        if P and len(P) > 1:
+            off = 0
+            for s in S2[::max(1, len(S2)//40)]:
+                p = s[2:]; d = min(segd(p, P[j], P[j+1]) for j in range(len(P)-1))
+                if d > 120: off += 1
+            if off > 2: fl += 'O'
+        else: fl += 'P'
+        miss = tot = 0
+        for s in S2[::max(1, len(S2)//30)]:
+            c = (int(s[3]*1000), int(s[2]*1000)); near = []
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1): near += NS.get((c[0]+dy, c[1]+dx), [])
+            if not near: continue
+            tot += 1
+            nm = norm(s[1])
+            if not any(mdist((x[1], x[2]), (s[2], s[3])) < 100 and (norm(x[0]) == nm or nm in norm(x[0]) or norm(x[0]) in nm) for x in near): miss += 1
+        if tot >= 5 and miss / tot > .3: fl += 'X'
+        cc = chk[m['rg']]; cc['노선'] += 1; cc['정류소 대조'] += tot; cc['정류소 불일치'] += miss
+        for f in fl: cc['표시 ' + f] += 1
+        routes.append([k, m['no'], m['c'], m['rg'], m['st'], m['ed'], len(S2), fl, r['d']])
+        geo[i // 50][i] = {'s': [[round(s[3]*1e5), round(s[2]*1e5), s[1]] for s in S2], 'p': P}
+        for s in S2:
+            cell = (round(s[3], 3), round(s[2], 3)); nm = norm(s[1]) or s[1]
+            hit = None
+            for dy in (-0.001, 0, 0.001):
+                for dx in (-0.001, 0, 0.001):
+                    o = stops.get((nm, round(cell[0]+dy, 3), round(cell[1]+dx, 3)))
+                    if o and mdist((o[2], o[1]), (s[2], s[3])) < 30: hit = o
+            if not hit:
+                hit = [s[1], s[3], s[2], set()]; stops[(nm, cell[0], cell[1])] = hit
+            hit[3].add(i)
+    os.makedirs(os.path.join(OUTD, 's'), exist_ok=True); os.makedirs(os.path.join(OUTD, 'g'), exist_ok=True)
+    for d in ('s', 'g'):
+        for fn in os.listdir(os.path.join(OUTD, d)): os.remove(os.path.join(OUTD, d, fn))
+    tiles = collections.defaultdict(list)
+    for nm, la, lo, ix in stops.values():
+        tiles[f'{int(la*10)}_{int(lo*10)}'].append([nm, round(la*1e5), round(lo*1e5), sorted(ix)])
+    for t, a in tiles.items(): json.dump(a, open(os.path.join(OUTD, 's', t + '.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    for g, a in geo.items(): json.dump(a, open(os.path.join(OUTD, 'g', f'{g}.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    n = collections.Counter(r[3] for r in routes)
+    tot_meta = collections.Counter(m['rg'] for m in meta.values())
+    json.dump({'ref': TODAY, 'src': '서울특별시_노선정보조회 서비스, 경기도_버스노선 조회, 국토교통부_(TAGO)_버스노선정보',
+               'n': dict(n), 'want': dict(tot_meta), 'tiles': sorted(tiles), 'r': routes},
+              open(os.path.join(OUTD, 'routes.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    json.dump({'ref': TODAY, 'by': {k: dict(v) for k, v in chk.items()},
+               'note': 'J 정류소 사이 3km(도시)·8km(그 밖) 넘게 건너뜀, O 정류소가 경로에서 120m 넘게 벗어남(3곳 이상), X 국토부 정류장 위치(같은 이름 100m 안)와 30% 넘게 안 맞음, P 경로 좌표 없음'},
+              open(os.path.join(OUTD, 'check.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+    print('노선', len(routes), '/ 목록', sum(tot_meta.values()), '정류소', len(stops), '칸', len(tiles))
+    for k, v in sorted(chk.items(), key=lambda x: -x[1]['노선'])[:12]: print(' ', k, dict(v))
+
+if __name__ == '__main__':
+    C = load()
+    if 'nocollect' not in sys.argv:
+        try: collect(C)
+        finally: save(C)
+    build(C)

@@ -1997,8 +1997,8 @@ LB({id:'busrl',type:'line',source:'busrl',layout:{'line-cap':'round','line-join'
 LB({id:'busrs',type:'circle',source:'busrs',minzoom:11,paint:{'circle-color':'#fff','circle-stroke-color':'#343a40','circle-stroke-width':1.6,'circle-radius':['interpolate',['linear'],['zoom'],11,2,16,4.5]}});
 S('brt',EMPTY);S('brte',EMPTY);S('brtc',EMPTY);
 LB({id:'brtc',type:'line',source:'brtc',paint:{'line-color':'#343a40','line-width':1.4,'line-dasharray':[2,2],'line-opacity':.7}});
-LB({id:'brt',type:'line',source:'brt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','c'],'W','#d6336c','B','#2f9e44','T','#e67700','C','#ae3ec9','N','#495057','A','#0c8599','#1c7ed6'],'line-width':['interpolate',['linear'],['zoom'],10,1.6,15,3.5],'line-opacity':.5}});
-LB({id:'brte',type:'circle',source:'brte',paint:{'circle-color':['match',['get','c'],'W','#d6336c','B','#2f9e44','T','#e67700','C','#ae3ec9','N','#495057','A','#0c8599','#1c7ed6'],'circle-radius':3.2,'circle-stroke-color':'#fff','circle-stroke-width':1}});
+LB({id:'brt',type:'line',source:'brt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','c'],'L1','#2f9e44','L2','#f5c400','L3','#f76707','L4','#e03131','W','#d6336c','B','#2f9e44','T','#e67700','C','#ae3ec9','N','#495057','A','#0c8599','#1c7ed6'],'line-width':['interpolate',['linear'],['zoom'],10,1.6,15,3.5],'line-opacity':.5}});
+LB({id:'brte',type:'circle',source:'brte',paint:{'circle-color':['match',['get','c'],'L1','#2f9e44','L2','#f5c400','L3','#f76707','L4','#e03131','W','#d6336c','B','#2f9e44','T','#e67700','C','#ae3ec9','N','#495057','A','#0c8599','#1c7ed6'],'circle-radius':['case',['has','s'],2.6,3.2],'circle-stroke-color':'#fff','circle-stroke-width':1}});
 const BCN={W:'광역·직행좌석',G:'간선·일반',B:'지선',T:'마을',C:'순환',N:'심야',A:'공항',E:'기타'},BCC={W:'#d6336c',G:'#1c7ed6',B:'#2f9e44',T:'#e67700',C:'#ae3ec9',N:'#495057',A:'#0c8599',E:'#868e96'};
 const BFL={J:'정류소 사이가 그 노선 평소 간격보다 크게 건너뜀(정류소 누락·노선 개편 의심, 실제 무정차 구간일 수도 있음)',O:'정류소 일부가 경로에서 120m 넘게 벗어남',X:'국토부 정류장 위치와 안 맞는 정류소가 30% 넘음',P:'경로 좌표를 주지 않는 자료(TAGO 등) → 정류소를 곧게 이어 그림(오류 아님, 대략 경로)'};
 let BRX=null,BRt=new Map(),BRg=new Map();
@@ -2014,16 +2014,19 @@ return `<p style="margin:10px 0 4px;font-weight:700;font-size:13.5px">${title} �
 function brBind(){info.querySelectorAll('.brGo').forEach(b=>b.onclick=()=>brShow(+b.dataset.i))}
 // 범위 막대: 역·교차점(st) 100~1000m, 정류장(bs) 20~300m, 브라우저에 기억
 const BRR={st:[100,1000,50,300],bs:[20,300,10,40]};let BRv={};try{BRv=JSON.parse(localStorage.getItem('krmap_brr')||'{}')}catch(e){}
-const brReach=()=>{const v=+BRv.rch;return v>=1&&v<=10?v:3};const brRad=k=>{const v=+BRv[k],q=BRR[k];return v>=q[0]&&v<=q[1]?v:q[3]};
+const brWalk=()=>{const v=+BRv.wk;return v>=100&&v<=1000?v:500};const brReach=()=>{const v=+BRv.rch;return v>=1&&v<=10?v:3};const brRad=k=>{const v=+BRv[k],q=BRR[k];return v>=q[0]&&v<=q[1]?v:q[3]};
 async function brBlock(lon,lat,k,title){const box=document.createElement('div');box.className='brBox';const q=BRR[k],me=info.innerHTML;
 const draw=async()=>{const r=brRad(k),h=await brHtml(lon,lat,r,title.replace('{r}',r));if(!box.isConnected&&box.dataset.on)return;
 box.querySelector('.brIn').innerHTML=h||`<p class="muted" style="font-size:12.5px">${r}m 안 버스 노선 자료 없음</p>`;box.querySelectorAll('.brGo').forEach(b=>b.onclick=()=>brShow(+b.dataset.i))};
-box.innerHTML=`<label style="display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:12.5px"><span style="white-space:nowrap">${k==='st'?'역 둘레':'정류장 둘레'} 범위</span><input type="range" min="${q[0]}" max="${q[1]}" step="${q[2]}" value="${brRad(k)}" style="flex:1"><b class="brV" style="min-width:52px;text-align:right">${brRad(k)}m</b></label><div class="brIn"><p class="muted" style="font-size:12.5px">버스 노선 찾는 중…</p></div>${k==='st'?`<label style="display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:12.5px"><span style="white-space:nowrap">뻗어나감 거리</span><input class="brTr" type="range" min="1" max="10" step="0.5" value="${brReach()}" style="flex:1"><b class="brTv" style="min-width:52px;text-align:right">${brReach()}km</b></label><div class="chips"><button class="brTg">버스 뻗어나감 보기</button><button class="brTx">지우기</button></div><p class="muted brTs" style="font-size:12px;margin:2px 0 0"></p>`:''}`;
+box.innerHTML=`<label style="display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:12.5px"><span style="white-space:nowrap">${k==='st'?'역 둘레':'정류장 둘레'} 범위</span><input type="range" min="${q[0]}" max="${q[1]}" step="${q[2]}" value="${brRad(k)}" style="flex:1"><b class="brV" style="min-width:52px;text-align:right">${brRad(k)}m</b></label><div class="brIn"><p class="muted" style="font-size:12.5px">버스 노선 찾는 중…</p></div>${k==='st'?`<label style="display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:12.5px"><span style="white-space:nowrap">뻗어나감 거리</span><input class="brTr" type="range" min="1" max="10" step="0.5" value="${brReach()}" style="flex:1"><b class="brTv" style="min-width:52px;text-align:right">${brReach()}km</b></label><label style="display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:12.5px"><span style="white-space:nowrap">걸어갈 거리</span><input class="brWk" type="range" min="100" max="1000" step="50" value="${brWalk()}" style="flex:1"><b class="brWv" style="min-width:52px;text-align:right">${brWalk()}m</b></label><div class="chips"><button class="brTg">버스 뻗어나감 보기</button><button class="brTl">환승 횟수로 보기</button><button class="brTx">지우기</button></div><p class="muted brTs" style="font-size:12px;margin:2px 0 0"></p>`:''}`;
 if(k==='st'){const ti=box.querySelector('.brTr'),tv=box.querySelector('.brTv'),ts=box.querySelector('.brTs');let on=false,t2=0;
-const go=async()=>{const r=await brTree(lon,lat,brRad('st'),brReach());on=true;ts.textContent=r?`노선 ${r.nr}개가 ${brReach()}km 원 밖으로 가지 ${r.nb}개를 뻗음 (색 = 버스 종류, 진할수록 여러 노선이 겹친 길, 끝 점·선을 누르면 그 노선)`:'이 범위에 노선 자료 없음'};
-box.querySelector('.brTg').onclick=go;box.querySelector('.brTx').onclick=()=>{on=false;ts.textContent='';['brt','brte','brtc'].forEach(id=>map.getSource(id).setData(EMPTY))};
-ti.oninput=()=>{tv.textContent=ti.value+'km';BRv.rch=+ti.value;try{localStorage.setItem('krmap_brr',JSON.stringify(BRv))}catch(e){}clearTimeout(t2);if(on)t2=setTimeout(go,250)};
-box._re=()=>{if(on)go()}}
+const LV=['','#2f9e44','#f5c400','#f76707','#e03131'],LN=['','1번 탑승','2번(1회 환승)','3번(2회 환승)','4번(3회 환승)'];
+const goL=async()=>{const r=await brLevels(lon,lat,brWalk(),brReach());on='L';if(!r){ts.textContent='버스 노선 자료 없음';return}
+ts.innerHTML=r.start?`역에서 ${brWalk()}m 안 정류소 ${r.start}곳에서 출발, ${brReach()}km 원 안:<br>`+[1,2,3,4].map(n=>`<span style="color:${LV[n]}">●</span> ${LN[n]} 정류소 ${r.cnt[n].toLocaleString()}곳·노선 ${r.rc[n]}개`).join('<br>')+`<br>갈아탈 때도 ${brWalk()}m까지 걷는다고 봄 · 방향·배차·시간은 안 따짐 · 아직 모은 노선만(인천·대전·세종·충북 일부는 정류소를 곧게 이은 선)`:`역에서 ${brWalk()}m 안에 노선 자료가 있는 정류소가 없음`};
+const go=async()=>{const r=await brTree(lon,lat,brRad('st'),brReach());on='T';ts.textContent=r?`노선 ${r.nr}개가 ${brReach()}km 원 밖으로 가지 ${r.nb}개를 뻗음 (색 = 버스 종류, 진할수록 여러 노선이 겹친 길, 끝 점·선을 누르면 그 노선)`:'이 범위에 노선 자료 없음'};
+box.querySelector('.brTg').onclick=go;box.querySelector('.brTl').onclick=goL;const wi=box.querySelector('.brWk'),wv=box.querySelector('.brWv');wi.oninput=()=>{wv.textContent=wi.value+'m';BRv.wk=+wi.value;try{localStorage.setItem('krmap_brr',JSON.stringify(BRv))}catch(e){}clearTimeout(t2);if(on==='L')t2=setTimeout(goL,300)};box.querySelector('.brTx').onclick=()=>{on=false;ts.textContent='';['brt','brte','brtc'].forEach(id=>map.getSource(id).setData(EMPTY))};
+ti.oninput=()=>{tv.textContent=ti.value+'km';BRv.rch=+ti.value;try{localStorage.setItem('krmap_brr',JSON.stringify(BRv))}catch(e){}clearTimeout(t2);if(on)t2=setTimeout(on==='L'?goL:go,250)};
+box._re=()=>{if(on==='T')go()}}
 const inp=box.querySelector('input'),out=box.querySelector('.brV');let t=0;
 inp.oninput=()=>{out.textContent=inp.value+'m';BRv[k]=+inp.value;try{localStorage.setItem('krmap_brr',JSON.stringify(BRv))}catch(e){}clearTimeout(t);t=setTimeout(()=>{draw();box._re&&box._re()},180)};
 await draw();box.dataset.on=1;return box}
@@ -2047,7 +2050,29 @@ map.getSource('brt').setData(FC(L));map.getSource('brte').setData(FC(E));map.get
 ['brt','brte','brtc'].forEach(id=>vis(id,true));
 const b=new maplibregl.LngLatBounds(ring[0],ring[0]);ring.forEach(c=>b.extend(c));map.fitBounds(b,{padding:{top:70,bottom:isMob()?320:60,left:50,right:isMob()?50:420},duration:600});
 return {nr:ids.length,nb,out:out.size}}
-SHOW.brt=p=>brShow(p.i);SHOW.brte=p=>brShow(p.i);
+// 환승 횟수: 역에서 walk m 안 정류소 → 탄 버스 수(1~4)로 닿는 정류소·노선을 색칠, 갈아탈 때도 walk m까지 걸음, reach km 원 안만, 방향 구분 안 함
+async function brLevels(lon,lat,walk,reach){const d=await brIdx();if(!d)return null;const c0=[lon,lat],have=new Set(d.tiles||[]),ks=[];
+const ry=reach/111+.01,rx=reach/88.8+.01;for(let y=Math.floor((lat-ry)*10);y<=Math.floor((lat+ry)*10);y++)for(let x=Math.floor((lon-rx)*10);x<=Math.floor((lon+rx)*10);x++)if(have.has(y+'_'+x))ks.push(y+'_'+x);
+await Promise.all(ks.filter(k=>!BRt.has(k)).map(k=>fetch('data/busr/s/'+k+'.json').then(r=>r.json()).catch(()=>[]).then(a=>BRt.set(k,a))));
+const ST=[],RS=new Map(),G=new Map(),gk=c=>Math.floor(c[0]/.005)+'_'+Math.floor(c[1]/.005);
+for(const k of ks)for(const x of BRt.get(k)||[]){const c=[x[2]/1e5,x[1]/1e5];if(km(c0,c)>reach)continue;const n=ST.length;ST.push({c,r:x[3]});for(const i of x[3]){if(!RS.has(i))RS.set(i,[]);RS.get(i).push(n)}const g=gk(c);if(!G.has(g))G.set(g,[]);G.get(g).push(n)}
+const wk=walk/1000,cy=Math.ceil(wk/(.005*111))+1,cx=Math.ceil(wk/(.005*88.8))+1;
+const near=c=>{const o=[],X=Math.floor(c[0]/.005),Y=Math.floor(c[1]/.005);for(let a=-cx;a<=cx;a++)for(let b=-cy;b<=cy;b++)for(const n of G.get((X+a)+'_'+(Y+b))||[])if(km(c,ST[n].c)<=wk)o.push(n);return o};
+const lv=new Int8Array(ST.length).fill(9),RL=new Map();near(c0).forEach(n=>lv[n]=0);
+for(let n=1;n<=4;n++){const B=new Set();ST.forEach((s,k)=>{if(lv[k]===n-1)B.add(k)});if(n>1)[...B].forEach(k=>near(ST[k].c).forEach(m=>B.add(m)));
+const nr=[];for(const k of B)for(const i of ST[k].r)if(!RL.has(i)){RL.set(i,n);nr.push(i)}
+for(const i of nr)for(const k of RS.get(i)||[])if(lv[k]>n)lv[k]=n;if(!nr.length)break}
+await Promise.all([...new Set([...RL.keys()].map(i=>Math.floor(i/50)))].filter(g=>!BRg.has(g)).map(g=>fetch('data/busr/g/'+g+'.json').then(x=>x.json()).catch(()=>({})).then(v=>BRg.set(g,v))));
+const L=[];for(const [i,n] of RL){const x=BRg.get(Math.floor(i/50))[i];if(!x)continue;const ln=x.p&&x.p.length>1?x.p:x.s.map(s=>[s[1]/1e5,s[0]/1e5]);let run=[];
+const flush=()=>{if(run.length>1)L.push({type:'Feature',properties:{i,c:'L'+n,n},geometry:{type:'LineString',coordinates:run}});run=[]};
+for(const c of ln){if(km(c0,c)<=reach)run.push(c);else flush()}flush()}
+L.sort((a,b)=>b.properties.n-a.properties.n);
+const P=[],cnt=[0,0,0,0,0],rc=[0,0,0,0,0];ST.forEach((s,k)=>{if(lv[k]>=1&&lv[k]<=4){cnt[lv[k]]++;P.push(pt(s.c,{c:'L'+lv[k],s:1,n:lv[k]}))}});P.sort((a,b)=>b.properties.n-a.properties.n);for(const n of RL.values())rc[n]++;
+const ring=r=>{const o=[];for(let a=0;a<=64;a++){const t=a/64*2*Math.PI;o.push([lon+r/88.8*Math.cos(t),lat+r/111*Math.sin(t)])}return o};
+map.getSource('brt').setData(FC(L));map.getSource('brte').setData(FC(P));map.getSource('brtc').setData(FC([ring(reach),ring(wk)].map(c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}))));
+['brt','brte','brtc'].forEach(id=>vis(id,true));const rr=ring(reach),b=new maplibregl.LngLatBounds(rr[0],rr[0]);rr.forEach(c=>b.extend(c));map.fitBounds(b,{padding:{top:70,bottom:isMob()?320:60,left:50,right:isMob()?50:420},duration:600});
+return {cnt,rc,start:[...lv].filter(v=>v===0).length,total:ST.length}}
+SHOW.brt=p=>brShow(p.i);SHOW.brte=p=>{if(p.i!=null)brShow(p.i)};
 window._brShow=brShow;
 // 교차점·역·정류장 카드에 붙이기
 {const _x=SHOW.xpt;SHOW.xpt=async p=>{await _x(p);const it=xgList[p.i];if(!it)return;const me=info.innerHTML,bx=await brBlock(it.c[0],it.c[1],'st','역 {r}m 안');if(info.innerHTML!==me)return;const a=$('xgApt');a?a.before(bx):info.append(bx)};SHOW.xwl=p=>SHOW.xpt(p)}

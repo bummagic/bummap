@@ -228,7 +228,10 @@ def build(C):
         m, r = meta[k], R[k]; P = r['p']; fl = ''
         S2 = [s for s in r['s'] if not re.search(r'\(경유\)|경유\)|미정차|가상|차고지대기|출발\(', s[1] or '')] or r['s']  # 경기 노선의 가상 경유 지점 제외
         urban = m['rg'] in ('서울', '경기', '인천광역시', '대전광역시/계룡시', '세종특별시')
-        jumps = sum(1 for a, b in zip(S2, S2[1:]) if mdist(a[2:], b[2:]) > (3000 if urban else 8000))
+        gaps = [mdist(a[2:], b[2:]) for a, b in zip(S2, S2[1:])]
+        med = sorted(gaps)[len(gaps)//2] if gaps else 0
+        # 광역·공항버스는 고속도로 구간이 길어 제외, 그 밖은 기준 거리를 넘고 그 노선 평소 간격의 6배를 넘을 때만
+        jumps = 0 if m['c'] in ('W', 'A') else sum(1 for g in gaps if g > (3000 if urban else 8000) and g > 6 * max(med, 300))
         if jumps: fl += 'J'
         if P and len(P) > 1:
             off = 0

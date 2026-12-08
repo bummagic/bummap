@@ -2222,39 +2222,65 @@ const brG=async i=>{const g=Math.floor(i/50);if(!BRg.has(g))BRg.set(g,await fetc
 const lfCum=S=>{const c=[0];for(let k=1;k<S.length;k++)c.push(c[k-1]+km(S[k-1],S[k]));return c};
 const lfNear=(S,p)=>{let bi=-1,bd=9;for(let k=0;k<S.length;k++){const v=km(S[k],p);if(v<bd){bd=v;bi=k}}return [bi,bd]};
 const lfWait=(d,i)=>{const t=d.r[i][9];return t?Math.min(15,t/2):7.5},lfSpd=(d,i)=>d.r[i][2]==='W'?30:18,lfKey=(d,i)=>d.r[i][3]+'|'+d.r[i][1];
-async function lifeBus(o,t){const A=await brNear(o[0],o[1],LWALK*1000),B=await brNear(t[0],t[1],LWALK*1000);if(!A||!B||!A.R.size||!B.R.size)return {best:null,direct:[],none:!A||!A.R.size?'o':'t'};const d=A.d;
-let best=null;const cand=x=>{if(!best||x.t<best.t)best=x};const direct=new Set();
-for(const i of [...A.R.keys()].filter(i=>B.R.has(i)).slice(0,40)){const S=await brG(i);if(!S)continue;const [io,wo]=lfNear(S,o),[it,wt]=lfNear(S,t);if(io===it)continue;const c=lfCum(S),ride=Math.abs(c[it]-c[io]);if(ride<.3)continue;
-direct.add(d.r[i][1]);cand({k:'d',t:wmin(wo)+lfWait(d,i)+ride/lfSpd(d,i)*60+wmin(wt),seg:[[i,io,it]]})}
-if(!best||best.t>35){const ro=[...A.R.keys()].filter(i=>!B.R.has(i)).slice(0,40),rd=[...B.R.keys()].filter(i=>!A.R.has(i)).slice(0,40),SO=[],SD=[];
-for(const i of ro){const S=await brG(i);if(S){const [io,wo]=lfNear(S,o);SO.push({i,S,c:lfCum(S),io,wo})}}
-for(const i of rd){const S=await brG(i);if(S){const [it,wt]=lfNear(S,t),G=new Map();S.forEach((p,k)=>{const q=Math.floor(p[0]/.004)+'_'+Math.floor(p[1]/.003);if(!G.has(q))G.set(q,[]);G.get(q).push(k)});SD.push({i,S,c:lfCum(S),it,wt,G})}}
-for(const a of SO)for(const b of SD){if(lfKey(d,a.i)===lfKey(d,b.i))continue;let bt=null;
-for(let k=0;k<a.S.length;k++){if(k===a.io)continue;const p=a.S[k],gx=Math.floor(p[0]/.004),gy=Math.floor(p[1]/.003),r1=Math.abs(a.c[k]-a.c[a.io]);if(r1<.3)continue;
-for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const L=b.G.get((gx+dx)+'_'+(gy+dy));if(!L)continue;for(const m of L){if(m===b.it)continue;const tw=km(p,b.S[m]);if(tw>.3)continue;const r2=Math.abs(b.c[b.it]-b.c[m]);if(r2<.3)continue;
-const tt=wmin(a.wo)+lfWait(d,a.i)+r1/lfSpd(d,a.i)*60+wmin(tw)+lfWait(d,b.i)+r2/lfSpd(d,b.i)*60+wmin(b.wt);if(!bt||tt<bt.t)bt={k:'x',t:tt,seg:[[a.i,a.io,k],[b.i,m,b.it]],at:p}}}}
-if(bt)cand(bt)}}
-return {best,direct:[...direct]}}
+// 길찾기(어림): 걷기 · 버스 직행 · 버스 1회 환승 · 지하철 · 버스↔지하철 섞기 → 서로 다른 길 여러 개를 시간순으로
+const BGC=new Map();const brGS=async i=>{if(BGC.has(i))return BGC.get(i);const g=Math.floor(i/50);if(!BRg.has(g))BRg.set(g,await fetch('data/busr/g/'+g+'.json').then(x=>x.json()).catch(()=>({})));const x=BRg.get(g)[i];
+const r=x&&x.s&&x.s.length>1?{P:x.s.map(q=>[q[1]/1e5,q[0]/1e5]),N:x.s.map(q=>q[2]||''),c:null}:null;if(r)r.c=lfCum(r.P);BGC.set(i,r);return r};
+const lfLine=(a,b)=>{const A=(sts[a]&&sts[a][4])||[],B=new Set((sts[b]&&sts[b][4])||[]);const j=A.find(x=>B.has(x));return j!=null&&RAIL[j]?RAIL[j].n:''};
+// 버스 탄 구간 한 단계
+const bStep=(d,i,G,a,z)=>({m:'bus',i,a,z,no:String(d.r[i][1]),from:G.N[a],to:G.N[z],ns:Math.abs(z-a),min:Math.abs(G.c[z]-G.c[a])/lfSpd(d,i)*60,wait:lfWait(d,i)});
+async function lifeRoutes(o,t){const out=[],dk=km(o,t);const tot=st=>st.reduce((s,x)=>s+(x.min||0)+(x.wait||0),0);const add=(kind,steps)=>{const tt=tot(steps);out.push({kind,steps,t:tt})};
+if(dk<=2)add('walk',[{m:'walk',min:wmin(dk),dk}]);if(dk<=.6)return out;
+const A=await brNear(o[0],o[1],LWALK*1000),B=await brNear(t[0],t[1],LWALK*1000),d=A&&A.d;
+const RO=A?[...A.R.keys()].slice(0,45):[],RD=B?[...B.R.keys()].slice(0,45):[];const GO=new Map(),GD=new Map();
+for(const i of RO){const G=await brGS(i);if(G){const [io,wo]=lfNear(G.P,o);GO.set(i,{G,io,wo})}}
+for(const i of RD){const G=await brGS(i);if(G){const [it,wt]=lfNear(G.P,t);GD.set(i,{G,it,wt})}}
+// 버스 직행(번호마다 가장 빠른 것)
+const seenNo=new Map();for(const [i,a] of GO){const b=GD.get(i);if(!b)continue;const [it,wt]=lfNear(a.G.P,t);if(it===a.io||Math.abs(a.G.c[it]-a.G.c[a.io])<.3)continue;
+const st=[{m:'walk',min:wmin(a.wo),dk:a.wo},bStep(d,i,a.G,a.io,it),{m:'walk',min:wmin(wt),dk:wt}],tt=tot(st),k=lfKey(d,i);if(!seenNo.has(k)||seenNo.get(k).t>tt)seenNo.set(k,{st,t:tt})}
+[...seenNo.values()].forEach(x=>add('bus',x.st));
+// 버스 1회 환승(번호 쌍마다 가장 빠른 것)
+const pairs=new Map();for(const [i,a] of GO){if(GD.has(i))continue;for(const [j,b] of GD){if(GO.has(j)||lfKey(d,i)===lfKey(d,j))continue;
+const Gx=new Map();b.G.P.forEach((p,k)=>{const q=Math.floor(p[0]/.004)+'_'+Math.floor(p[1]/.003);if(!Gx.has(q))Gx.set(q,[]);Gx.get(q).push(k)});let best=null;
+for(let k=0;k<a.G.P.length;k++){if(k===a.io)continue;const p=a.G.P[k],r1=Math.abs(a.G.c[k]-a.G.c[a.io]);if(r1<.3)continue;const gx=Math.floor(p[0]/.004),gy=Math.floor(p[1]/.003);
+for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){for(const m of Gx.get((gx+dx)+'_'+(gy+dy))||[]){if(m===b.it)continue;const tw=km(p,b.G.P[m]);if(tw>.3||Math.abs(b.G.c[b.it]-b.G.c[m])<.3)continue;
+const st=[{m:'walk',min:wmin(a.wo),dk:a.wo},bStep(d,i,a.G,a.io,k),{m:'walk',min:wmin(tw),dk:tw,xf:1},bStep(d,j,b.G,m,b.it),{m:'walk',min:wmin(b.wt),dk:b.wt}],tt=tot(st);if(!best||tt<best.t)best={st,t:tt}}}}
+if(best){const key=lfKey(d,i)+'>'+lfKey(d,j);if(!pairs.has(key)||pairs.get(key).t>best.t)pairs.set(key,best)}}}
+[...pairs.values()].sort((x,y)=>x.t-y.t).slice(0,4).forEach(x=>add('bus2',x.st));
+// 지하철(+버스로 역까지 / 역에서 버스로)
+const g=await rgLoad();if(g){const SG=g._sg||(g._sg=(()=>{const M=new Map();for(const s of g.byS.keys()){const q=Math.floor(sts[s][1]/.02)+'_'+Math.floor(sts[s][2]/.02);if(!M.has(q))M.set(q,[]);M.get(q).push(s)}return M})());
+const nearSt=(p,r)=>{const o2=[],X=Math.floor(p[0]/.02),Y=Math.floor(p[1]/.02),n=Math.ceil(r/1.6);for(let dx=-n;dx<=n;dx++)for(let dy=-n;dy<=n;dy++)for(const s of SG.get((X+dx)+'_'+(Y+dy))||[]){const v=km(p,[sts[s][1],sts[s][2]]);if(v<=r)o2.push([s,v])}return o2};
+const D=new Float64Array(g.n.length).fill(1e9),PV=new Int32Array(g.n.length).fill(-1),SRC=new Array(g.n.length),H=[];const push=(k,v)=>{H.push([v,k]);H.sort((x,y)=>y[0]-x[0])};
+const seed=(s,v,pre)=>g.byS.get(s).forEach(k=>{if(v<D[k]){D[k]=v;PV[k]=-1;SRC[k]=pre;push(k,v)}});
+nearSt(o,1.5).forEach(([s,x])=>seed(s,wmin(x)+4,[{m:'walk',min:wmin(x),dk:x,to:sts[s][0]+'역'}]));
+for(const [i,a] of GO){for(let k=0;k<a.G.P.length;k++){if(k===a.io||Math.abs(a.G.c[k]-a.G.c[a.io])<.5)continue;for(const [s,x] of nearSt(a.G.P[k],.3)){const pre=[{m:'walk',min:wmin(a.wo),dk:a.wo},bStep(d,i,a.G,a.io,k),{m:'walk',min:wmin(x),dk:x,xf:1,to:sts[s][0]+'역'}];seed(s,tot(pre)+4,pre)}}}
+while(H.length){const [v,k]=H.pop();if(v>D[k]||v>150)continue;for(const [m,w] of g.adj[k]){const nv=v+w;if(nv<D[m]){D[m]=nv;PV[m]=k;SRC[m]=null;push(m,nv)}}}
+const subSteps=k=>{const path=[];let x=k;while(x>=0){path.push(x);if(PV[x]<0)break;x=PV[x]}path.reverse();const pre=SRC[path[0]]||[];const steps=[...pre.map(z=>({...z}))];
+let segS=[g.n[path[0]]],t0=D[path[0]];for(let q=1;q<path.length;q++){const s=g.n[path[q]];if(s===segS[segS.length-1]){if(segS.length>1)steps.push({m:'sub',from:sts[segS[0]][0],to:sts[segS[segS.length-1]][0],line:lfLine(segS[0],segS[1]),ns:segS.length-1,min:D[path[q-1]]-t0,wait:0,ss:segS.slice()});steps.push({m:'walk',min:5,xf:1,sub:1});segS=[s];t0=D[path[q]]}else segS.push(s)}
+if(segS.length>1)steps.push({m:'sub',from:sts[segS[0]][0],to:sts[segS[segS.length-1]][0],line:lfLine(segS[0],segS[1]),ns:segS.length-1,min:D[path[path.length-1]]-t0,wait:0,ss:segS.slice()});
+const w0=steps.find(z=>z.m==='sub');if(w0)w0.wait=4;return steps.filter((z,q)=>!(z.sub&&(q===0||q===steps.length-1)))};
+const ends=[];nearSt(t,1.5).forEach(([s,x])=>g.byS.get(s).forEach(k=>{if(D[k]<1e8)ends.push({k,v:D[k]+wmin(x),post:[{m:'walk',min:wmin(x),dk:x}]})}));
+for(const [j,b] of GD){for(let m=0;m<b.G.P.length;m++){if(m===b.it||Math.abs(b.G.c[b.it]-b.G.c[m])<.5)continue;for(const [s,x] of nearSt(b.G.P[m],.3)){const post=[{m:'walk',min:wmin(x),dk:x,xf:1},bStep(d,j,b.G,m,b.it),{m:'walk',min:wmin(b.wt),dk:b.wt}];g.byS.get(s).forEach(k=>{if(D[k]<1e8)ends.push({k,v:D[k]+tot(post),post})})}}}
+ends.sort((x,y)=>x.v-y.v);const seenK=new Set();for(const e of ends){const st=[...subSteps(e.k),...e.post];if(!st.some(z=>z.m==='sub'))continue;const sig=st.filter(z=>z.m!=='walk').map(z=>z.m==='bus'?'b'+z.no:'s'+z.line+z.to).join('>');if(seenK.has(sig))continue;seenK.add(sig);add(st.some(z=>z.m==='bus')?'mix':'sub',st);if(seenK.size>=4)break}}
+// 같은 길 빼고 시간순, 걷기만인 길은 2km 안일 때만
+const sig=r=>r.steps.filter(z=>z.m!=='walk').map(z=>z.m==='bus'?'b'+z.no:'s'+z.line).join('>')||'walk';const U=new Map();out.forEach(r=>{const k=sig(r);if(!U.has(k)||U.get(k).t>r.t)U.set(k,r)});
+return [...U.values()].sort((x,y)=>x.t-y.t).slice(0,6).map(r=>({...r,t:Math.round(r.t)}))}
 const lfGrade=t=>t==null?['연결 없음','#868e96']:t<=25?['아주 좋음','#2f9e44']:t<=40?['좋음','#1c7ed6']:t<=55?['보통','#f59f00']:t<=75?['아쉬움','#f76707']:['불편','#e03131'];
-async function lifeEval(o){const d=await brIdx();const out=[];for(const P of LIFE){const t=[P.lng,P.lat],dk=km(o,t);let r={P,dk};
-if(dk<=.8){r.best={k:'w',t:wmin(dk)}}else{const [b,s]=await Promise.all([lifeBus(o,t),subwayMin(o,t)]);r.bus=b;r.sub=s;const c=[];if(b&&b.best)c.push({...b.best});if(s)c.push({k:'s',t:s.t,to:s.to});if(dk<=2)c.push({k:'w',t:wmin(dk)});c.sort((x,y)=>x.t-y.t);r.best=c[0]||null}
-r.t=r.best?Math.round(r.best.t):null;out.push(r)}
+async function lifeEval(o){const d=await brIdx();const out=[];for(const P of LIFE){const t=[P.lng,P.lat],R=await lifeRoutes(o,t);const b=R[0]||null;out.push({P,dk:km(o,t),R,best:b,t:b?b.t:null,alt:b?R.filter(x=>x.t<=b.t+10).length:0})}
 let sw=0,sv=0;out.forEach(r=>{const w=r.P.w||1;sw+=w;sv+=w*(r.t==null?0:LIN(r.t,15,75))});return {d,out,score:sw?Math.round(sv/sw):null}}
-const lfHow=(d,r)=>{const b=r.best;if(!b)return r.bus&&r.bus.none==='o'?'이 자리 500m 안에 모은 버스 노선이 없음':r.bus&&r.bus.none==='t'?'생활권 500m 안에 모은 버스 노선이 없음':'버스 1회 환승·지하철로도 연결 못 찾음';
-if(b.k==='w')return `걸어서 약 ${r.t}분`;if(b.k==='s')return `지하철 약 ${r.t}분 <small class="muted">(${sts[b.to]?sts[b.to][0]+'역 도착':''})</small>`;
-const no=i=>esc(String(d.r[i][1]));if(b.k==='d')return `버스 직행 <b>${no(b.seg[0][0])}</b>번 약 ${r.t}분`+(r.bus.direct.length>1?` <small class="muted">(직행 ${r.bus.direct.length}개: ${r.bus.direct.slice(0,6).map(x=>esc(String(x))).join('·')})</small>`:'');
-return `버스 <b>${no(b.seg[0][0])}</b> → <b>${no(b.seg[1][0])}</b>번 1회 환승 약 ${r.t}분`};
-async function lifeDraw(o,ev){const f=[],e=[];for(const r of ev.out){const b=r.best,t=[r.P.lng,r.P.lat];e.push(pt(t,{c:'A',s:1}));if(!b||!b.seg)continue;
-for(let q=0;q<b.seg.length;q++){const [i,a,z]=b.seg[q],S=await brG(i);if(!S)continue;const lo=Math.min(a,z),hi=Math.max(a,z);f.push({type:'Feature',properties:{i,c:q?'L2':'L1'},geometry:{type:'LineString',coordinates:S.slice(lo,hi+1)}});e.push(pt(S[a],{i,c:q?'L2':'L1'}))}}
+const KN={walk:'걷기',bus:'버스',bus2:'버스 환승',sub:'지하철',mix:'버스+지하철'};
+const lfSteps=r=>r.steps.map(z=>z.m==='walk'?(z.xf?`<span class="muted">걸어서 갈아탐${z.min>1?' '+z.min+'분':''}</span>`:`<span class="muted">걷기 ${z.min}분</span>`):z.m==='bus'?`<b style="color:${BCC[(BRX&&BRX.r[z.i]&&BRX.r[z.i][2])||'G']}">${esc(z.no)}번</b> ${esc(z.from||'')}→${esc(z.to||'')} <span class="muted">${z.ns}정거장 ${Math.round(z.min)}분</span>`:`<b>${esc(z.line||'지하철')}</b> ${esc(z.from)}→${esc(z.to)} <span class="muted">${z.ns}역 ${Math.round(z.min)}분</span>`).join(' → ');
+async function lifeDraw(o,ev,pick){const f=[],e=[];for(let q=0;q<ev.out.length;q++){const r=ev.out[q],R=pick&&pick[0]===q?r.R[pick[1]]:r.best,t=[r.P.lng,r.P.lat];e.push(pt(t,{c:'A',s:1}));if(!R)continue;let n=0;
+for(const z of R.steps){if(z.m==='bus'){const G=await brGS(z.i);if(!G)continue;const lo=Math.min(z.a,z.z),hi=Math.max(z.a,z.z);f.push({type:'Feature',properties:{i:z.i,c:n?'L2':'L1'},geometry:{type:'LineString',coordinates:G.P.slice(lo,hi+1)}});e.push(pt(G.P[z.a],{i:z.i,c:n?'L2':'L1'}));n++}
+else if(z.m==='sub'&&z.ss){f.push({type:'Feature',properties:{c:'C'},geometry:{type:'LineString',coordinates:z.ss.map(s=>[sts[s][1],sts[s][2]])}});n++}}}
 map.getSource('brt').setData(FC(f));map.getSource('brte').setData(FC(e));map.getSource('brtc').setData(EMPTY)}
 async function lifeBlock(o,title){const box=document.createElement('div');box.className='lfBox';
 if(!LIFE.length){box.innerHTML=`<p style="margin:10px 0 4px;font-weight:700;font-size:13.5px">내 생활권까지 대중교통</p><p class="muted" style="font-size:12.5px;margin:0 0 4px">직장·학교·자주 가는 곳(생활권)을 정하면 여기서 버스·지하철로 얼마나 걸리는지 봅니다.</p><div class="chips"><button class="lfSet">생활권 정하기</button><button class="lfAdd">＋ 이 자리를 생활권 1로</button></div>`;box.querySelector('.lfAdd').onclick=()=>{const h=info.querySelector('h3');LIFE.push({n:(h?h.textContent.trim():'고른 곳').slice(0,40),lng:+(+o[0]).toFixed(5),lat:+(+o[1]).toFixed(5),w:3});lifeSave();lifeBlock(o,title).then(x=>box.replaceWith(x))};box.querySelector('.lfSet').onclick=()=>lifeAsk().then(()=>{const nb=lifeBlock(o,title);nb.then(x=>box.replaceWith(x))});return box}
 box.innerHTML=`<p style="margin:10px 0 4px;font-weight:700;font-size:13.5px">내 생활권까지 대중교통</p><p class="muted" style="font-size:12.5px">계산 중…</p>`;
 lifeEval(o).then(ev=>{const [g,col]=lfGrade(ev.score==null?null:75-ev.score*.6);
 const must=ev.out.filter(r=>r.P.m),bad=must.filter(r=>r.t==null||r.t>LMAX);
-box.innerHTML=`<p style="margin:10px 0 4px;font-weight:700;font-size:13.5px">내 생활권까지 대중교통 <span class="tag" style="background:${col};color:#fff;margin-left:4px">${ev.score}점</span>${must.length?` <span class="tag" style="background:${bad.length?'#e03131':'#2f9e44'};color:#fff">${bad.length?'필수 '+bad.length+'곳 미달':'필수 모두 '+LMAX+'분 안'}</span>`:''}</p><dl>${ev.out.map((r,k)=>{const [gg,cc]=lfGrade(r.t);return `<dt>${k+1}. ${esc(r.P.n)} <small class="muted">${'★'.repeat(r.P.w||1)}${r.P.m?' · 필수':''}</small>${r.P.m&&(r.t==null||r.t>LMAX)?' <b style="color:#e03131">미달</b>':''}</dt><dd><span style="color:${cc};font-weight:700">● ${gg}</span> ${lfHow(ev.d,r)} <small class="muted">· 직선 ${dkm(r.dk)}</small></dd>`}).join('')}</dl>
-<div class="chips"><button class="lfDraw">길 보기</button><button class="lfSet">생활권 바꾸기</button>${LIFE.length<5?'<button class="lfAdd">＋ 이 자리를 생활권에</button>':''}</div><p class="src">점수 = 중요도로 가중한 평균(15분 100점 → 75분 0점) · 버스는 모은 노선만, 걷기 500m·환승 300m·기다림 배차 절반(모르면 7.5분)·시내 18km/h·광역 30km/h로 어림, 시간표 반영 안 됨 · 지하철은 역 연결망 추정 · 이 지도 기준</p>`;
-box.querySelector('.lfDraw').onclick=()=>lifeDraw(o,ev);const ad=box.querySelector('.lfAdd');if(ad)ad.onclick=()=>{const h=info.querySelector('h3');LIFE.push({n:(h?h.textContent.trim():'고른 곳').slice(0,40),lng:+(+o[0]).toFixed(5),lat:+(+o[1]).toFixed(5),w:LIFE.length?1:3});lifeSave();lifeBlock(o,title).then(x=>box.replaceWith(x))};box.querySelector('.lfSet').onclick=()=>lifeAsk().then(()=>lifeBlock(o,title).then(x=>box.replaceWith(x)))});return box}
+box.innerHTML=`<p style="margin:10px 0 4px;font-weight:700;font-size:13.5px">내 생활권까지 대중교통 <span class="tag" style="background:${col};color:#fff;margin-left:4px">${ev.score}점</span>${must.length?` <span class="tag" style="background:${bad.length?'#e03131':'#2f9e44'};color:#fff">${bad.length?'필수 '+bad.length+'곳 미달':'필수 모두 '+LMAX+'분 안'}</span>`:''}</p><dl>${ev.out.map((r,k)=>{const [gg,cc]=lfGrade(r.t);return `<dt>${k+1}. ${esc(r.P.n)} <small class="muted">${'★'.repeat(r.P.w||1)}${r.P.m?' · 필수':''}</small>${r.P.m&&(r.t==null||r.t>LMAX)?' <b style="color:#e03131">미달</b>':''}</dt><dd><span style="color:${cc};font-weight:700">● ${gg}</span> ${r.best?`${KN[r.best.kind]} 약 <b>${r.t}분</b> <small class="muted">· 직선 ${dkm(r.dk)}${r.alt>1?` · 10분 차이 안 길 ${r.alt}개`:''}</small><div style="font-size:12px;margin:2px 0 0;line-height:1.5">${lfSteps(r.best)}</div>${r.R.length>1?`<details style="font-size:12px;margin:2px 0 0"><summary>다른 길 ${r.R.length-1}개</summary>${r.R.slice(1).map((x,q)=>`<div style="margin:4px 0;padding:4px 6px;border-left:3px solid var(--edge);line-height:1.5">${KN[x.kind]} 약 <b>${x.t}분</b> <button class="lfOne" data-p="${k},${q+1}" style="font-size:11px;padding:0 6px;height:22px">지도에</button><br>${lfSteps(x)}</div>`).join('')}</details>`:''}`:`<small class="muted">버스(모은 노선)·지하철로 연결을 못 찾음 · 직선 ${dkm(r.dk)}</small>`}</dd>`}).join('')}</dl>
+<div class="chips"><button class="lfDraw">가장 빠른 길 보기</button><button class="lfSet">생활권 바꾸기</button>${LIFE.length<5?'<button class="lfAdd">＋ 이 자리를 생활권에</button>':''}</div><p class="src">점수 = 중요도로 가중한 평균(15분 100점 → 75분 0점) · 길 = 걷기·버스 직행·버스 1회 환승·지하철·버스↔지하철 섞기 중 서로 다른 길을 시간순으로(최대 6개) · 버스는 모은 노선만, 정류장까지 걷기 500m·갈아탈 때 300m·기다림 배차 절반(모르면 7.5분)·시내 18km/h·광역 30km/h, 지하철은 역 연결망(환승 5분·첫 대기 4분) 추정 · 시간표·막힘 반영 안 됨 · 이 지도 기준</p>`;
+box.querySelector('.lfDraw').onclick=()=>lifeDraw(o,ev);box.querySelectorAll('.lfOne').forEach(b=>b.onclick=()=>lifeDraw(o,ev,b.dataset.p.split(',').map(Number)));const ad=box.querySelector('.lfAdd');if(ad)ad.onclick=()=>{const h=info.querySelector('h3');LIFE.push({n:(h?h.textContent.trim():'고른 곳').slice(0,40),lng:+(+o[0]).toFixed(5),lat:+(+o[1]).toFixed(5),w:LIFE.length?1:3});lifeSave();lifeBlock(o,title).then(x=>box.replaceWith(x))};box.querySelector('.lfSet').onclick=()=>lifeAsk().then(()=>lifeBlock(o,title).then(x=>box.replaceWith(x)))});return box}
 const lifeAsk=()=>new Promise(res=>{let L=LIFE.map(x=>({...x})),sug=[],seq=0,tm=0,q='';
 const save=()=>{LIFE=L.slice(0,5);lifeSave()};
 const sugBind=()=>meDlg.querySelectorAll('.lfPick').forEach(b=>b.onclick=()=>{const x=sug[+b.dataset.j];L.push({n:x.n,lng:x.lng,lat:x.lat,w:L.length?1:3});sug=[];q='';save();draw()});
@@ -2276,7 +2302,7 @@ $('lfOk').onclick=()=>{meDlg.hidden=true;res(LIFE);if(window._xgOn)xgAuto()}};dr
 const LFK=new Map();const lifeKeys=async P=>{const k=P.lng+','+P.lat;if(!LFK.has(k)){const n=await brNear(P.lng,P.lat,LWALK*1000);LFK.set(k,n?new Set([...n.R.keys()].map(i=>lfKey(n.d,i))):new Set())}return LFK.get(k)};
 window._lifeHub=async(lon,lat)=>{if(!LIFE.length)return 0;const n=await brNear(lon,lat,150);if(!n)return 0;const ks=new Set([...n.R.keys()].map(i=>lfKey(n.d,i)));let c=0;for(const P of LIFE){if(km([lon,lat],[P.lng,P.lat])<=.8){c++;continue}const K=await lifeKeys(P);for(const x of ks)if(K.has(x)){c++;break}}return c};
 window._lifeAsk=lifeAsk;window._lifeBlock=lifeBlock;
-SHOW.brt=p=>brShow(p.i);SHOW.brte=p=>{if(p.i!=null)brShow(p.i)};
+SHOW.brt=p=>{if(p.i!=null)brShow(p.i)};SHOW.brte=p=>{if(p.i!=null)brShow(p.i)};
 window._brShow=brShow;
 // 교차점·역·정류장 카드에 붙이기
 {const _x=SHOW.xpt;SHOW.xpt=async p=>{await _x(p);const it=xgList[p.i];if(!it)return;window._brClear&&_brClear();_xsel(it.c);const me=info.innerHTML,bx=await brBlock(it.c[0],it.c[1],it.k==='b'?'hb':'st',it.k==='b'?'이 정류장 {r}m 안':'역 {r}m 안');if(info.innerHTML!==me)return;const a=$('xgApt');a?a.before(bx):info.append(bx);const lb=await lifeBlock(it.c,'');if(bx.isConnected)bx.after(lb)};SHOW.xwl=p=>SHOW.xpt(p)}

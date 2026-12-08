@@ -1487,7 +1487,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='20261209030934';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612090810';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -2110,7 +2110,7 @@ q.addEventListener('change',go);q.addEventListener('keydown',e=>{if(e.key==='Ent
 
 // ── 켜고 끄기
 let LOFF=new Set();try{LOFF=new Set(JSON.parse(localStorage.getItem('krmap_lbl')||'[]'))}catch(e){}window._LOFF=LOFF;
-const vis=(id,on)=>{if(on&&window._rtH&&window._rtH.has(id))return;map.getLayer(id)&&map.setLayoutProperty(id,'visibility',on&&!LOFF.has(id)?'visible':'none')};
+const vis=(id,on)=>{if(on&&((window._rtH&&window._rtH.has(id))||(window._lvH&&window._lvH.has(id))))return;if(!on&&window._lvH)window._lvH.delete(id);map.getLayer(id)&&map.setLayoutProperty(id,'visibility',on&&!LOFF.has(id)?'visible':'none')};
 // 이름 켜고 끄기: 꺼 둔 이름 레이어는 vis가 늘 숨김 → 각 레이어 적용 함수를 다시 돌려 반영
 function lblApply(){document.querySelectorAll('input.lbl').forEach(c=>c.dataset.l.split(',').forEach(id=>c.checked?LOFF.delete(id):LOFF.add(id)));try{localStorage.setItem('krmap_lbl',JSON.stringify([...LOFF]))}catch(e){}
 _applyVis();window._aptPills&&_aptPills();window._jbApply&&_jbApply();window._busLoad&&_busLoad();vis('pll',true);map.getLayer('baseover')&&vis('baseover',true)}
@@ -2193,8 +2193,8 @@ const nm=sts[near[0][0]][0],starts=near.filter(x=>sts[x[0]][0]===nm||x[1]<.12).m
 const el=document.createElement('div');el.style.cssText='margin:10px 0 4px;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px';
 el.innerHTML=`<b style="font-size:13px">지하철로 어디까지 가나 <small class="muted" style="font-weight:400">${esc(nm)}역에서</small></b><label style="display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:12.5px"><span style="white-space:nowrap">걸리는 시간</span><input class="sbT" type="range" min="10" max="120" step="5" value="${T}" style="flex:1"><b class="sbV" style="min-width:52px;text-align:right">${T}분</b></label><div class="chips"><button class="sbGo" data-m="T">지하철 뻗어나감 보기</button><button class="sbGo" data-m="L">환승 횟수로 보기</button></div><p class="muted sbS" style="font-size:12px;margin:2px 0 0"></p>`;
 const S2=el.querySelector('.sbS'),BB=[...el.querySelectorAll('.sbGo')],I=el.querySelector('.sbT');const LN=['','갈아타지 않고','1회 환승','2회 환승','3회 환승'],LC=['','#2f9e44','#f5c400','#f76707','#e03131'];
-const mark=()=>BB.forEach(b=>b.classList.toggle('on',on===b.dataset.m));const off=()=>{on=false;mark();S2.textContent='';['sbt','sbte'].forEach(id=>map.getSource(id).setData(EMPTY))};
-const go=async m=>{on=m;mark();const r=await subReach(starts,T,m);if(on!==m)return;S2.innerHTML=r?(m==='T'?`${T}분 안에 닿는 역 ${r.n}곳 · 노선 ${r.nl}개 (선 색 = 노선 색, 갈아탐 포함 3회까지)`:`${T}분 안에 닿는 역 ${r.n}곳: `+[1,2,3,4].filter(n=>r.cnt[n]).map(n=>`<span style="color:${LC[n]}">●</span> ${LN[n]} ${r.cnt[n]}`).join(' · '))+`<br>역 연결망 추정(환승 5분·첫 대기 4분, 급행·시간표 반영 안 됨) · 역 사이는 곧게 이은 선 · 점을 누르면 그 역 · 다시 누르면 끔`:'역 연결망 자료 없음'};
+const mark=()=>BB.forEach(b=>b.classList.toggle('on',on===b.dataset.m));const off=()=>{on=false;mark();S2.textContent='';['sbt','sbte'].forEach(id=>map.getSource(id).setData(EMPTY));_lvFocus(false)};
+const go=async m=>{on=m;mark();_lvFocus(true);const r=await subReach(starts,T,m);if(on!==m)return;S2.innerHTML=r?(m==='T'?`${T}분 안에 닿는 역 ${r.n}곳 · 노선 ${r.nl}개 (선 색 = 노선 색, 갈아탐 포함 3회까지)`:`${T}분 안에 닿는 역 ${r.n}곳: `+[1,2,3,4].filter(n=>r.cnt[n]).map(n=>`<span style="color:${LC[n]}">●</span> ${LN[n]} ${r.cnt[n]}`).join(' · '))+`<br>역 연결망 추정(환승 5분·첫 대기 4분, 급행·시간표 반영 안 됨) · 역 사이는 곧게 이은 선 · 점을 누르면 그 역 · 다시 누르면 끔`:'역 연결망 자료 없음'};
 BB.forEach(b=>b.onclick=()=>on===b.dataset.m?off():go(b.dataset.m));let tm=0;I.oninput=()=>{T=+I.value;el.querySelector('.sbV').textContent=T+'분';BRv.sbm=T;try{localStorage.setItem('krmap_brr',JSON.stringify(BRv))}catch(e){}clearTimeout(tm);if(on)tm=setTimeout(()=>go(on),200)};
 box.prepend(el)}
 LB({id:'brtc',type:'line',source:'brtc',paint:{'line-color':'#343a40','line-width':1.4,'line-dasharray':[2,2],'line-opacity':.7}});
@@ -2229,11 +2229,11 @@ const bsm=()=>{const v=BRv[MK];return v==='near'||v==='one'?v:MD};
 const startT=()=>isBs?(bsm()==='one'?30:brRad(k)):brRad('st'),startL=()=>isBs?(bsm()==='one'?30:brRad(k)):brWalk();
 const where=()=>isBs?(bsm()==='one'?'이 정류장':`이 정류장 둘레 ${brRad(k)}m 안 정류소`):(on==='T'?`역 둘레 ${brRad('st')}m 안 정류소`:`역에서 ${brWalk()}m 안 정류소`);
 const mark=()=>{bT.classList.toggle('on',on==='T');bL.classList.toggle('on',on==='L');if(isBs)box.querySelectorAll('.brM').forEach(b=>b.classList.toggle('on',b.dataset.m===bsm()))};
-const clear=()=>{on=false;ts.textContent='';['brt','brte','brtc'].forEach(id=>map.getSource(id).setData(EMPTY));mark()};
+const clear=()=>{on=false;ts.textContent='';['brt','brte','brtc'].forEach(id=>map.getSource(id).setData(EMPTY));mark();_lvFocus(false)};
 const LV=['','#2f9e44','#f5c400','#f76707','#e03131'],LN=['','1번 탑승','2번(1회 환승)','3번(2회 환승)','4번(3회 환승)'];
-const goL=async()=>{on='L';mark();const r=await brLevels(lon,lat,brWalk(),brReach(),startL(),BRv.wsub!==0);if(on!=='L')return;if(!r){ts.textContent='버스 노선 자료 없음';return}
+const goL=async()=>{on='L';mark();_lvFocus(true);const r=await brLevels(lon,lat,brWalk(),brReach(),startL(),BRv.wsub!==0);if(on!=='L')return;if(!r){ts.textContent='버스 노선 자료 없음';return}
 ts.innerHTML=r.start?`${where()}${isBs&&bsm()==='one'?'':` ${r.start}곳`}에서 출발, ${brReach()}km 원 안:<br>`+[1,2,3,4].map(n=>`<span style="color:${LV[n]}">●</span> ${LN[n]} 정류소·역 ${r.cnt[n].toLocaleString()}곳(지하철역 ${r.sc[n]})·노선 ${r.rc[n]}개`).join('<br>')+`<br>${BRv.wsub!==0?'버스+지하철(굵은 선 = 지하철) · ':'버스만 · '}갈아탈 때 ${brWalk()}m까지 걷는다고 봄 · 방향·배차·시간은 안 따짐 · 아직 모은 노선만 · 다시 누르면 끔`:`${where()}에 노선 자료가 있는 정류소가 없음`};
-const go=async()=>{on='T';mark();const r=await brTree(lon,lat,startT(),brReach());if(on!=='T')return;ts.textContent=r?`${where()}에 서는 노선 ${r.nr}개가 ${brReach()}km 원 밖으로 가지 ${r.nb}개를 뻗음 (색 = 버스 종류, 진할수록 여러 노선이 겹친 길, 끝 점·선을 누르면 그 노선 · 다시 누르면 끔)`:`${where()}에 노선 자료 없음`};
+const go=async()=>{on='T';mark();_lvFocus(true);const r=await brTree(lon,lat,startT(),brReach());if(on!=='T')return;ts.textContent=r?`${where()}에 서는 노선 ${r.nr}개가 ${brReach()}km 원 밖으로 가지 ${r.nb}개를 뻗음 (색 = 버스 종류, 진할수록 여러 노선이 겹친 길, 끝 점·선을 누르면 그 노선 · 다시 누르면 끔)`:`${where()}에 노선 자료 없음`};
 bT.onclick=()=>on==='T'?clear():go();bL.onclick=()=>on==='L'?clear():goL();Q('.brRs').onclick=()=>{clear();['busrl','busrs'].forEach(id=>map.getSource(id)&&map.getSource(id).setData(EMPTY));
 delete BRv[k];delete BRv.rch;delete BRv.wk;delete BRv[MK];save();
 const set=(c,v,u)=>{const e=Q('.'+c);if(e){e.value=v;Q('.'+c+'V').textContent=v+u}};set('brR',brRad(k),'m');set('brTr',brReach(),'km');set('brWk',brWalk(),'m');mark();draw()};
@@ -2292,7 +2292,7 @@ const ring=r=>{const o=[];for(let a=0;a<=64;a++){const t=a/64*2*Math.PI;o.push([
 map.getSource('brt').setData(FC(L));map.getSource('brte').setData(FC(P));map.getSource('brtc').setData(FC([ring(reach),ring(Math.max(sw,.03))].map(c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}))));
 ['brt','brte','brtc'].forEach(id=>vis(id,true));
 return {cnt,rc,sc,start:[...lv].filter(v=>v===0).length,total:ST.length}}
-window._brClear=()=>{['brt','brte','brtc','busrl','busrs','sbt','sbte'].forEach(id=>map.getSource(id)&&map.getSource(id).setData(EMPTY));window._xsel&&_xsel(null);window._rtFocus&&_rtFocus(false)};
+window._brClear=()=>{['brt','brte','brtc','busrl','busrs','sbt','sbte'].forEach(id=>map.getSource(id)&&map.getSource(id).setData(EMPTY));window._xsel&&_xsel(null);window._rtFocus&&_rtFocus(false);window._lvFocus&&_lvFocus(false)};
 // ── 내 생활권(최대 5곳)까지 대중교통 — localStorage krmap_life [{n,lng,lat,w}] · 버스 직행/1회 환승(모은 노선 정류소 순서), 지하철(rgraph), 가까우면 걷기
 let LIFE=[];try{LIFE=JSON.parse(localStorage.getItem('krmap_life')||'[]')||[]}catch(e){LIFE=[]}
 const lifeSave=()=>{try{localStorage.setItem('krmap_life',JSON.stringify(LIFE))}catch(e){}};
@@ -2370,6 +2370,8 @@ const lfSteps=r=>r.steps.map(z=>z.m==='car'?`<b style="color:#d6336c">자동차<
 S('rtl',EMPTY);LB({id:'rtl',type:'symbol',source:'rtl',layout:{'text-field':['get','n'],'text-size':12.5,'text-font':['Noto Sans Medium'],'text-anchor':'bottom','text-offset':[0,-.7],'text-allow-overlap':true,'text-ignore-placement':true,'text-max-width':12},paint:{'text-color':['coalesce',['get','col'],'#13242e'],'text-halo-color':'#fff','text-halo-width':2.2}});
 let RTH=null;window._rtFocus=on=>{if(on){if(RTH)return;RTH=[];for(const l of map.getStyle().layers){if(l.id==='rtl')continue;const hide=l.type==='symbol'||['xpt','xwl','bus','accf','icp'].includes(l.id);if(hide&&map.getLayoutProperty(l.id,'visibility')!=='none'){map.setLayoutProperty(l.id,'visibility','none');RTH.push(l.id)}}window._rtH=new Set(RTH);try{map.moveLayer('rtl')}catch(e){}}
 else{map.getSource('rtl')&&map.getSource('rtl').setData(EMPTY);if(!RTH)return;window._rtH=null;RTH.forEach(id=>{try{map.setLayoutProperty(id,'visibility','visible')}catch(e){}});RTH=null}};
+// 뻗어나감·환승 횟수 보기 중에는 교통거점·정류장·교통 편의도·IC를 숨겨 결과만 보이게 (폰에서 겹쳐 안 보이던 문제)
+let LVH=null;window._lvFocus=on=>{if(on){if(LVH)return;LVH=[];['xpt','xptn','xwl','bus','busn','accf','icp','icn'].forEach(id=>{if(map.getLayer(id)&&map.getLayoutProperty(id,'visibility')!=='none'){map.setLayoutProperty(id,'visibility','none');LVH.push(id)}});window._lvH=new Set(LVH)}else{if(!LVH)return;const keep=window._lvH||new Set();window._lvH=null;const h=window._rtH;LVH.filter(id=>keep.has(id)).forEach(id=>{if(h&&h.has(id))return;try{map.setLayoutProperty(id,'visibility','visible')}catch(e){}});LVH=null}};
 // 길 그리기: pick=[생활권 번호, 길 번호]면 그 길 하나만(걷기는 점선, 버스 초록/노랑, 지하철 보라 + 출발·도착 점), 없으면 생활권마다 가장 빠른 길. fit이면 길이 화면 밖일 때만 맞춤
 async function lifeDraw(o,ev,pick,fit){const f=[],e=[],w=[],bb=[];const ext=p=>bb.push(p);const list=pick?[[ev.out[pick[0]],ev.out[pick[0]]&&ev.out[pick[0]].R[pick[1]]]]:ev.out.map(r=>[r,r.best]);
 for(const [r,R] of list){if(!r)continue;const t=[r.P.lng,r.P.lat];e.push(pt(t,{c:'A',s:1}));ext(t);ext(o);if(!R)continue;let n=0,cur=o;const legs=[];

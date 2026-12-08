@@ -3,7 +3,7 @@
 #  - 서울: 서울특별시_노선정보조회 서비스(ws.bus.go.kr busRouteInfo) getBusRouteList / getStaionByRoute / getRoutePath
 #  - 경기: 경기도_버스노선 조회(apis.data.go.kr/6410000/busrouteservice/v2) getBusRouteListv2 / getBusRouteStationListv2 / getBusRouteLineListv2
 #  - 그 밖(인천·대전·세종·충북·충남·전북): 국토교통부_(TAGO)_버스노선정보 getRouteNoList / getRouteAcctoThrghSttnList (경로 좌표 없음 → 정류소를 이어 그림)
-#  - API 셋을 동시에 돌리고, 서버가 한도 응답(또는 빈 응답 40번 연속)을 주거나 시간 예산(BUSR_BUDGET_MIN 200분)이 끝나면 멈춤. TAGO는 덜 모인 시군부터 돌아가며 하나씩. 다음 날 캐시에 없는 노선부터 이어 받는다.
+#  - API 셋을 동시에 돌리고, 서버가 한도 응답(또는 빈 응답 40번 연속)을 주거나 시간 예산(BUSR_BUDGET_MIN 190분)이 끝나면 멈춤. TAGO는 덜 모인 시군부터 돌아가며 하나씩. 다음 날 캐시에 없는 노선부터 이어 받는다.
 #  - 다 모이면 30일 넘은 노선부터 다시 받는다(노선 개편 반영).
 # 캐시: busr_cache.json.gz (Actions 캐시에 보관, 저장소에는 넣지 않음)
 # 출력(data/busr/):
@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.environ.get('BUSR_CACHE', os.path.join(ROOT, 'busr_cache.json.gz'))
 OUTD = os.path.join(ROOT, 'data', 'busr')
 MAX = {k: int(os.environ.get(k + '_MAX', d)) for k, d in (('SEOUL', '9000'), ('GG', '9000'), ('TAGO', '9000'))}  # 서버가 한도 응답을 주면 그 API만 멈춤(Quota)
-BUDGET = float(os.environ.get('BUSR_BUDGET_MIN', '200')) * 60  # 이 시간(분)이 지나면 모으기를 멈추고 저장(작업 시간 제한 300분 안에 캐시 저장되게)
+BUDGET = float(os.environ.get('BUSR_BUDGET_MIN', '190')) * 60  # 이 시간(분)이 지나면 모으기를 멈추고 저장(작업 시간 제한 300분 안에 캐시 저장되게)
 T0 = time.time()
 TODAY = date.today().isoformat()
 STALE = int(os.environ.get('BUSR_STALE_DAYS', '30'))
@@ -175,7 +175,8 @@ def dp(pts, eps=8):
 
 # ── 경로 좌표가 없는 노선(TAGO 등): 정류소를 차례로 이어 도로 길찾기(OSRM 공개 서버)로 경로를 만듦
 OSRM = os.environ.get('OSRM_URL', 'https://router.project-osrm.org')
-OSRM_MAX = int(os.environ.get('OSRM_MAX', '900'))
+OSRM_MAX = int(os.environ.get('OSRM_MAX', '3600'))  # 1초에 1번 → 최대 약 65분
+OSRM_MIN = float(os.environ.get('OSRM_MIN', '65')) * 60  # 모으기 예산 뒤 도로 길찾기에 쓸 시간
 def osrm_legs(pts):
     u = OSRM + '/route/v1/driving/' + ';'.join(f'{x:.6f},{y:.6f}' for x, y in pts) + '?overview=false&steps=true&geometries=geojson&continue_straight=false'
     for t in range(3):
@@ -198,7 +199,7 @@ def road_paths(C):
     todo = [k for k, r in R.items() if r.get('s') and not (r.get('p') and len(r['p']) > 1) and r.get('pr') != r.get('d')]
     print('도로 길찾기로 경로 만들 노선', len(todo))
     for k in todo:
-        if n >= OSRM_MAX or time.time() - T0 > BUDGET + 40*60: break
+        if n >= OSRM_MAX or time.time() - T0 > BUDGET + OSRM_MIN: break
         S = [s for s in R[k]['s'] if s[2] and s[3] and not re.search(r'\(경유\)|경유\)|미정차|가상', s[1] or '')]
         if len(S) < 2: continue
         P = []; fail = False
@@ -216,7 +217,7 @@ def road_paths(C):
     # 경로가 있어도 빈 구간(2km 넘게 건너뜀: 서울 API는 시 경계 밖 경로를 빼는 경우가 있음)을 두 점 길찾기로 채움
     fill = 0
     for k, r in R.items():
-        if n >= OSRM_MAX: break
+        if n >= OSRM_MAX or time.time() - T0 > BUDGET + OSRM_MIN + 5*60: break
         P = r.get('p') or []
         if len(P) < 2 or r.get('pr') or r.get('pf') == r.get('d'): continue
         gaps = [i for i in range(len(P)-1) if mdist(P[i], P[i+1]) > 2000]

@@ -88,3 +88,34 @@ json.dump({'ref': R.get('ref'), 'cy': CY, 'cx': CX, 'tiles': sorted(tiles), 'cov
           open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 full = sum(1 for v in cov.values() if v >= 0.8)
 print('칸', n, '조각', len(tiles), '수집률 0.8 이상 0.1°칸', full, '/', len(cov))
+
+# ── 버스 환승 거점(버스 교차점): 150m 안 정류장을 한 곳으로 묶어 서는 노선 '번호'를 셈(같은 번호의 방향·변형 노선은 하나로)
+#    data/busr/hub.json {ref, h:[[이름, 경도, 위도, 노선 번호 수, 광역·직행 번호 수, 정류장 수, 가까운 지하철역 m(-1 1.2km 밖), 가까운 역 이름, 버스 한 번에 닿는 지하철·KTX역 수, 지역]]} (노선 번호 15개 이상만)
+def no_key(r):
+    return R['r'][r][3] + '|' + str(R['r'][r][1])
+order = sorted(range(len(stops)), key=lambda i: -len(stops[i][2]))
+used = set(); hubs = []
+for i in order:
+    if i in used: continue
+    s = stops[i]; cl = [j for j in near_stops(s[:2], 0.15) if j not in used]
+    if i not in cl: cl.append(i)
+    for j in cl: used.add(j)
+    rs = set()
+    for j in cl: rs.update(stops[j][2])
+    nos = {no_key(r) for r in rs}
+    if len(nos) < 15: continue
+    nw = len({no_key(r) for r in rs if rcls[r] == 'W'})
+    ns = [x for x in near_sts(s[:2], 1.2) if ism[x[1]]]
+    d0, si = min(ns) if ns else (9.9, None)
+    S = set()
+    for r in rs: S |= rst.get(r, set())
+    hubs.append([None, round(s[0], 5), round(s[1], 5), len(nos), nw, len(cl), round(d0*1000) if d0 < 9 else -1, sts[si][2] if si is not None else '', len(S), R['r'][next(iter(rs))][3]])
+# 이름: 묶음에서 노선이 가장 많은 정류장 이름(원본 s 칸의 이름을 다시 읽음)
+names = {}
+for f in glob.glob(os.path.join(D, 's', '*.json')):
+    for x in json.load(open(f)): names[(round(x[2]/1e5, 5), round(x[1]/1e5, 5))] = x[0]
+for h in hubs: h[0] = names.get((h[1], h[2]), '정류장')
+hubs.sort(key=lambda h: -h[3])
+json.dump({'ref': R.get('ref'), 'min': 15, 'h': hubs, 'note': '150m 안 정류장을 하나로 묶고, 같은 지역·같은 번호 노선(방향·변형)은 하나로 셈'},
+          open(os.path.join(D, 'hub.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+print('버스 거점(노선 번호 15개↑)', len(hubs), '상위', [(h[0], h[3]) for h in hubs[:5]])

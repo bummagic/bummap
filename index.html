@@ -83,6 +83,7 @@ ul{margin:0;padding-left:1.2em}li{margin:0 0 6px}
 .rail{position:absolute;right:10px;top:62px;display:flex;flex-direction:column;gap:2px;padding:3px;background:var(--panel);border-radius:12px;box-shadow:var(--sh1);z-index:3}
 .rail button{width:48px;height:46px;min-width:0;padding:0;border:0;border-radius:9px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--sub)}
 .rail button .ic{width:19px;height:19px}
+.rgp{position:fixed;z-index:30;width:250px;max-height:70vh;overflow:auto;padding:10px 12px;background:var(--panel);border-radius:12px;box-shadow:var(--sh2);font-size:13px}.rgp h4{margin:0 0 6px;font-size:14px}.rgp label{display:flex;gap:8px;align-items:center;padding:5px 0;cursor:pointer}.rgp select{font:inherit;font-size:12.5px;margin-left:auto}.rgp .muted{font-size:12px;margin:6px 0 0}.rgp .chips{margin-top:6px}
 .rail button:hover{background:var(--wash)}.rail button.on{background:var(--on);color:var(--onink)}
 .rail .mob{display:none}
 
@@ -349,8 +350,8 @@ body.touring .app{grid-template-columns:minmax(0,1fr)}body.touring .fig{inset:0!
 <div class="rank" id="rank" hidden role="region" aria-label="지금 화면 단지 순위"><div class="hd"><b id="rkT">순위</b><span class="seg"><button data-o="d" class="on">높은 순</button><button data-o="a">낮은 순</button></span><button class="x" id="rkX" aria-label="순위 닫기"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><ol id="rkL"></ol><div class="ft" id="rkF"></div></div>
 <div class="rail" id="rail" role="toolbar" aria-label="빠른 켜고 끄기">
 <button class="mob" id="moptB" aria-label="배경지도·건물 보기 설정"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>지도</span></button>
-<button id="rkB" aria-pressed="false" title="지금 화면 단지 순위"><svg class="ic" aria-hidden="true"><use href="#i-rank"/></svg><span>순위</span></button><button data-l="fut"><svg class="ic" aria-hidden="true"><use href="#i-train"/></svg><span>호재역</span></button><button data-l="ys"><svg class="ic" aria-hidden="true"><use href="#i-radius"/></svg><span>역세권</span></button><button data-l="sch"><svg class="ic" aria-hidden="true"><use href="#i-school"/></svg><span>학교</span></button><button data-l="hg"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span>학원</span></button><button data-l="jb"><svg class="ic" aria-hidden="true"><use href="#i-crane"/></svg><span>정비</span></button><button data-l="osr"><svg class="ic" aria-hidden="true"><use href="#i-road"/></svg><span>도로</span></button><button data-l="bus"><svg class="ic" aria-hidden="true"><use href="#i-bus"/></svg><span>버스</span></button>
-</div>
+<button id="rkB" aria-pressed="false" title="지금 화면 단지 순위"><svg class="ic" aria-hidden="true"><use href="#i-rank"/></svg><span>순위</span></button><button data-g="sub"><svg class="ic" aria-hidden="true"><use href="#i-train"/></svg><span>지하철</span></button><button data-g="edu"><svg class="ic" aria-hidden="true"><use href="#i-school"/></svg><span>학군</span></button><button data-l="jb"><svg class="ic" aria-hidden="true"><use href="#i-crane"/></svg><span>정비</span></button><button data-l="osr"><svg class="ic" aria-hidden="true"><use href="#i-road"/></svg><span>도로</span></button><button data-g="bus"><svg class="ic" aria-hidden="true"><use href="#i-bus"/></svg><span>버스</span></button>
+<div id="rgPop" class="rgp" hidden></div></div>
 <div class="zoom"><div class="g"><button id="myb" title="지금 내 위치로 이동" aria-label="내 위치"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg></button><button id="msb" title="지도에서 점을 차례로 눌러 거리 재기" aria-label="거리 재기"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg></button></div><div class="g"><button id="zi" class="zg" aria-label="확대"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="zo" class="zg" aria-label="축소"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button id="zr" title="전국 보기" aria-label="전국 보기"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg></button></div></div>
 <div class="mlg" id="mlg" hidden><b id="mlgT"></b><div class="rp"></div></div>
 <div id="bst"></div><div id="attr"></div>
@@ -1422,7 +1423,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612081129';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612081134';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -1889,11 +1890,24 @@ $('rkB').onclick=()=>rkSet($('rank').hidden);$('rkT').onclick=()=>$('rank').clas
 document.querySelectorAll('#rank .seg button').forEach(b=>b.onclick=()=>{rkO=b.dataset.o;document.querySelectorAll('#rank .seg button').forEach(x=>x.classList.toggle('on',x===b));_rkDraw()});
 map.on('moveend',()=>window._rkDraw&&_rkDraw());
 document.querySelectorAll('#abA button').forEach(b=>b.onclick=()=>{aptArea=b.dataset.a;$('L_apt').checked=true;aptApply()});
-const RL={osr:['L_osr'],fut:['L_construction','L_planned'],sch:['L_se','L_sm','L_sh'],hg:['L_hg','L_hp'],jb:['L_jb'],bus:['L_bus']};
-const railOn=l=>l==='ys'?$('ysm').value!=='0':RL[l].some(onId);
-function railSync(){document.querySelectorAll('#rail button[data-l]').forEach(b=>{const on=railOn(b.dataset.l);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});window._grpSync&&_grpSync()}
-document.querySelectorAll('#rail button[data-l]').forEach(b=>b.onclick=()=>{const l=b.dataset.l,v=!railOn(l);if(l==='ys'){$('ysm').value=v?'1':'0';$('ysm').dispatchEvent(new Event('change'));if(v&&map.getZoom()<12.6)bst.textContent='역세권 원은 조금 더 확대하면 보입니다'}
-else RL[l].forEach(id=>{$(id).checked=v;$(id).dispatchEvent(new Event('change'))});railSync()});
+const RL={osr:['L_osr'],jb:['L_jb']};
+// 묶음 버튼: 지하철(노선·역세권·호재역) / 버스(정류장·그린 노선) / 학군(학교·학원) — 누르면 작은 창에서 골라 켬, 옆 패널 체크박스와 같이 움직임
+const RG={sub:{t:'지하철',it:[['L_m','전철·도시철도 노선·역'],['ysm','역세권 원'],['L_construction','공사 중 노선·호재역'],['L_planned','계획 노선·호재역']],note:'역을 누르면 지나는 노선, 주변 버스, 버스 뻗어나감·환승 횟수'},
+bus:{t:'버스',it:[['L_bus','버스정류장 (동네 단위로 확대하면 보임)']],note:'정류장을 누르면 서는 노선 · 버스 뻗어나감 · 환승 횟수(이 정류장만 / 주변 포함). 역·교차점 카드에도 같은 기능',clr:1},
+edu:{t:'학군',it:[['L_se','초등학교'],['L_sm','중학교'],['L_sh','고등학교'],['L_hg','학원 밀집도'],['L_hp','학원 위치 (크게 확대)']]}};
+const rgOn=g=>RG[g].it.some(([id])=>id==='ysm'?$('ysm').value!=='0':(id==='L_m'?false:onId(id)));
+let rgCur=null;const rgp=$('rgPop');
+function rgDraw(g){const G=RG[g];rgp.innerHTML=`<h4>${G.t}</h4>`+G.it.map(([id,lab])=>id==='ysm'?`<label>역세권 원<select data-x="ysm">${[...$('ysm').options].map(o=>`<option value="${o.value}"${o.value===$('ysm').value?' selected':''}>${o.text}</option>`).join('')}</select></label>`:`<label><input type="checkbox" data-x="${id}"${$(id).checked?' checked':''}>${lab}</label>`).join('')+`<div class="chips"><button data-a="all">모두 켜기</button><button data-a="none">모두 끄기</button>${G.clr?'<button data-a="clr">그린 버스 선 지우기</button>':''}</div>`+(G.note?`<p class="muted">${G.note}</p>`:'');
+rgp.querySelectorAll('[data-x]').forEach(e=>e.onchange=()=>{const t=$(e.dataset.x);if(e.tagName==='SELECT')t.value=e.value;else t.checked=e.checked;t.dispatchEvent(new Event('change'));railSync()});
+rgp.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='clr'){['brt','brte','brtc','busrl','busrs'].forEach(id=>map.getSource(id)&&map.getSource(id).setData(EMPTY));document.querySelectorAll('.brTg.on,.brTl.on').forEach(x=>x.click());railSync();return}
+G.it.forEach(([id])=>{const t=$(id);if(id==='ysm'){t.value=a==='all'?(t.value==='0'?'1':t.value):'0'}else{if(id==='L_m'&&a==='none')return;t.checked=a==='all'}t.dispatchEvent(new Event('change'))});railSync();rgDraw(g)})}
+function rgOpen(g,b){if(rgCur===g){rgClose();return}rgCur=g;rgDraw(g);rgp.hidden=false;const r=b.getBoundingClientRect(),h=rgp.offsetHeight;rgp.style.top=Math.max(8,Math.min(r.top,innerHeight-h-8))+'px';rgp.style.right=(innerWidth-r.left+6)+'px';railSync()}
+function rgClose(){rgCur=null;rgp.hidden=true;railSync()}
+document.addEventListener('click',e=>{if(rgCur&&!rgp.contains(e.target)&&!e.target.closest('#rail'))rgClose()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rgCur)rgClose()});
+document.querySelectorAll('#rail button[data-g]').forEach(b=>b.onclick=e=>{e.stopPropagation();rgOpen(b.dataset.g,b)});
+const railOn=l=>RL[l].some(onId);
+function railSync(){document.querySelectorAll('#rail button[data-l]').forEach(b=>{const on=railOn(b.dataset.l);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});document.querySelectorAll('#rail button[data-g]').forEach(b=>{const on=rgOn(b.dataset.g)||rgCur===b.dataset.g;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});window._grpSync&&_grpSync()}
+document.querySelectorAll('#rail button[data-l]').forEach(b=>b.onclick=()=>{const l=b.dataset.l,v=!railOn(l);RL[l].forEach(id=>{$(id).checked=v;$(id).dispatchEvent(new Event('change'))});railSync()});
 document.querySelectorAll('.side input[type=checkbox],#ysm').forEach(e=>e.addEventListener('change',railSync));railSync();
 const SIDOF={'11':'서울','21':'부산','22':'대구','23':'인천','24':'광주','25':'대전','26':'울산','29':'세종','31':'경기','32':'강원','33':'충북','34':'충남','35':'전북','36':'전남','37':'경북','38':'경남','39':'제주'};
 const crumb=()=>{const c=map.getCenter(),i=map.getZoom()>=9?dongOf(c.lng,c.lat):-1;if(i<0){$('crumb').textContent='전국';return}const f=fs[i],cd=f.properties.code,m=MUNI[cd.slice(0,5)]||'';$('crumb').innerHTML=`<span class="pre">${SIDOF[cd.slice(0,2)]||''} › ${m.replace(/^(\S+?시)(\S+구)$/,'$1 $2')} › </span><b>${f.properties.name}</b>`};

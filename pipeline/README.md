@@ -282,3 +282,8 @@
 - 버스 수집 범위: build_bus_routes.py TAGO_SKIP=('11','31') — 전국(서울·경기는 각자 API). 덜 모인 시군부터 돌아가며 받으므로 전국 한 바퀴에 1~2주.
 - hub.json = 기본 표시(d=1)만, hub_all.json = 노선 5개↑ 전체(교통 창에서 '자동'을 껐을 때만 받음).
 - 남은 과제(전국 지도): ① 자료를 저장소 커밋 대신 외부 저장(R2 등)·배포 때만 올리기(.git 270MB) ② apt.json 시도별로 나눠 받기 ③ 실거래가 전국(REGIONS=all) — 새 단지 좌표를 Actions에서 못 찾는 문제(브이월드 502) 먼저 해결 ④ OSRM을 수집 작업 안에서 직접 실행 ⑤ 통근 목적지·학군 기준을 권역별로 ⑥ ml.tpl.html(2,500줄 한 파일)을 기능별 파일로 나누고 자동 시험(Playwright) 추가 ⑦ 건물·도로·학교 등 원본 9개 시도.
+
+## AD. 실거래가 전국 (2026-12-09)
+- apt.yml env REGIONS=all → update_apt.py가 SGG에 pipeline/sgg_all.json(admdongkor ver20261001의 시군구 256 + 옛 광주 29xxx·전남 46xxx 27, 값 = 지오코딩용 이름)을 더함. 최근 3개월은 전 시군구 매일, 옛 달은 rtcache/<op>_<ym>.sgg.json에 없는 시군구만 받아 합침(없으면 처음 8개 시도로 봄). API별 하루 9,500회라 60개월 채우기에 2~3일.
+- 새 지역 단지 좌표: Actions에서는 브이월드가 막혀 pipeline/apt_need.json에 쌓임 → 내장 브라우저(bummagic.github.io, vwkey)로 JSONP 지오코딩해 apt_loc.json에 보탠 뒤 다음 실행부터 지도에 나옴(N-1 절 방법). 9개 시도 처음은 1만 곳 안팎.
+- 미완: apt.json 시도별 분할(전국이면 약 15MB, 전송은 gzip 4MB 안팎), 지역 이동 목록·recR 지역 선택에 새 시도 추가, 2013 경계(sub.json)와 새 코드(12xxx) 연결.

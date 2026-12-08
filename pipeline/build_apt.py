@@ -59,7 +59,7 @@ def loc(c):
 def gkey(c):
     sgn = SG.get(c['s']) or OLD.get(c['s'], '')
     if c['s'][:2] == '36': sgn = ''
-    return ' '.join(x for x in [SDN[c['s'][:2]], sgn, c['u'], c['j']] if x)
+    return ' '.join(x for x in [SDN.get(c['s'][:2], ''), sgn, c['u'], c['j']] if x)
 def med(a): return st.median(a) if a else None
 MS = sorted({t[0] // 100 for c in C.values() for t in c['T']} | {x[0] // 100 for c in C.values() for x in c['R']})
 MS = [m for m in MS if m >= M12]

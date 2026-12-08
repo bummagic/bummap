@@ -29,6 +29,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
           RTDIR: rtcache
+          REGIONS: all
         run: |
           if [ -z "$DATA_GO_KR_KEY" ]; then echo "DATA_GO_KR_KEY 없음 — 건너뜀"; exit 0; fi
           python3 pipeline/update_apt.py

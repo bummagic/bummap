@@ -34,7 +34,10 @@ def months(n):
         if m == 0: m = 12; y -= 1
     return o[::-1]
 MS = months(HIST)
-SGG = sorted({k.split('|')[0] for k in json.load(open(P('pipeline', 'apt_loc.json')))} | {'41590'})
+SGG0 = sorted({k.split('|')[0] for k in json.load(open(P('pipeline', 'apt_loc.json')))} | {'41590'})  # 처음 8개 시도(좌표를 아는 단지의 시군구)
+# 전국(REGIONS=all): pipeline/sgg_all.json의 시군구를 더함. 전남·광주는 통합 뒤 새 코드(12xxx)와 옛 코드(29xxx·46xxx)를 둘 다 물어봄(자료가 있는 쪽만 들어옴)
+SGA = json.load(open(P('pipeline', 'sgg_all.json'))) if os.environ.get('REGIONS', '') == 'all' and os.path.exists(P('pipeline', 'sgg_all.json')) else {}
+SGG = sorted(set(SGG0) | set(SGA))
 
 calls = {'T': 0, 'R': 0}; lock = threading.Lock(); last = [0.0]
 class Quota(Exception): pass
@@ -87,6 +90,12 @@ def fetch(op, sgg, ym):
     return rows
 
 def path(op, ym): return os.path.join(RTDIR, f'{op}_{ym}.json.gz')
+# 달 묶음마다 '어느 시군구까지 받았는지' 기록(없으면 처음 8개 시도만 받은 옛 묶음) → 지역을 넓히면 빠진 시군구만 더 받아 합침
+def cov_path(op, ym): return os.path.join(RTDIR, f'{op}_{ym}.sgg.json')
+def cov(op, ym):
+    try: return set(json.load(open(cov_path(op, ym))))
+    except Exception: return set(SGG0)
+def cov_save(op, ym, sg): json.dump(sorted(sg), open(cov_path(op, ym), 'w'))
 def load(op, ym):
     try: return json.load(gzip.open(path(op, ym), 'rt'))
     except Exception: return None
@@ -97,21 +106,25 @@ def save(op, ym, rows):
 
 # ── 1) 받기: 최근 달 먼저(매일 다시), 그다음 비어 있는 옛 달을 최근 쪽부터
 old = {}
-todo = [(op, ym) for ym in MS[-RECENT:][::-1] for op in 'TR'] + [(op, ym) for ym in MS[:-RECENT][::-1] for op in 'TR' if not os.path.exists(path(op, ym))]
+todo = [(op, ym) for ym in MS[-RECENT:][::-1] for op in 'TR'] + [(op, ym) for ym in MS[:-RECENT][::-1] for op in 'TR' if not os.path.exists(path(op, ym)) or set(SGG) - cov(op, ym)]
 stop = {'T': False, 'R': False}; got = 0
 if KEY and not DRY:
     for op, ym in todo:
         if stop[op]: continue
         prev = load(op, ym)
+        # 최근 달은 전부 다시, 옛 달은 아직 안 받은 시군구만
+        part = ym not in MS[-RECENT:] and prev is not None
+        want = sorted(set(SGG) - cov(op, ym)) if part else SGG
         try:
-            with ThreadPoolExecutor(3) as ex: parts = list(ex.map(lambda s: fetch(op, s, ym), SGG))
+            with ThreadPoolExecutor(3) as ex: parts = list(ex.map(lambda s: fetch(op, s, ym), want))
         except Quota as e:
             print('멈춤:', e); stop[op] = True; continue
         except RuntimeError as e:
             print('건너뜀:', e); continue
         rows = [r for p in parts for r in p]
-        if prev is not None and op == 'T': old[ym] = prev
-        save(op, ym, rows); got += 1
+        if part: rows = prev + rows
+        elif prev is not None and op == 'T': old[ym] = prev
+        save(op, ym, rows); cov_save(op, ym, set(SGG) if not part else cov(op, ym) | set(want)); got += 1
         print(op, ym, len(rows), '건', '호출', calls)
 elif not KEY:
     print('DATA_GO_KR_KEY 없음 — 받기 건너뜀(캐시만으로 빌드)')
@@ -159,6 +172,7 @@ LOCF = P('pipeline', 'apt_loc.json'); LOC = json.load(open(LOCF))
 recent = set(have[-12:]); need = {}
 from regions import NAME as SDN
 SGN = json.load(open(P('pipeline', 'sgg_names.json'))) if os.path.exists(P('pipeline', 'sgg_names.json')) else {}
+SGN = {**SGA, **SGN}
 for r in T:
     if str(r[7])[:6] in recent and r[4]:
         k = r[2] + '|' + (r[3] + ' ' + r[4]).strip()

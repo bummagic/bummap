@@ -102,13 +102,33 @@ full = sum(1 for v in cov.values() if v >= 0.8)
 print('칸', n, '조각', len(tiles), '수집률 0.8 이상 0.1°칸', full, '/', len(cov))
 
 # ── 버스 환승 거점(버스 교차점): 150m 안 정류장을 한 곳으로 묶어 서는 노선 '번호'를 셈(같은 번호의 방향·변형 노선은 하나로)
-#    data/busr/hub.json {ref, h:[[이름, 경도, 위도, 노선 번호 수, 광역·직행 번호 수, 정류장 수, 가까운 지하철역 m(-1 1.2km 밖), 가까운 역 이름, 버스 한 번에 닿는 지하철·KTX역 수, 지역, 시간당 버스 대수, 배차를 아는 노선 비율, 그 지역 기준]]} (기준: 지역 노선 번호 수의 6%, 6~15개)
+#    data/busr/hub.json {ref, h:[[이름, 경도, 위도, 노선 번호 수, 광역·직행 번호 수, 정류장 수, 가까운 지하철역 m(-1 1.2km 밖), 가까운 역 이름, 버스 한 번에 닿는 지하철·KTX역 수, 지역, 시간당 버스 대수, 배차를 아는 노선 비율, 그 지역 기준, 방면 8방위 비트(북=1부터 시계방향), 기본 표시 1/0]]} (노선 번호 5개↑ 모두; 기본 표시 = 지역 노선 번호 수의 6%(6~15개)↑·지역 상위)
 def no_key(r):
     return R['r'][r][3] + '|' + str(R['r'][r][1])
 # 기준은 지역마다: 노선이 많은 서울·경기는 번호 15개↑, 노선이 적은 지방 도시는 그 지역 노선 번호 수의 6%(최소 6개)
 NR = {}
 for r in R['r']: NR.setdefault(r[3], set()).add(str(r[1]))
 THR = {k: min(15, max(6, round(len(v) * 0.06))) for k, v in NR.items()}
+MINALL = 5   # 지도에서 기준을 직접 조절할 수 있게 노선 번호 5개↑ 묶음은 모두 남김(기본 표시는 지역 기준 d=1)
+# 방면: 노선마다 거점에서 가장 가까운 정류소로부터 앞뒤로 2km 넘게 간 정류소의 방향(8방위). 노선 정류소 순서는 g 조각에서.
+GS = {}
+for f in glob.glob(os.path.join(D, 'g', '*.json')):
+    for k, v in json.load(open(f)).items(): GS[int(k)] = [(x[1]/1e5, x[0]/1e5) for x in (v.get('s') or [])]
+def dirs_of(c, rs):
+    m = 0
+    for r in rs:
+        S = GS.get(r)
+        if not S or len(S) < 2: continue
+        j = min(range(len(S)), key=lambda t: km(c, S[t]))
+        for step in (1, -1):
+            t = j; acc = 0.0
+            while 0 <= t + step < len(S) and acc < 2.0:
+                acc += km(S[t], S[t+step]); t += step
+            if t == j: continue
+            q = S[t]; dx = (q[0]-c[0])*88.8; dy = (q[1]-c[1])*111.2
+            if math.hypot(dx, dy) < 0.6: continue
+            m |= 1 << (int(round(math.degrees(math.atan2(dx, dy)) / 45.0)) % 8)
+    return m
 order = sorted(range(len(stops)), key=lambda i: -len(stops[i][2]))
 used = set(); hubs = []
 for i in order:
@@ -120,7 +140,7 @@ for i in order:
     for j in cl: rs.update(stops[j][2])
     nos = {no_key(r) for r in rs}
     rg = R['r'][next(iter(rs))][3] if rs else ''
-    if len(nos) < THR.get(rg, 15): continue
+    if len(nos) < MINALL: continue
     nw = len({no_key(r) for r in rs if rcls[r] == 'W'})
     ns = [x for x in near_sts(s[:2], 1.2) if ism[x[1]]]
     d0, si = min(ns) if ns else (9.9, None)
@@ -130,7 +150,7 @@ for i in order:
     for r in rs:
         k = no_key(r); hb[k] = max(hb.get(k, 0), BPH[r])
     kn = sum(1 for r in rs if KNOWN[r]) / max(1, len(rs))
-    hubs.append([None, round(s[0], 5), round(s[1], 5), len(nos), nw, len(cl), round(d0*1000) if d0 < 9 else -1, sts[si][2] if si is not None else '', len(S), rg, round(sum(hb.values())), round(kn, 2), THR.get(rg, 15)])
+    hubs.append([None, round(s[0], 5), round(s[1], 5), len(nos), nw, len(cl), round(d0*1000) if d0 < 9 else -1, sts[si][2] if si is not None else '', len(S), rg, round(sum(hb.values())), round(kn, 2), THR.get(rg, 15), dirs_of(s[:2], rs), 0])
 # 이름: 묶음에서 노선이 가장 많은 정류장 이름(원본 s 칸의 이름을 다시 읽음)
 names = {}
 for f in glob.glob(os.path.join(D, 's', '*.json')):
@@ -138,14 +158,14 @@ for f in glob.glob(os.path.join(D, 's', '*.json')):
 for h in hubs: h[0] = names.get((h[1], h[2]), '정류장')
 hubs.sort(key=lambda h: -h[3])
 # 지역마다 상위만: 그 지역 1등 거점의 35% 이상, 개수는 지역 노선 번호 수/8(5~60곳) — 군 지역 변형 노선 때문에 작은 정류장이 쏟아지는 것 막기
-top = {}; keep = []; cnt = {}
+top = {}; cnt = {}
 for h in hubs:
     rg = h[9]; top.setdefault(rg, h[3])
     cap = 400 if THR.get(rg, 15) >= 15 else max(5, min(60, round(len(NR.get(rg, ())) / 8)))
+    if h[3] < THR.get(rg, 15): continue
     if h[3] < 0.35 * top[rg] and THR.get(rg, 15) < 15: continue
     if cnt.get(rg, 0) >= cap: continue
-    cnt[rg] = cnt.get(rg, 0) + 1; keep.append(h)
-hubs = keep
+    cnt[rg] = cnt.get(rg, 0) + 1; h[14] = 1
 json.dump({'ref': R.get('ref'), 'min': THR, 'h': hubs, 'note': '150m 안 정류장을 하나로 묶고, 같은 지역·같은 번호 노선(방향·변형)은 하나로 셈'},
           open(os.path.join(D, 'hub.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-print('버스 거점(지역 기준 6~15개↑)', len(hubs), '상위', [(h[0], h[3]) for h in hubs[:5]])
+print('버스 거점 묶음(5개↑)', len(hubs), '기본 표시', sum(h[14] for h in hubs), '상위', [(h[0], h[3]) for h in hubs[:5]])

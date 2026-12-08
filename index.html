@@ -1422,7 +1422,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612081128';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612081129';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -2063,7 +2063,7 @@ if(seg.length>1){L.push({type:'Feature',properties:{i,c:d.r[i][2]},geometry:{typ
 const ring=[];for(let a=0;a<=64;a++){const t=a/64*2*Math.PI;ring.push([lon+reach/88.8*Math.cos(t),lat+reach/111*Math.sin(t)])}
 map.getSource('brt').setData(FC(L));map.getSource('brte').setData(FC(E));map.getSource('brtc').setData(FC([{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:ring}}]));
 ['brt','brte','brtc'].forEach(id=>vis(id,true));
-const b=new maplibregl.LngLatBounds(ring[0],ring[0]);ring.forEach(c=>b.extend(c));map.fitBounds(b,{padding:{top:70,bottom:isMob()?320:60,left:50,right:isMob()?50:420},duration:600});
+
 return {nr:ids.length,nb,out:out.size}}
 // 환승 횟수: 역에서 walk m 안 정류소 → 탄 버스 수(1~4)로 닿는 정류소·노선을 색칠, 갈아탈 때도 walk m까지 걸음, reach km 원 안만, 방향 구분 안 함
 async function brLevels(lon,lat,walk,reach,sw){sw=(sw||walk)/1000;const d=await brIdx();if(!d)return null;const c0=[lon,lat],have=new Set(d.tiles||[]),ks=[];
@@ -2085,7 +2085,7 @@ L.sort((a,b)=>b.properties.n-a.properties.n);
 const P=[],cnt=[0,0,0,0,0],rc=[0,0,0,0,0];ST.forEach((s,k)=>{if(lv[k]>=1&&lv[k]<=4){cnt[lv[k]]++;P.push(pt(s.c,{c:'L'+lv[k],s:1,n:lv[k]}))}});P.sort((a,b)=>b.properties.n-a.properties.n);for(const n of RL.values())rc[n]++;
 const ring=r=>{const o=[];for(let a=0;a<=64;a++){const t=a/64*2*Math.PI;o.push([lon+r/88.8*Math.cos(t),lat+r/111*Math.sin(t)])}return o};
 map.getSource('brt').setData(FC(L));map.getSource('brte').setData(FC(P));map.getSource('brtc').setData(FC([ring(reach),ring(Math.max(sw,.03))].map(c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}))));
-['brt','brte','brtc'].forEach(id=>vis(id,true));const rr=ring(reach),b=new maplibregl.LngLatBounds(rr[0],rr[0]);rr.forEach(c=>b.extend(c));map.fitBounds(b,{padding:{top:70,bottom:isMob()?320:60,left:50,right:isMob()?50:420},duration:600});
+['brt','brte','brtc'].forEach(id=>vis(id,true));
 return {cnt,rc,start:[...lv].filter(v=>v===0).length,total:ST.length}}
 SHOW.brt=p=>brShow(p.i);SHOW.brte=p=>{if(p.i!=null)brShow(p.i)};
 window._brShow=brShow;

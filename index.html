@@ -382,6 +382,7 @@ body.touring .app{grid-template-columns:minmax(0,1fr)}body.touring .fig{inset:0!
 <label><input type="checkbox" id="L_construction" checked><span class="ln" style="border-top-style:dashed"></span><span>공사 중 (긴 점선)<small>주황 테 동그라미 = 공사 중 노선의 역(호재 역)</small></span></label>
 <label><input type="checkbox" id="L_planned" checked><span class="ln" style="border-top-style:dotted;border-top-width:4px"></span><span>계획 (짧은 점선)<small>착공 전 · 일부는 역을 이은 개략선 · 보라 테 동그라미 = 계획 노선의 역</small></span></label>
 <label><input type="checkbox" id="L_bus"><span class="dot" style="flex:none;width:10px;height:10px;border-radius:50%;margin:3px 9px 0 9px;background:#0ca678;border:1.5px solid #fff;box-shadow:0 0 0 1px #0ca678"></span><span>버스정류장<small>동 단위(축척 약 300m)로 확대하면 표시 · 누르면 이름·정류장 번호 · 서울·경기·인천·대전·세종·충북·충남·전북 약 11.8만 곳</small></span></label>
+<label><input type="checkbox" id="L_acc"><span class="sw" style="background:linear-gradient(90deg,#f1f3f5,#b2f2bb,#69db7c,#2f9e44,#1b5e20)"></span><span>교통 편의도 (지하철+버스)<small>약 250m 칸마다 0~100 · 지하철 400m 안이거나 버스 노선이 많으면 진함 · 누르면 점수 내역 · 이 지도 기준</small></span></label>
 <label><input type="checkbox" id="L_st" checked><span class="dot" style="flex:none;width:12px;height:12px;border-radius:50%;margin:3px 8px 0 8px;background:#fff;border:2px solid #13242e"></span><span>역<small>확대하면 표시 · 누르면 지나는 노선</small></span></label>
 <label style="align-items:center"><span class="sw" style="border:2px solid #2563eb;border-radius:50%;width:16px;height:16px;margin:0 6px"></span><span>역세권 <select id="ysm" aria-label="역세권 반경" style="font:inherit;font-size:13px;margin-left:4px"><option value="0">끔</option><option value="1" selected>500m</option><option value="2">500m + 1km</option></select><small>역 중심에서 직선거리 · 실제 걷는 길은 보통 1.2배라 걸어서 약 9분(500m)·18분(1km)</small></span></label>
 </div></details>
@@ -847,7 +848,7 @@ flow:(p,f)=>{const d=window._flow,x=d.f[p.i],K={4:'서울 상위 10%',3:'상위 
 function showRd(p){const d=p.src==='b'?window._rdb:window._rdm,x=d.r[p.i];setSel({type:'MultiLineString',coordinates:x.g});info.innerHTML=`<h3>${x.n||'(이름 없음)'}</h3><div class="muted">${RK[x.k]||''}</div><span class="tag" style="background:${x.c==='x'?C3.rdx:x.c==='8'?C3.rd8:C3.rdm}">왕복 약 ${x.l}${x.l>=12?'+':''}차선</span><dl><dt>차선</dt><dd>한 방향 차로 수 × 2로 추정 (구간마다 다를 수 있음)</dd><dt>출처</dt><dd>국토교통부 전국 표준노드링크 (${d.ref})</dd></dl>`}
 // 누르기 우선순위: 점(학교·대학·학원·역) → 선(도로·고속도로·철도) → (정비구역은 기존 처리) → 칸(상권 경계·상권·학원·인구·유동인구) → 동
 window._pick3=(e,stage)=>{const P0=e.point,box=[[P0.x-6,P0.y-6],[P0.x+6,P0.y+6]];
-window._osrPt=P0;const ord=stage===1?['xpt','xwl','brt','fst','apt','hgln','sch','uni','hp','bus','stc','rdb','rdm','hwh','rlh','osr']:['czf','cm','hg','flow','pop'];
+window._osrPt=P0;const ord=stage===1?['xpt','xwl','brt','fst','apt','hgln','sch','uni','hp','bus','stc','rdb','rdm','hwh','rlh','osr','accf']:['czf','cm','hg','flow','pop'];
 for(const l of ord){if(!map.getLayer(l)||map.getLayoutProperty(l,'visibility')==='none')continue;const f=map.queryRenderedFeatures(stage===1?box:P0,{layers:[l]})[0];if(f){SHOW[l](f.properties,f);return true}}return false};
 // ── 버스정류장(0.1° 칸 조각 파일, 확대했을 때 화면 안 칸만)
 S('bus',EMPTY);
@@ -860,6 +861,22 @@ const b=map.getBounds(),c=map.getCenter(),ks=[];for(let a=Math.floor(Math.max(b.
 const my=++busSeq;await Promise.all(ks.filter(k=>!busCache.has(k)).map(k=>fetch('data/bus/'+k+'.json').then(r=>r.json()).then(a=>busCache.set(k,a)).catch(()=>busCache.set(k,[]))));if(my!==busSeq)return;
 const all=ks.flatMap(k=>busCache.get(k)||[]);window._busV=all;src.setData(FC(all.map((d,i)=>pt([d[2]/1e5,d[1]/1e5],{i,n:d[0]}))));bst.textContent=`버스정류장 ${all.length.toLocaleString()}곳 · 누르면 이름·번호`}
 $('L_bus').addEventListener('change',busLoad);window._busLoad=busLoad;let busT;map.on('moveend',()=>{if(onId('L_bus')){clearTimeout(busT);busT=setTimeout(busLoad,200)}});
+// 교통 편의도: data/busr/a/<위도10>_<경도10>.json [위도e5, 경도e5, 점수, 가까운 역 m, 400m 안 노선, 광역, 버스로 닿는 철도역, 버스 자료 일부, 지하철 A, 버스 B]
+S('acc',EMPTY);LB({id:'accf',type:'fill',source:'acc',paint:{'fill-color':['step',['get','s'],'#f1f3f5',25,'#b2f2bb',45,'#69db7c',65,'#2f9e44',80,'#1b5e20'],'fill-opacity':['interpolate',['linear'],['zoom'],10,.55,15,.4]}},'rlc');vis('accf',false);
+let accIdx=null,accSeq=0;const accC=new Map();window._accV=[];
+const ACG=s=>s>=80?'매우 편리':s>=65?'편리':s>=45?'보통':s>=25?'불편':'매우 불편';
+async function accLoad(){const on=onId('L_acc');vis('accf',on);if(!on)return;if(!accIdx)accIdx=await fetch('data/busr/a/index.json').then(r=>r.json()).catch(()=>null);if(!accIdx)return;
+const z=map.getZoom();if(z<10){map.getSource('acc').setData(EMPTY);bst.textContent='교통 편의도는 시 단위로 확대하면 나타납니다';return}
+const have=new Set(accIdx.tiles),b=map.getBounds(),c=map.getCenter(),ks=[];for(let a=Math.floor(Math.max(b.getSouth(),c.lat-.35)*10);a<=Math.floor(Math.min(b.getNorth(),c.lat+.35)*10);a++)for(let o=Math.floor(Math.max(b.getWest(),c.lng-.45)*10);o<=Math.floor(Math.min(b.getEast(),c.lng+.45)*10);o++){const k=a+'_'+o;if(have.has(k))ks.push(k)}
+const my=++accSeq;await Promise.all(ks.filter(k=>!accC.has(k)).map(k=>fetch('data/busr/a/'+k+'.json').then(r=>r.json()).then(a=>accC.set(k,a)).catch(()=>accC.set(k,[]))));if(my!==accSeq)return;
+const all=ks.flatMap(k=>accC.get(k)||[]),hy=accIdx.cy/2,hx=accIdx.cx/2;window._accV=all;
+map.getSource('acc').setData(FC(all.map((d,i)=>{const y=d[0]/1e5,x=d[1]/1e5;return {type:'Feature',properties:{i,s:d[2]},geometry:{type:'Polygon',coordinates:[[[x-hx,y-hy],[x+hx,y-hy],[x+hx,y+hy],[x-hx,y+hy],[x-hx,y-hy]]]}}})));
+const part=all.some(d=>d[7]);bst.textContent=`교통 편의도 ${all.length.toLocaleString()}칸 · 연함(불편) → 진함(편리)${part?' · 버스 노선 자료를 아직 모으는 중이라 버스 점수가 낮게 나올 수 있음':''}`}
+$('L_acc').addEventListener('change',accLoad);let accT;map.on('moveend',()=>{if(onId('L_acc')){clearTimeout(accT);accT=setTimeout(accLoad,250)}});
+function accHtml(d){const s=d[2];return `<span class="tag" style="background:${s>=65?'#2f9e44':s>=45?'#69db7c':s>=25?'#94d82d':'#adb5bd'}">교통 편의도 ${s} · ${ACG(s)}</span><dl><dt>지하철</dt><dd>${d[3]>=0?`가까운 역 직선 ${d[3].toLocaleString()}m (걸어서 약 ${Math.round(d[3]*1.2/67)}분)`:'1.2km 안에 역 없음'} → ${d[8]}/60점</dd><dt>버스</dt><dd>400m 안 정류소에 서는 노선 ${d[4]}개${d[5]?` (광역·직행좌석 ${d[5]})`:''}, 버스 한 번에 닿는 지하철·KTX역 ${d[6]}곳 → ${d[9]}/60점</dd><dt>계산</dt><dd>(큰 쪽 + 작은 쪽×0.4) ÷ 0.84 · 지하철이 없어도 버스가 많으면 편리하게 나옴 · 이 지도 기준</dd></dl>${d[7]?'<p class="muted" style="font-size:12px">이 근처는 버스 노선 자료를 아직 모으는 중이라 버스 점수가 실제보다 낮을 수 있습니다(매일 자동으로 채움).</p>':''}`}
+SHOW.accf=p=>{const d=window._accV[p.i];if(!d)return;setSel(null);info.innerHTML=`<h3>이 칸의 교통</h3><div class="muted">약 250m 칸 · 지하철 + 버스</div>${accHtml(d)}`};
+window._accAt=async(lon,lat)=>{if(!accIdx)accIdx=await fetch('data/busr/a/index.json').then(r=>r.json()).catch(()=>null);if(!accIdx)return null;const k=Math.floor(lat*10)+'_'+Math.floor(lon*10);if(!accIdx.tiles.includes(k))return null;if(!accC.has(k))accC.set(k,await fetch('data/busr/a/'+k+'.json').then(r=>r.json()).catch(()=>[]));let best=null,bd=1e9;for(const d of accC.get(k)){const v=Math.abs(d[0]/1e5-lat)/accIdx.cy+Math.abs(d[1]/1e5-lon)/accIdx.cx;if(v<bd){bd=v;best=d}}return bd<1.2?best:null};
+window._accHtml=accHtml;
 SHOW.bus=p=>{const d=window._busV[p.i];setSel(null);info.innerHTML=`<h3>${d[0]}</h3><div class="muted">버스정류장 · ${d[4]} 버스정보시스템 자료</div><dl>${d[3]?`<dt>정류장 번호</dt><dd>${d[3]} (모바일 단축번호)</dd>`:''}<dt>좌표</dt><dd>${(d[1]/1e5).toFixed(5)}, ${(d[2]/1e5).toFixed(5)}</dd><dt>노선·도착</dt><dd><a href="https://map.kakao.com/link/search/${encodeURIComponent(d[0]+' 정류장')}" target="_blank" rel="noopener">카카오맵에서 보기</a></dd><dt>출처</dt><dd>국토교통부 전국 버스정류장 위치정보 (2026-11-09 수집, 지자체 BIS 연계)</dd></dl>`};
 // ── 아파트 실거래가(단지별 요약, 국토교통부 실거래가 공개시스템 자료로 미리 계산)
 S('apt',EMPTY);
@@ -1423,7 +1440,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612081138';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612081140';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -1893,7 +1910,7 @@ document.querySelectorAll('#abA button').forEach(b=>b.onclick=()=>{aptArea=b.dat
 const RL={osr:['L_osr'],jb:['L_jb']};
 // 묶음 버튼: 지하철(노선·역세권·호재역) / 버스(정류장·그린 노선) / 학군(학교·학원) — 누르면 작은 창에서 골라 켬, 옆 패널 체크박스와 같이 움직임
 const RGP={sub:{t:'지하철',it:[['L_m','전철·도시철도 노선·역'],['ysm','역세권 원'],['L_construction','공사 중 노선·호재역'],['L_planned','계획 노선·호재역']],note:'역을 누르면 지나는 노선, 주변 버스, 버스 뻗어나감·환승 횟수'},
-bus:{t:'버스',it:[['L_bus','버스정류장 (동네 단위로 확대하면 보임)']],note:'정류장을 누르면 서는 노선 · 버스 뻗어나감 · 환승 횟수(이 정류장만 / 주변 포함). 역·교차점 카드에도 같은 기능',clr:1},
+bus:{t:'버스',it:[['L_bus','버스정류장 (동네 단위로 확대하면 보임)'],['L_acc','교통 편의도 색칠 (지하철+버스)']],note:'정류장을 누르면 서는 노선 · 버스 뻗어나감 · 환승 횟수(이 정류장만 / 주변 포함). 역·교차점 카드에도 같은 기능',clr:1},
 edu:{t:'학군',it:[['L_se','초등학교'],['L_sm','중학교'],['L_sh','고등학교'],['L_hg','학원 밀집도'],['L_hp','학원 위치 (크게 확대)']]}};
 const rgOn=g=>RGP[g].it.some(([id])=>id==='ysm'?$('ysm').value!=='0':(id==='L_m'?false:onId(id)));
 let rgCur=null;const rgp=$('rgPop');
@@ -2106,6 +2123,7 @@ window._brShow=brShow;
 // 교차점·역·정류장 카드에 붙이기
 {const _x=SHOW.xpt;SHOW.xpt=async p=>{await _x(p);const it=xgList[p.i];if(!it)return;const me=info.innerHTML,bx=await brBlock(it.c[0],it.c[1],'st','역 {r}m 안');if(info.innerHTML!==me)return;const a=$('xgApt');a?a.before(bx):info.append(bx)};SHOW.xwl=p=>SHOW.xpt(p)}
 {const _s=showStation;showStation=d=>{_s(d);const me=info.innerHTML;brBlock(d[1],d[2],'st','역 {r}m 안').then(bx=>{if(info.innerHTML===me)info.append(bx)})}}
+{const _a=SHOW.apt;SHOW.apt=p=>{_a(p);const d=aptD.a[p.i],me=info.innerHTML;window._accAt(d[1],d[2]).then(x=>{if(x&&info.innerHTML===me){const h=document.createElement('div');h.innerHTML='<p style="margin:10px 0 4px;font-weight:700;font-size:13.5px">단지 자리의 교통 편의도</p>'+window._accHtml(x);const hero=info.querySelector('.hero');hero?hero.after(h):info.append(h)}})}}
 {const _b=SHOW.bus;SHOW.bus=p=>{_b(p);const d=window._busV[p.i],me=info.innerHTML;brBlock(d[2]/1e5,d[1]/1e5,'bs','이 정류장 {r}m 안').then(bx=>{if(info.innerHTML===me)info.append(bx)})}}
 $('xgOff').onclick=()=>{['xpt','xptn','xwl'].forEach(id=>vis(id,false));$('xgR').innerHTML=''};
 

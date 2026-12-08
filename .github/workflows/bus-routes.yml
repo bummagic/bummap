@@ -35,7 +35,7 @@ jobs:
         if: ${{ github.event.inputs.mode != 'probe' }}
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python3 pipeline/build_bus_routes.py
+        run: python3 pipeline/build_bus_routes.py && python3 pipeline/build_bus_acc.py
       - name: 캐시 넣기
         if: ${{ always() && github.event.inputs.mode != 'probe' }}
         uses: actions/cache/save@v4

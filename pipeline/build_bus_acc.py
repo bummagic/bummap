@@ -1,0 +1,90 @@
+# 교통 편의도(지하철 + 버스) — 약 250m 칸마다 점수
+#   python3 pipeline/build_bus_acc.py   (저장소 루트에서, data/busr·data/stations.json·data/bus 사용)
+# 점수(0~100, 이 지도 기준): 지하철이든 버스든 한쪽이 좋으면 편리한 곳으로 보이게
+#   지하철 A(0~60): 가장 가까운 전철·도시철도역 직선 400m 안 60점 → 1,200m에서 0점(사이는 직선 감소)
+#   버스   B(0~60): 노선 45 × log(1+N)/log(31) (400m 안 정류소에 서는 서로 다른 노선 수, 광역·직행좌석은 2개로 셈, 30이면 만점)
+#                 + 연결 15 × min(1, S/8) (그 노선들이 정류소 300m 안으로 지나는 지하철·KTX역 수 — 버스 한 번에 철도로 닿는지)
+#   총점 = (큰 쪽 + 작은 쪽 × 0.4) ÷ 0.84 → 둘 다 만점 100, 한쪽만 만점 71
+# 버스 자료가 덜 모인 곳: 0.1° 칸마다 (노선 자료가 있는 정류소 수 ÷ 국토부 전국 정류장 수)가 0.8 미만이면 그 칸은 '버스 자료 일부'(p=1)
+import json, math, os, glob, collections
+D = 'data/busr'; OUT = os.path.join(D, 'a')
+CY, CX = 0.0025, 0.003   # 칸 크기(위도 약 278m, 경도 약 265m)
+def km(a, b): return math.hypot((a[0]-b[0])*88.8, (a[1]-b[1])*111.2)
+R = json.load(open(os.path.join(D, 'routes.json')))
+rcls = [r[2] for r in R['r']]
+stops = []   # (lon, lat, [route idx])
+for f in glob.glob(os.path.join(D, 's', '*.json')):
+    for x in json.load(open(f)): stops.append((x[2]/1e5, x[1]/1e5, x[3]))
+ALL = json.load(open('data/stations.json'))
+sts = [(s[1], s[2], s[0]) for s in ALL if s[3] in ('m', 'ktx')]
+ism = [s[3] == 'm' for s in ALL if s[3] in ('m', 'ktx')]
+# 격자 색인
+def gk(lon, lat, g=0.005): return (int(math.floor(lon/g)), int(math.floor(lat/g)))
+SG = collections.defaultdict(list)
+for i, s in enumerate(stops): SG[gk(s[0], s[1])].append(i)
+TG = collections.defaultdict(list)
+for i, s in enumerate(sts): TG[gk(s[0], s[1], 0.02)].append(i)
+def near_stops(c, r):
+    X, Y = gk(*c); o = []
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for i in SG.get((X+dx, Y+dy), []):
+                if km(c, stops[i][:2]) <= r: o.append(i)
+    return o
+def near_sts(c, r):
+    X, Y = gk(c[0], c[1], 0.02); o = []
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for i in TG.get((X+dx, Y+dy), []):
+                d = km(c, sts[i][:2])
+                if d <= r: o.append((d, i))
+    return o
+# 노선마다 정류소 300m 안 지하철역
+rst = collections.defaultdict(set)
+for s in stops:
+    ns = [i for d, i in near_sts(s[:2], 0.3)]
+    if ns:
+        for r in s[2]: rst[r].update(ns)
+# 버스 자료 수집률(0.1° 칸)
+cov = {}
+for f in glob.glob('data/bus/*_*.json'):
+    k = os.path.basename(f)[:-5]
+    try: nat = len(json.load(open(f)))
+    except Exception: continue
+    mine = os.path.join(D, 's', k + '.json')
+    cov[k] = (len(json.load(open(mine))) / nat) if os.path.exists(mine) and nat else 0.0
+# 칸 고르기: 정류소 400m 안, 역 1.2km 안
+cells = set()
+def add_around(c, r):
+    ny, nx = int(r/111.2/CY)+1, int(r/88.8/CX)+1
+    cy, cx = int(math.floor(c[1]/CY)), int(math.floor(c[0]/CX))
+    for a in range(-ny, ny+1):
+        for b in range(-nx, nx+1):
+            cells.add((cy+a, cx+b))
+for s in stops: add_around(s[:2], 0.4)
+for s in sts: add_around(s[:2], 1.2)
+tiles = collections.defaultdict(list); n = 0
+for cy, cx in cells:
+    c = ((cx+.5)*CX, (cy+.5)*CY)
+    ns = [x for x in near_sts(c, 1.2) if ism[x[1]]]; d = min(ns)[0] if ns else 9.9
+    A = 60*max(0, min(1, (1.2-d)/0.8))
+    rs = set()
+    for i in near_stops(c, 0.4): rs.update(stops[i][2])
+    N = sum(2 if rcls[r] == 'W' else 1 for r in rs); nW = sum(1 for r in rs if rcls[r] == 'W')
+    S = set()
+    for r in rs: S |= rst.get(r, set())
+    B = 45*min(1, math.log(1+N)/math.log(31)) + 15*min(1, len(S)/8)
+    sc = round((max(A, B) + 0.4*min(A, B))/0.84)
+    if sc <= 0: continue
+    tk = f'{int(math.floor(c[1]*10))}_{int(math.floor(c[0]*10))}'
+    part = 1 if cov.get(tk, 0) < 0.8 else 0
+    tiles[tk].append([round(c[1]*1e5), round(c[0]*1e5), sc, round(d*1000) if d < 9 else -1, len(rs), nW, len(S), part, round(A), round(B)]); n += 1
+os.makedirs(OUT, exist_ok=True)
+for f in glob.glob(os.path.join(OUT, '*.json')): os.remove(f)
+for k, v in tiles.items(): json.dump(v, open(os.path.join(OUT, k + '.json'), 'w'), separators=(',', ':'))
+covr = {k: round(v, 2) for k, v in cov.items()}
+json.dump({'ref': R.get('ref'), 'cy': CY, 'cx': CX, 'tiles': sorted(tiles), 'cov': covr,
+           'note': '[위도e5, 경도e5, 점수, 가까운 역 m(-1 없음), 400m 안 노선 수, 광역 수, 버스로 닿는 철도역 수, 버스 자료 일부, 지하철 점수 A, 버스 점수 B]. 총점 = (큰 쪽 + 작은 쪽×0.4)÷0.84'},
+          open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+full = sum(1 for v in cov.values() if v >= 0.8)
+print('칸', n, '조각', len(tiles), '수집률 0.8 이상 0.1°칸', full, '/', len(cov))

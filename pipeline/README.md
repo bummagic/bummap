@@ -287,3 +287,10 @@
 - apt.yml env REGIONS=all → update_apt.py가 SGG에 pipeline/sgg_all.json(admdongkor ver20261001의 시군구 256 + 옛 광주 29xxx·전남 46xxx 27, 값 = 지오코딩용 이름)을 더함. 최근 3개월은 전 시군구 매일, 옛 달은 rtcache/<op>_<ym>.sgg.json에 없는 시군구만 받아 합침(없으면 처음 8개 시도로 봄). API별 하루 9,500회라 60개월 채우기에 2~3일.
 - 새 지역 단지 좌표: Actions에서는 브이월드가 막혀 pipeline/apt_need.json에 쌓임 → 내장 브라우저(bummagic.github.io, vwkey)로 JSONP 지오코딩해 apt_loc.json에 보탠 뒤 다음 실행부터 지도에 나옴(N-1 절 방법). 9개 시도 처음은 1만 곳 안팎.
 - 미완: apt.json 시도별 분할(전국이면 약 15MB, 전송은 gzip 4MB 안팎), 지역 이동 목록·recR 지역 선택에 새 시도 추가, 2013 경계(sub.json)와 새 코드(12xxx) 연결.
+
+## AE. 첫 화면 속도·자동차·버스+지하철 (2026-12-09)
+- 첫 화면: muniGeo는 검색 때 merge(muniG), 이름표는 DCA(동 가장 큰 고리 가운데·면적) 가중 평균(wmean, 평균점이 동 가운데에서 멀면 가장 가까운 동 가운데), wlabMake는 첫 idle 뒤, terr·wb·rv(_terrFill·_watFill)는 켜질 때 1.2초 뒤, ys(_ysFill)는 역세권을 켤 때. 시험: Playwright + CPU 4배 느리게(/tmp/pwprof2.py 방식)로 longtask·줄별 시간.
+- 택시: TAXI[SGIS 시도 2자리] = [기본, 기본거리 m, 거리 m/100원, 시간 초/100원], 없는 시도는 TAXI0. taxiTxt = 한산(느린 시간 10%)~혼잡(60%+3분) 범위. carT: 평소 ×1.25, 출퇴근 ×1.6+3분. lifeRoutes(o,t,car)가 kind 'car' 길을 넣고, lfOk는 'car' 보기에서만 차 길, 그 밖 보기에선 줄 아래 '.lfCar' 한 줄.
+- carIso(c,[15,30,45]): 24방향×12거리 점 OSRM table 4번(90점씩) → 방향마다 평소 시간 안 가장 먼 거리로 다각형(ciso 원본, cisof·cisol). 교통 창 '자동차'.
+- 지하철 상자: subReach(starts,T,'T'|'L'), 'T'는 선 색 = 두 역이 함께 가진 rail 노선 색(sbCol).
+- brLevels(...,sub): 운행 중 k='m' 역을 ST에 넣고 노선 키 = -(rail 순번+1), 그림은 RAIL[j].l을 원 안만, properties.sb(굵게). BRv.wsub(기본 켬).

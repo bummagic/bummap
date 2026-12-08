@@ -25,7 +25,7 @@ BUDGET = float(os.environ.get('BUSR_BUDGET_MIN', '190')) * 60  # 이 시간(분)
 T0 = time.time()
 TODAY = date.today().isoformat()
 STALE = int(os.environ.get('BUSR_STALE_DAYS', '30'))
-TAGO_PREFIX = ('12', '23', '25', '33', '34', '35')  # 세종·인천·대전·충북·충남·전북(시 코드 앞자리)
+TAGO_SKIP = ('11', '31')  # 전국(2026-12-09~). 서울·경기는 각자 API로 받으므로 TAGO에서는 뺌(경기 시군 코드 31xxx)
 
 calls = collections.Counter()
 class Quota(Exception): pass
@@ -117,7 +117,7 @@ def tcls(tp, no):
 def tago_cities():
     return [(str(x['citycode']), x['cityname']) for x in
             lst(fetch('TAGO', f'{T}/getCtyCodeList?serviceKey={KEY}&{q(_type="json")}'), 'response', 'body', 'items', 'item')
-            if str(x.get('citycode', '')).startswith(TAGO_PREFIX)]
+            if not str(x.get('citycode', '')).startswith(TAGO_SKIP)]
 def tago_list(city, cname):
     R = {}; page = 1
     while True:

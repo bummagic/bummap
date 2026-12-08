@@ -166,6 +166,9 @@ for h in hubs:
     if h[3] < 0.35 * top[rg] and THR.get(rg, 15) < 15: continue
     if cnt.get(rg, 0) >= cap: continue
     cnt[rg] = cnt.get(rg, 0) + 1; h[14] = 1
-json.dump({'ref': R.get('ref'), 'min': THR, 'h': hubs, 'note': '150m 안 정류장을 하나로 묶고, 같은 지역·같은 번호 노선(방향·변형)은 하나로 셈'},
+# 지도는 보통 기본 표시(d=1)만 쓰므로 작은 파일 hub.json, 기준을 직접 조절할 때만 전체 hub_all.json(1MB↑)을 받음
+json.dump({'ref': R.get('ref'), 'min': THR, 'h': [h for h in hubs if h[14] == 1], 'note': '150m 안 정류장을 하나로 묶고, 같은 지역·같은 번호 노선(방향·변형)은 하나로 셈'},
           open(os.path.join(D, 'hub.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+json.dump({'ref': R.get('ref'), 'min': THR, 'h': hubs, 'note': '150m 안 정류장을 하나로 묶고, 같은 지역·같은 번호 노선(방향·변형)은 하나로 셈'},
+          open(os.path.join(D, 'hub_all.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('버스 거점 묶음(5개↑)', len(hubs), '기본 표시', sum(h[14] for h in hubs), '상위', [(h[0], h[3]) for h in hubs[:5]])

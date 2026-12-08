@@ -72,7 +72,8 @@ def seoul_list():
         for x in lst(fetch('SEOUL', f'{S}/getBusRouteList?ServiceKey={KEY}&{q(strSrch=ch, resultType="json")}'), 'msgBody', 'itemList'):
             if x.get('routeType') == '9': continue  # 폐지
             nm = x.get('busRouteNm', ''); c = 'N' if re.match(r'^(N|심야|새벽)', nm) else SCL.get(x.get('routeType'), 'E')
-            R[str(x['busRouteId'])] = {'no': nm, 'c': c, 'rg': '서울', 'st': x.get('stStationNm', ''), 'ed': x.get('edStationNm', '')}
+            R[str(x['busRouteId'])] = {'no': nm, 'c': c, 'rg': '서울', 'st': x.get('stStationNm', ''), 'ed': x.get('edStationNm', ''),
+                                         'tm': fnum(x.get('term')), 'f': str(x.get('firstBusTm') or '')[8:12], 'l': str(x.get('lastBusTm') or '')[8:12]}
     return R
 def seoul_route(rid):
     st = [[x.get('station'), x.get('stationNm'), fnum(x.get('gpsX')), fnum(x.get('gpsY'))] for x in
@@ -135,6 +136,22 @@ def tago_route(key):
              'response', 'body', 'items', 'item')
     it.sort(key=lambda x: int(x.get('nodeord') or 0))
     return [[x.get('nodeid'), x.get('nodenm'), fnum(x.get('gpslong')), fnum(x.get('gpslati'))] for x in it], []
+
+# ── 배차 간격(분)·첫차·막차: 서울은 목록에 있음, 경기·TAGO는 노선마다 정보 한 번 더 부름
+def hm(v):
+    v = re.sub(r'[^0-9]', '', str(v or ''))
+    return v[-4:] if len(v) >= 4 else (v.zfill(4) if v else '')
+def gg_info(rid):
+    x = lst(fetch('GG', f'{G}/getBusRouteInfoItemv2?serviceKey={KEY}&{q(routeId=rid, format="json")}'), 'response', 'msgBody', 'busRouteInfoItem')
+    x = x[0] if isinstance(x, list) and x else (x if isinstance(x, dict) else {})
+    pk, npk = fnum(x.get('peekAlloc')), fnum(x.get('nPeekAlloc'))
+    return {'tm': pk or npk, 'tm2': npk, 'f': hm(x.get('upFirstTime')), 'l': hm(x.get('upLastTime'))}
+def tago_info(key):
+    city, rid = key.split(':', 1)
+    it = lst(fetch('TAGO', f'{T}/getRouteInfoIem?serviceKey={KEY}&{q(cityCode=city, routeId=rid, _type="json")}'), 'response', 'body', 'items', 'item')
+    x = it[0] if isinstance(it, list) and it else (it if isinstance(it, dict) else {})
+    return {'tm': fnum(x.get('intervaltime')), 'tm2': fnum(x.get('intervalsuntime')), 'f': hm(x.get('startvehicletime')), 'l': hm(x.get('endvehicletime'))}
+INFO = {'GG': gg_info, 'TAGO': tago_info}
 
 # ── 기하
 def mdist(a, b):
@@ -225,7 +242,7 @@ def save(C):
 def collect(C):
     if not KEY: print('DATA_GO_KR_KEY 없음 → 모으기 건너뜀'); return
     L = C['lists']
-    def fresh(k): return k in L and (date.fromisoformat(TODAY) - date.fromisoformat(L[k]['d'])).days < 7
+    def fresh(k): return k in L and (date.fromisoformat(TODAY) - date.fromisoformat(L[k]['d'])).days < 7 and (k != 'seoul' or any('tm' in v for v in L[k]['r'].values()))
     jobs = []  # (api, 지역 키, 노선 키, 받는 함수)
     try:
         if not fresh('seoul'): L['seoul'] = {'d': TODAY, 'r': seoul_list()}
@@ -259,7 +276,7 @@ def collect(C):
             for c in order:
                 if q[c]: rr.append(q[c].pop(0))
         by['TAGO'] = rr
-    lock = threading.Lock(); cnt = collections.Counter()
+    lock = threading.Lock(); cnt = collections.Counter(); IF = C.setdefault('info', {})
     def worker(api):
         empty = 0
         for _, key, rid, fn in by[api]:
@@ -273,9 +290,26 @@ def collect(C):
             empty = 0
             v = {'d': TODAY, 's': [[s[0], s[1], round(s[2], 6), round(s[3], 6)] for s in st if s[2] and s[3]],
                  'p': [[round(a, 6), round(b, 6)] for a, b in dp([x for x in p if x[0] and x[1]])]}
+            iv = None
+            if api in INFO:
+                try: iv = INFO[api](rid)
+                except Quota as e: print('멈춤(배차):', e); iv = None
+                except Exception: iv = None
             with lock:
                 R[key] = v; cnt[api] += 1
+                if iv: IF[key] = {**iv, 'd': TODAY}
                 if sum(cnt.values()) % 300 == 0: save(C)
+        # 이미 받아 둔 노선 중 배차 정보가 없는 것 채우기(남은 한도·시간 안에서)
+        if api in INFO:
+            pre = {'GG': 'G:', 'TAGO': 'T:'}[api]
+            for key in [k for k in list(R) if k.startswith(pre) and k not in IF]:
+                if time.time() - T0 > BUDGET: return
+                try: iv = INFO[api](key[2:])
+                except Quota as e: print('멈춤(배차 채우기):', e); return
+                except Exception: continue
+                with lock:
+                    IF[key] = {**(iv or {}), 'd': TODAY}; cnt[api + '_info'] += 1
+                    if sum(cnt.values()) % 300 == 0: save(C)
     th = [threading.Thread(target=worker, args=(a,)) for a in by]
     for t in th: t.start()
     for t in th: t.join()
@@ -336,7 +370,11 @@ def build(C):
         if tot >= 5 and miss / tot > .3: fl += 'X'
         cc = chk[m['rg']]; cc['노선'] += 1; cc['정류소 대조'] += tot; cc['정류소 불일치'] += miss
         for f in fl: cc['표시 ' + f] += 1
-        routes.append([k, m['no'], m['c'], m['rg'], m['st'], m['ed'], len(S2), fl, r['d']])
+        iv = (C.get('info') or {}).get(k) or {}
+        tm = m.get('tm') if k.startswith('S:') else iv.get('tm')
+        tm = tm if tm and 1 <= tm <= 240 else None
+        f0, l0 = (m.get('f'), m.get('l')) if k.startswith('S:') else (iv.get('f'), iv.get('l'))
+        routes.append([k, m['no'], m['c'], m['rg'], m['st'], m['ed'], len(S2), fl, r['d'], tm, f0 or '', l0 or ''])  # [9] 배차 분 [10] 첫차 [11] 막차(HHMM)
         geo[i // 50][i] = {'s': [[round(s[3]*1e5), round(s[2]*1e5), s[1]] for s in S2], 'p': P}
         for s in S2:
             cell = (round(s[3], 3), round(s[2], 3)); nm = norm(s[1]) or s[1]
@@ -364,7 +402,7 @@ def build(C):
     json.dump({'ref': TODAY, 'by': {k: dict(v) for k, v in chk.items()},
                'note': 'J 정류소 사이 3km(도시)·8km(그 밖) 넘게 건너뜀, O 정류소가 경로에서 120m 넘게 벗어남(3곳 이상), X 국토부 정류장 위치(같은 이름 100m 안)와 30% 넘게 안 맞음, P 경로 좌표 없음, R 경로 좌표가 없어 정류소를 따라 도로 길찾기(OSRM)로 만든 추정 경로, F 경로의 빈 구간(2km 넘게 건너뜀)을 도로 길찾기로 채움'},
               open(os.path.join(OUTD, 'check.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
-    print('노선', len(routes), '/ 목록', sum(tot_meta.values()), '정류소', len(stops), '칸', len(tiles))
+    print('배차 정보 있는 노선', sum(1 for x in routes if x[9]), '/', len(routes)); print('노선', len(routes), '/ 목록', sum(tot_meta.values()), '정류소', len(stops), '칸', len(tiles))
     for k, v in sorted(chk.items(), key=lambda x: -x[1]['노선'])[:12]: print(' ', k, dict(v))
 
 if __name__ == '__main__':

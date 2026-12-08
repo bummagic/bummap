@@ -2,7 +2,7 @@
 #   python3 pipeline/build_bus_acc.py   (저장소 루트에서, data/busr·data/stations.json·data/bus 사용)
 # 점수(0~100, 이 지도 기준): 지하철이든 버스든 한쪽이 좋으면 편리한 곳으로 보이게
 #   지하철 A(0~60): 가장 가까운 전철·도시철도역 직선 400m 안 60점 → 1,200m에서 0점(사이는 직선 감소)
-#   버스   B(0~60): 노선 45 × log(1+N)/log(31) (400m 안 정류소에 서는 서로 다른 노선 수, 광역·직행좌석은 2개로 셈, 30이면 만점)
+#   버스   B(0~60): 버스 45 × log(1+H)/log(61) (400m 안 정류소에 서는 노선들의 시간당 버스 대수 합 H, 같은 번호는 한 번, 광역·직행좌석은 2배; 배차 모르면 노선당 4대로 가정; 시간당 60대면 만점)
 #                 + 연결 15 × min(1, S/8) (그 노선들이 정류소 300m 안으로 지나는 지하철·KTX역 수 — 버스 한 번에 철도로 닿는지)
 #   총점 = (큰 쪽 + 작은 쪽 × 0.4) ÷ 0.84 → 둘 다 만점 100, 한쪽만 만점 71
 # 버스 자료가 덜 모인 곳: 0.1° 칸마다 (노선 자료가 있는 정류소 수 ÷ 국토부 전국 정류장 수)가 0.8 미만이면 그 칸은 '버스 자료 일부'(p=1)
@@ -12,6 +12,12 @@ CY, CX = 0.0025, 0.003   # 칸 크기(위도 약 278m, 경도 약 265m)
 def km(a, b): return math.hypot((a[0]-b[0])*88.8, (a[1]-b[1])*111.2)
 R = json.load(open(os.path.join(D, 'routes.json')))
 rcls = [r[2] for r in R['r']]
+# 시간당 버스 대수: 배차 간격(분)이 있으면 60/배차(최대 12대 = 5분 간격), 모르면 4대(15분 간격)로 가정
+def bph_of(i):
+    r = R['r'][i]; tm = r[9] if len(r) > 9 else None
+    return min(12.0, 60.0 / tm) if tm else 4.0
+BPH = [bph_of(i) for i in range(len(R['r']))]
+KNOWN = [len(r) > 9 and bool(r[9]) for r in R['r']]
 stops = []   # (lon, lat, [route idx])
 for f in glob.glob(os.path.join(D, 's', '*.json')):
     for x in json.load(open(f)): stops.append((x[2]/1e5, x[1]/1e5, x[3]))
@@ -70,27 +76,33 @@ for cy, cx in cells:
     A = 60*max(0, min(1, (1.2-d)/0.8))
     rs = set()
     for i in near_stops(c, 0.4): rs.update(stops[i][2])
-    N = sum(2 if rcls[r] == 'W' else 1 for r in rs); nW = sum(1 for r in rs if rcls[r] == 'W')
+    nos = {}
+    for r in rs:
+        k = R['r'][r][3] + '|' + str(R['r'][r][1]); nos[k] = max(nos.get(k, 0), BPH[r] * (2 if rcls[r] == 'W' else 1))
+    raw = {}
+    for r in rs:
+        k = R['r'][r][3] + '|' + str(R['r'][r][1]); raw[k] = max(raw.get(k, 0), BPH[r])
+    H = sum(nos.values()); HR = sum(raw.values()); N = len(nos); nW = len({R['r'][r][3] + '|' + str(R['r'][r][1]) for r in rs if rcls[r] == 'W'})
     S = set()
     for r in rs: S |= rst.get(r, set())
-    B = 45*min(1, math.log(1+N)/math.log(31)) + 15*min(1, len(S)/8)
+    B = 45*min(1, math.log(1+H)/math.log(61)) + 15*min(1, len(S)/8)
     sc = round((max(A, B) + 0.4*min(A, B))/0.84)
     if sc <= 0: continue
     tk = f'{int(math.floor(c[1]*10))}_{int(math.floor(c[0]*10))}'
     part = 1 if cov.get(tk, 0) < 0.8 else 0
-    tiles[tk].append([round(c[1]*1e5), round(c[0]*1e5), sc, round(d*1000) if d < 9 else -1, len(rs), nW, len(S), part, round(A), round(B)]); n += 1
+    tiles[tk].append([round(c[1]*1e5), round(c[0]*1e5), sc, round(d*1000) if d < 9 else -1, N, nW, len(S), part, round(A), round(B), round(H), round(HR)]); n += 1
 os.makedirs(OUT, exist_ok=True)
 for f in glob.glob(os.path.join(OUT, '*.json')): os.remove(f)
 for k, v in tiles.items(): json.dump(v, open(os.path.join(OUT, k + '.json'), 'w'), separators=(',', ':'))
 covr = {k: round(v, 2) for k, v in cov.items()}
 json.dump({'ref': R.get('ref'), 'cy': CY, 'cx': CX, 'tiles': sorted(tiles), 'cov': covr,
-           'note': '[위도e5, 경도e5, 점수, 가까운 역 m(-1 없음), 400m 안 노선 수, 광역 수, 버스로 닿는 철도역 수, 버스 자료 일부, 지하철 점수 A, 버스 점수 B]. 총점 = (큰 쪽 + 작은 쪽×0.4)÷0.84'},
+           'note': '[위도e5, 경도e5, 점수, 가까운 역 m(-1 없음), 400m 안 노선 번호 수, 광역 수, 버스로 닿는 철도역 수, 버스 자료 일부, 지하철 점수 A, 버스 점수 B, 시간당 버스 대수(광역 2배, 점수용), 시간당 버스 대수(그대로)]. 총점 = (큰 쪽 + 작은 쪽×0.4)÷0.84'},
           open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 full = sum(1 for v in cov.values() if v >= 0.8)
 print('칸', n, '조각', len(tiles), '수집률 0.8 이상 0.1°칸', full, '/', len(cov))
 
 # ── 버스 환승 거점(버스 교차점): 150m 안 정류장을 한 곳으로 묶어 서는 노선 '번호'를 셈(같은 번호의 방향·변형 노선은 하나로)
-#    data/busr/hub.json {ref, h:[[이름, 경도, 위도, 노선 번호 수, 광역·직행 번호 수, 정류장 수, 가까운 지하철역 m(-1 1.2km 밖), 가까운 역 이름, 버스 한 번에 닿는 지하철·KTX역 수, 지역]]} (노선 번호 15개 이상만)
+#    data/busr/hub.json {ref, h:[[이름, 경도, 위도, 노선 번호 수, 광역·직행 번호 수, 정류장 수, 가까운 지하철역 m(-1 1.2km 밖), 가까운 역 이름, 버스 한 번에 닿는 지하철·KTX역 수, 지역, 시간당 버스 대수, 배차를 아는 노선 비율]]} (노선 번호 15개 이상만)
 def no_key(r):
     return R['r'][r][3] + '|' + str(R['r'][r][1])
 order = sorted(range(len(stops)), key=lambda i: -len(stops[i][2]))
@@ -109,7 +121,11 @@ for i in order:
     d0, si = min(ns) if ns else (9.9, None)
     S = set()
     for r in rs: S |= rst.get(r, set())
-    hubs.append([None, round(s[0], 5), round(s[1], 5), len(nos), nw, len(cl), round(d0*1000) if d0 < 9 else -1, sts[si][2] if si is not None else '', len(S), R['r'][next(iter(rs))][3]])
+    hb = {}
+    for r in rs:
+        k = no_key(r); hb[k] = max(hb.get(k, 0), BPH[r])
+    kn = sum(1 for r in rs if KNOWN[r]) / max(1, len(rs))
+    hubs.append([None, round(s[0], 5), round(s[1], 5), len(nos), nw, len(cl), round(d0*1000) if d0 < 9 else -1, sts[si][2] if si is not None else '', len(S), R['r'][next(iter(rs))][3], round(sum(hb.values())), round(kn, 2)])
 # 이름: 묶음에서 노선이 가장 많은 정류장 이름(원본 s 칸의 이름을 다시 읽음)
 names = {}
 for f in glob.glob(os.path.join(D, 's', '*.json')):

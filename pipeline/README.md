@@ -262,3 +262,4 @@
 - 교통 창 '내 생활권 직행' N곳 이상: 버스 거점 150m 안 노선 번호(지역|번호)가 생활권 500m 안 노선 번호와 겹치면 그 생활권은 직행(_lifeHub, 생활권 0.8km 안이면 걷기로 셈). HF.lf.
 - 교차점 보기 고르기(2026-12-09): 교통 창 seg(data-xm) all = .xgT 1·2·3·w·b, sub = 1·2·3·w, bus = b, lk = b 중 h[6](가까운 지하철역 m) 0~300만. HF.xm(krmap_hubf). 창을 다시 그리는 단추를 눌러도 닫히지 않게 바깥 클릭 판정에 e.target.isConnected.
 - 장소·주소 찾기(2026-12-09): geoFind(v) = placeOf(지도 목록) + 브이월드 검색 API 2.0(req/search, type=place / address&category=road / 숫자 주소면 parcel, JSONP vwJ, vwkey) 합쳐 이름 같고 200m 안이면 하나로, 최대 10개. 생활권 창은 칠 때 0.35초 뒤 후보 목록(.lfSug), 직장(meAsk)·생활권 저장도 못 찾으면 이걸로.
+- 기준점 표시(2026-12-09): 원본 xsel, 레이어 xselr(퍼지는 고리, requestAnimationFrame으로 약 30fps radius 9→33·투명도 1→0, 1.4초 주기)·xselc(분홍 #e64980 점). window._xsel(c|null). SHOW.xpt·showStation·SHOW.bus·지도 가운데 점검에서 켜고, _brClear(카드 닫기·새 카드)·단지 카드에서 끔. 켤 때 moveLayer로 맨 위.

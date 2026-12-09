@@ -90,7 +90,8 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.v
    if(f<1)requestAnimationFrame(step);else PATH=0};step()}
  else if(m.v3c==='stop')stopOrb();
  else if(m.v3c==='rlines'){// 대중교통 뻗어나감 선(버스·지하철): 땅에 붙인 단색 선, 점 애니메이션 없이 가볍게
-  if(!v.entities)return;(window._RLN||[]).forEach(x=>{try{v.entities.remove(x)}catch(er){}});window._RLN=[];(m.L||[]).forEach(o=>{if(!o.p||o.p.length<2)return;try{window._RLN.push(v.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray(o.p.flat()),width:o.w||3,material:C.Color.fromCssColorString(o.c||'#1c7ed6').withAlpha(o.a||.9),clampToGround:true}}))}catch(er){}});try{v.scene.requestRender()}catch(er){}}
+  if(!v.entities)return;(window._RLN||[]).forEach(x=>{try{v.entities.remove(x)}catch(er){}});window._RLN=[];// 지하철(o.s): 흰 테두리 + 굵은 노선 색 선, 위에 그림 / 버스: 가늘고 약간 투명, 아래에
+  (m.L||[]).forEach(o=>{if(!o.p||o.p.length<2)return;const pos=C.Cartesian3.fromDegreesArray(o.p.flat()),col=C.Color.fromCssColorString(o.c||'#1c7ed6');try{if(o.s){window._RLN.push(v.entities.add({polyline:{positions:pos,width:(o.w||6)+4,material:C.Color.WHITE.withAlpha(.95),clampToGround:true,zIndex:2}}));window._RLN.push(v.entities.add({polyline:{positions:pos,width:o.w||6,material:col,clampToGround:true,zIndex:3}}))}else window._RLN.push(v.entities.add({polyline:{positions:pos,width:o.w||2.5,material:col.withAlpha(.75),clampToGround:true,zIndex:1}}))}catch(er){}});try{v.scene.requestRender()}catch(er){}}
  else if(m.v3c==='clean'){document.body.classList.toggle('clean',!!m.on);['poi_base','poi_bound','poi_road'].forEach(id=>{try{const e2=v.map.getElementById(id);if(e2)m.on?e2.hide():e2.show()}catch(er){}})}
  else if(m.v3c==='marks'){if(v.entities){MK.forEach(x=>{v.entities.remove(x);if(x._el)x._el.remove()});MK=[];
   // 길: 땅 높이(+2m)를 따라 옅은 선 + 그 위로 점이 단지 → 목적지 차례로 찍힘(ldur ms 동안, 드론 비행과 같은 속도). 땅에 붙이는(clamp) 점선은 엔진에서 깨져 보여 쓰지 않음

@@ -1783,7 +1783,7 @@ map.getSource('tlm').setData(FC(LM.map(x=>pt(x.c,{n:x.n,col:x.col,r:km(c,x.c)}))
 const dPrep=g=>{let L=0;for(let i=1;i<g.length;i++)L+=km(g[i-1],g[i]);return {L}};
 const dDur=L=>Math.min(5200,Math.max(2400,1700+L*1100));
 const frame=(g,s)=>{const b=new maplibregl.LngLatBounds(c,c);g.forEach(q=>b.extend(q));const cm=map.cameraForBounds(b,{padding:{top:150,bottom:320,left:110,right:110},bearing:s.b||0});return {center:cm?[cm.center.lng,cm.center.lat]:g[0],zoom:cm?Math.min(16.4,Math.max(11,cm.zoom-.25)):15,pitch:s.p||50,bearing:s.b||0}};
-const gentle=async(v,dur)=>{const T=dur*(TR.sp||1);if(me.real)v3({v3c:'fly',lon:v.center[0],lat:v.center[1],z:v.zoom+.15,p:v.pitch,b:v.bearing+4,dur:T/1000});else map.easeTo({zoom:v.zoom+.15,bearing:v.bearing+4,duration:T,easing:x=>x,essential:true});const sk=await tWait(dur);if(sk){if(me.real)v3({v3c:'stop'});else map.stop()}return sk};
+const gentle=async(v,dur)=>{const T=dur*(TR.sp||1);if(me.real)v3({v3c:'fly',lin:1,lon:v.center[0],lat:v.center[1],z:v.zoom+.15,p:v.pitch,b:v.bearing+4,dur:T/1000});else map.easeTo({zoom:v.zoom+.15,bearing:v.bearing+4,duration:T,easing:x=>x,essential:true});const sk=await tWait(dur);if(sk){if(me.real)v3({v3c:'stop'});else map.stop()}return sk};
 for(let k=0;k<st.length&&TR===me;k++){const s=st[k];$('tStep').textContent=`${k+1} / ${st.length}`;
 if(s.same){tSay(s.em,esc(s.t),s.s,s.sm);await tWait(s.h);continue}
 const SQ=s.multi?s.multi.map((it,ix)=>[it,ix]).filter(x=>x[0].route&&x[0].rt&&x[0].rt.g&&x[0].rt.g.length>1).slice(0,5):[],DR=SQ.length>0;const s0=DR?{...s,...(()=>{const v=frame(SQ[0][0].rt.g,s);return {at:v.center,z:v.zoom,p:v.pitch,b:v.bearing}})()}:s;// 길이 둘 이상이면 하나씩 차례로 보여 주고 마지막에 한꺼번에

@@ -83,9 +83,10 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.v
  else if(m.v3c==='path'){// 드론 비행: 길을 따라 카메라가 낮게 날아감(진행 방향을 보며, 방향은 부드럽게 따라감)
   stopOrb();const g=m.pts||[];if(g.length<2)return;const kmf=(a,b)=>Math.hypot((a[0]-b[0])*88.8,(a[1]-b[1])*111.2),cum=[0];for(let i=1;i<g.length;i++)cum.push(cum[i-1]+kmf(g[i-1],g[i]));const L=cum[cum.length-1]||1e-6;
   const at=d=>{d=Math.max(0,Math.min(L,d));let i=1;while(i<g.length-1&&cum[i]<d)i++;const a=g[i-1],b=g[i],u=(d-cum[i-1])/((cum[i]-cum[i-1])||1);return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]};
-  const brg=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*RD),b[1]-a[1])/RD,la=Math.max(.06,L*.12);let bb=brg(g[0],at(la)),t0=performance.now(),last=t0;const dur=m.dur||3000,id=PATH=++ORBN;
+  const brg=(a,b)=>Math.atan2((b[0]-a[0])*Math.cos(a[1]*RD),b[1]-a[1])/RD,la=Math.max(.06,L*.12);let bb=brg(g[0],at(la)),t0=performance.now(),last=t0,GH=null;const dur=m.dur||3000,id=PATH=++ORBN;
   const step=()=>{if(PATH!==id)return;const now=performance.now(),dt=now-last;last=now;const f=Math.min(1,(now-t0)/dur),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,d=L*e,q=at(d),bt=brg(q,at(d+la)),df=((bt-bb+540)%360)-180;if(d<L-la*.5)bb+=df*(1-Math.exp(-dt/450));
-   let gh=0;try{gh=v.scene.globe.getHeight(C.Cartographic.fromDegrees(q[0],q[1]))||0}catch(er){}const cc=camAt(q[0],q[1],m.z,m.p,bb,fy);try{cam.setView({destination:C.Cartesian3.fromDegrees(cc.lon,cc.lat,cc.h+gh),orientation:{heading:cc.head*RD,pitch:cc.pitch*RD,roll:0}});v.scene.requestRender()}catch(er){}
+   // 지형 높이는 타일이 더 자세히 내려올 때마다 값이 튀어 카메라가 위아래로 떨림 → 부드럽게 따라가게(지수 평활, 0.6초)
+   let gh=null;try{gh=v.scene.globe.getHeight(C.Cartographic.fromDegrees(q[0],q[1]))}catch(er){}if(gh!=null&&isFinite(gh))GH=GH==null?gh:GH+(gh-GH)*(1-Math.exp(-dt/600));const cc=camAt(q[0],q[1],m.z,m.p,bb,fy);try{cam.setView({destination:C.Cartesian3.fromDegrees(cc.lon,cc.lat,cc.h+(GH||0)),orientation:{heading:cc.head*RD,pitch:cc.pitch*RD,roll:0}});v.scene.requestRender()}catch(er){}
    if(f<1)requestAnimationFrame(step);else PATH=0};step()}
  else if(m.v3c==='stop')stopOrb();
  else if(m.v3c==='rlines'){// 대중교통 뻗어나감 선(버스·지하철): 땅에 붙인 단색 선, 점 애니메이션 없이 가볍게

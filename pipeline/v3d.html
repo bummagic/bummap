@@ -103,6 +103,8 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.v
    const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+C.Cartesian3.distance(P[i-1],P[i]));const T=cum[cum.length-1]||1;
    const dur=m.ldur||Math.min(1600,Math.max(900,T*.5)),t0=performance.now();let cur=dur<=1?P.slice():[P[0],P[0]],head=dur<=1?P[P.length-1]:P[0];
    const upto=Lm=>{let i=1;while(i<P.length&&cum[i]<=Lm)i++;const o=P.slice(0,i);if(i<P.length){const u=(Lm-cum[i-1])/((cum[i]-cum[i-1])||1);o.push(C.Cartesian3.lerp(P[i-1],P[i],Math.max(0,Math.min(1,u)),new C.Cartesian3()))}return o.length>1?o:[P[0],P[0]]};
+   // 점선 아래 얇은 흰 빛(같이 자라남) — 길이 실사 위에서도 잘 보이게
+   try{MK.push(v.entities.add({polyline:{positions:new C.CallbackProperty(()=>cur,false),width:12,material:new C.PolylineGlowMaterialProperty({glowPower:.22,taperPower:1,color:C.Color.WHITE.withAlpha(.9)}),clampToGround:false}}))}catch(er){}
    try{MK.push(v.entities.add({polyline:{positions:new C.CallbackProperty(()=>cur,false),width:5,material:new C.PolylineDashMaterialProperty({color:col,gapColor:C.Color.TRANSPARENT,dashLength:14}),clampToGround:false}}))}catch(er){}
    try{MK.push(v.entities.add({position:new C.CallbackProperty(()=>head,false),point:{pixelSize:9,color:col,outlineColor:C.Color.WHITE,outlineWidth:2,disableDepthTestDistance:Number.POSITIVE_INFINITY}}))}catch(er){}
    if(dur>1){const step=()=>{if(did!==DOTN)return;const f=Math.min(1,(performance.now()-t0)/dur),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,Lm=T*e;cur=upto(Lm);head=cur[cur.length-1];v.scene.requestRender();if(f<1)requestAnimationFrame(step)};step()}});

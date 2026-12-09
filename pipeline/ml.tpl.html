@@ -339,7 +339,7 @@ body.touring .app{grid-template-columns:minmax(0,1fr)}body.touring .fig{inset:0!
 <datalist id="names"></datalist>
 <label class="where" title="지금 보는 지역 · 누르면 다른 지역으로 이동"><span id="crumb">전국</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg><select id="jsel" aria-label="지역 바로가기"></select></label><div class="jump" id="jump"></div>
 <div class="mopt" id="mopt"><span class="seg" role="group" aria-label="배경지도"><button id="bm0" class="on">단색</button><button id="bm1">일반지도</button><button id="bm2">위성</button></span>
-<button id="bbtn" class="on" aria-pressed="true" title="건물 표시 켜고 끄기 (동 단위로 확대하면 보입니다)">건물</button>
+<button id="bbtn" aria-pressed="false" title="건물 표시 켜고 끄기 (동 단위로 확대하면 보입니다)">건물</button>
 <span class="seg" role="group" aria-label="건물 보기"><button id="v2" class="on">2D</button><button id="v3">3D</button></span>
 <button id="vrot" style="display:none">↻ 45°</button></div>
 </div>
@@ -378,7 +378,7 @@ body.touring .app{grid-template-columns:minmax(0,1fr)}body.touring .fig{inset:0!
 <label><input type="checkbox" id="L_fz"><span class="sw" style="background:repeating-linear-gradient(45deg,transparent 0 3px,var(--sub) 3px 4px);border:1px solid var(--sub)"></span><span>외국인 토지거래허가구역<small>외국인 등만 대상 · ~2027.8.25</small></span></label>
 </div></details>
 <details class="grp" open><summary><span class="gt">교통·역세권</span></summary><div class="lay">
-<label><input type="checkbox" id="L_osr"><span class="ln" style="border-top:4px solid #cfcdc2"></span><span>모든 도로 (OpenStreetMap)<small>골목길까지 모든 도로 · 확대할수록 작은 길이 나타남 · 누르면 도로 이름·종류 · 노란 길 = 간선도로</small></span></label>
+<label><input type="checkbox" id="L_osr" checked><span class="ln" style="border-top:4px solid #cfcdc2"></span><span>모든 도로 (OpenStreetMap)<small>골목길까지 모든 도로 · 확대할수록 작은 길이 나타남 · 누르면 도로 이름·종류 · 노란 길 = 간선도로</small></span></label>
 <select id="osrm" aria-label="모든 도로 보기"><option value="all" selected>골목길까지 전부</option><option value="mid">간선 + 보조간선·집산도로</option><option value="big">간선도로만 (고속·국도급·주간선)</option><option value="walk">보행로·산책로까지</option></select>
 <label style="margin-left:26px"><input type="checkbox" id="L_osrn" checked><span>도로 이름 표시<small>동네 단위로 확대하면 보임</small></span></label>
 <label><input type="checkbox" id="L_rd"><span class="ln" style="border-image:linear-gradient(90deg,var(--rdx) 0 50%,var(--rd8) 50%) 1"></span><span>주요도로<small>도로 선은 OpenStreetMap 실제 모양(주황 고속도로, 진회색 국도·주간선, 연회색 보조간선, 옅은 선 = 터널·지하차도) · 보라 = 국토부 표준노드링크에서 왕복 8차선 이상인 구간(구간마다 차선 수가 달라 일부만 칠해지고, 동네 축척부터는 숨김) · 누르면 도로명·등급·차선</small></span></label>
@@ -2502,7 +2502,7 @@ ks.sort((a,b)=>a[0]-b[0]);const want=ks.slice(0,9),my=++spSeq;for(const [,x,y] o
 const A=await Promise.all(want.map(([,x,y])=>spC.get(x+'_'+y)));if(my!==spSeq)return;const seen=new Set(),F=[];A.forEach(a=>(a||[]).forEach(f=>{const k=f.properties.cx.toFixed(6)+f.properties.cy.toFixed(6);if(!seen.has(k)){seen.add(k);F.push(f)}}));
 if(spC.size>40)[...spC.keys()].slice(0,spC.size-40).forEach(k=>spC.delete(k));window._spFC=FC(F);_spDup()}
 map.on('moveend',()=>{clearTimeout(spT);spT=setTimeout(spView,350)});window._spView=spView;
-window._vbApply=()=>{setTimeout(()=>window._spView&&_spView(),0);if(baseMode===0&&!vbOK&&map.getLayer('terr'))vbInit();['vb_lc','vb_lu','vb_park','vb_wa','vb_ww','vb_rdc','vb_rd','vb_bld','vb_poi'].forEach(l=>vis(l,vbOn()))};
+window._vbApply=()=>{setTimeout(()=>window._spView&&_spView(),0);if(baseMode===0&&!vbOK&&map.getLayer('terr'))vbInit();['vb_lc','vb_lu','vb_park','vb_wa','vb_ww','vb_rdc','vb_rd','vb_bld','vb_poi'].forEach(l=>vis(l,vbOn()&&(l!=='vb_bld'||bOn)))};
 const terrOn=()=>onId('L_tr')&&baseMode!==2&&!vbOn(),watOn=()=>onId('L_wa')&&baseMode!==2&&!vbOn();
 window._applyVis=()=>{window._vbApply&&_vbApply();const zA=onId('L_zone'),zB=onId('L_zB'),zW=onId('L_zW');vis('zA',zA);vis('zB',zB);vis('zW',zW);vis('zfill',zA||zB);map.getLayer('zfill')&&map.setFilter('zfill',['in',['get','z'],['literal',[zA&&'A',zB&&'B'].filter(Boolean)]]);vis('fz',onId('L_fz'));if(terrOn()&&window._terrFill)setTimeout(()=>terrOn()&&_terrFill(),1200);if(watOn()&&window._watFill)setTimeout(()=>watOn()&&_watFill(),1200);vis('terr',terrOn());['wb','rv'].forEach(i=>vis(i,watOn()));['lw1','lw2','lw3','lw4','lw5'].forEach(i=>vis(i,(watOn()||vbOn())&&!LOFF.has(i)));vis('ldong',onId('L_dong'));vis('land',!baseMode);['stc','stn'].forEach(i=>vis(i,onId('L_st')));const ym=+$('ysm').value;if(ym>0&&window._ysFill)_ysFill();vis('ysf',ym>0);vis('ysl',ym>0);map.getLayer('ysl')&&map.setFilter('ysl',ym===2?null:['==',['get','m'],500]);window._ph3Apply&&_ph3Apply()};
 ['L_zone','L_zB','L_zW','L_fz','L_tr','L_wa','L_dong','L_st'].forEach(id=>tog(id,()=>_applyVis()));$('ysm').addEventListener('change',()=>_applyVis());
@@ -2542,7 +2542,8 @@ document.querySelectorAll('#jump button').forEach(b=>b.onclick=()=>map.fitBounds
 $('zi').onclick=()=>map.zoomIn();$('zo').onclick=()=>map.zoomOut();$('zr').onclick=()=>map.fitBounds(KR,{padding:{top:70,bottom:20,left:20,right:20},duration:800,pitch:0,bearing:0});
 
 // ── 배경지도(단색·일반지도·위성)
-var baseMode=0,mode3=false,bOn=true,VK='',vwFail=false,bIdx=null;
+var baseMode=0,mode3=false,bOn=false,// 기본: 단색·2D·건물 끔
+VK='',vwFail=false,bIdx=null;
 try{VK=localStorage.getItem('vwkey')||''}catch(e){}if(!VK&&window.VWKEY_DEFAULT)VK=VWKEY_DEFAULT;
 const vkI=$('vk'),vkm=$('vkm');vkI.value=VK;vkm.textContent=VK?'저장된 키를 쓰는 중':'';
 const SRC=()=>VK&&!vwFail?{
@@ -2574,7 +2575,7 @@ const vis2=(id,on)=>map.setLayoutProperty(id,'visibility',on?'visible':'none');
 async function setBase(m){if(m===baseMode)return;await ready;if(vw3)vw3Off();baseMode=m;['bm0','bm1','bm2'].forEach((id,i)=>$(id).classList.toggle('on',i===m));setBaseLayer();styBase();if(m===2&&mode3&&VK){vw3Fail=false;vw3On()}}
 [0,1,2].forEach(i=>$('bm'+i).onclick=()=>setBase(i));
 $('vks').onclick=()=>{VK=vkI.value.trim();vwFail=false;try{VK?localStorage.setItem('vwkey',VK):localStorage.removeItem('vwkey')}catch(e){}vkm.textContent=VK?'저장했습니다.':'키를 지웠습니다.';setBaseLayer()};
-$('bbtn').onclick=()=>{bOn=!bOn;const b=$('bbtn');b.classList.toggle('on',bOn);b.setAttribute('aria-pressed',bOn);setBaseLayer();sty()};
+$('bbtn').onclick=()=>{bOn=!bOn;const b=$('bbtn');b.classList.toggle('on',bOn);b.setAttribute('aria-pressed',bOn);setBaseLayer();sty();window._vbApply&&_vbApply()};
 
 // ── 건물 2D·3D (화면 중심 가까운 타일 16개까지)
 const bCache=new Map(),bBund=new Map();

@@ -1524,7 +1524,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612091605';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612091614';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -2323,7 +2323,7 @@ const bsm=()=>{const v=BRv[MK];return v==='near'||v==='one'?v:MD};
 const startT=()=>isBs?(bsm()==='one'?30:brRad(k)):brRad('st'),startL=()=>isBs?(bsm()==='one'?30:brRad(k)):brWalk();
 const where=()=>isBs?(bsm()==='one'?'이 정류장':`이 정류장 둘레 ${brRad(k)}m 안 정류소`):(on==='T'?`역 둘레 ${brRad('st')}m 안 정류소`:`역에서 ${brWalk()}m 안 정류소`);
 const mark=()=>{bT.classList.toggle('on',on==='T');bL.classList.toggle('on',on==='L');if(isBs)box.querySelectorAll('.brM').forEach(b=>b.classList.toggle('on',b.dataset.m===bsm()))};
-const clear=()=>{on=false;ts.textContent='';['brt','brte','brtc','sbt','sbte'].forEach(id=>map.getSource(id).setData(EMPTY));mark();_lvFocus(false)};
+const clear=()=>{on=false;ts.textContent='';['brt','brte','brtc','sbt','sbte'].forEach(id=>map.getSource(id).setData(EMPTY));mark();_lvFocus(false);box._prv&&box._prv()};
 const cen=()=>{const mob=matchMedia('(max-width:900px)').matches;map.easeTo({center:[lon,lat],offset:mob?[-30,-25]:[160,10],duration:500})};
 const PK=()=>BRv.tq===1?1:0,pkShow=()=>box.querySelectorAll('.brPk').forEach(b=>b.classList.toggle('on',+b.dataset.pk===PK()));
 const BM=()=>BRv.bm==='d'?'d':'t',bmShow=()=>{pkShow();Q('.brBmT').style.display=BM()==='t'?'':'none';Q('.brBmD').style.display=BM()==='d'?'':'none';box.querySelectorAll('.brBm').forEach(b=>b.classList.toggle('on',b.dataset.bm===BM()))};
@@ -2358,10 +2358,12 @@ const ti=Q('.brTr'),wi=Q('.brWk'),tmi=Q('.brTm');bmShow();box.querySelectorAll('
 window._lvReMode=m=>{BRv.wm=m==='all'?'both':m;save();mm();if(on==='L')goL();else if(on==='T')go()}}
 ti.oninput=()=>{Q('.brTrV').textContent=ti.value+'km';BRv.rch=+ti.value;save();redo()};
 wi.oninput=()=>{Q('.brWkV').textContent=wi.value+'m';BRv.wk=+wi.value;save();if(on==='L')redo()};
-if(isBs)box.querySelectorAll('.brM').forEach(b=>b.onclick=()=>{BRv[MK]=b.dataset.m;save();mark();redo()});
-mark();box._re=()=>{if(on==='T'||(on==='L'&&(isBs?bsm()==='near':false)))redo()};
+if(isBs)box.querySelectorAll('.brM').forEach(b=>b.onclick=()=>{BRv[MK]=b.dataset.m;save();mark();box._prv&&box._prv();redo()});
+// 뻗어나감을 누르기 전에도 출발 정류장·역을 찾는 둘레를 지도에 미리 보여 줌(범위 막대·이 정류장만/주변 바꿀 때마다)
+const prv=()=>{if(on||!map.getSource('brtc'))return;const w=Math.max(30,startT()),rg=[];for(let a=0;a<=64;a++){const t=a/64*2*Math.PI;rg.push([lon+w/1000/88.8*Math.cos(t),lat+w/1000/111*Math.sin(t)])}map.getSource('brtc').setData(FC([{type:'Feature',properties:{k:'w',t:`${isBs?(bsm()==='one'?'이 정류장':'정류장 둘레'):'역 둘레'} ${w}m 안에서 출발`},geometry:{type:'Polygon',coordinates:[rg]}}]));vis('brtc',true)};box._prv=prv;
+mark();prv();box._re=()=>{prv();if(on==='T'||(on==='L'&&(isBs?bsm()==='near':false)))redo()};
 const inp=box.querySelector('.brR'),out=box.querySelector('.brRV');let t=0;
-inp.oninput=()=>{out.textContent=inp.value+'m';BRv[k]=+inp.value;try{localStorage.setItem('krmap_brr',JSON.stringify(BRv))}catch(e){}clearTimeout(t);t=setTimeout(()=>{draw();box._re&&box._re()},180)};
+inp.oninput=()=>{out.textContent=inp.value+'m';BRv[k]=+inp.value;box._prv&&box._prv();try{localStorage.setItem('krmap_brr',JSON.stringify(BRv))}catch(e){}clearTimeout(t);t=setTimeout(()=>{draw();box._re&&box._re()},180)};
 await draw();box.dataset.on=1;return box}
 // 경로 좌표가 없는 노선은 정류소를 잇되 1.2km 넘게 건너뛰는 곳은 끊어서(직선으로 가로지르지 않게) 여러 토막으로
 // 노선 경로에 빈 구간이 있어도 끊지 않고 이어 그림(정말 엉뚱한 점프 25km↑만 끊음)

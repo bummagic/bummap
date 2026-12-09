@@ -1513,7 +1513,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612091330';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612091344';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -2238,6 +2238,11 @@ LB({id:'sbtk',type:'line',source:'sbt',layout:{'line-cap':'round','line-join':'r
 LB({id:'sbt',type:'line',source:'sbt',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['coalesce',['get','col'],LVC],'line-width':['interpolate',['linear'],['zoom'],8,4,14,9],'line-opacity':.95}});
 LB({id:'sbte',type:'circle',source:'sbte',paint:{'circle-color':['coalesce',['get','col'],LVC],'circle-radius':['interpolate',['linear'],['zoom'],8,1.8,11,2.6,14,4.5],'circle-stroke-color':['case',['==',['get','col'],'#fff'],'#495057','#fff'],'circle-stroke-width':['interpolate',['linear'],['zoom'],8,1,14,1.6],'circle-opacity':.95}});
 // 지하철 뻗어나감: 이 역에서 T분 안에 닿는 역을 탑승 횟수(1 초록·2 노랑·3 주황·4 빨강)로. 역 연결망(rgraph, 환승 5분·첫 대기 4분 추정)에서 (탑승 횟수, 시간) 순으로 가장 좋은 길
+// 두 역 사이를 실제 노선 모양(RAIL[j].l)으로 잘라 냄 — 역과 역을 곧은 선으로 이으면 각지고 이질적
+const RSC=new Map(),railNear=(j,s0)=>{const k='n'+j+'_'+s0;if(RSC.has(k))return RSC.get(k);let b=null,bd=.6;const c=[sts[s0][1],sts[s0][2]];(RAIL[j]&&RAIL[j].l||[]).forEach((ln,li)=>{for(let i=0;i<ln.length;i++){const v=km(c,ln[i]);if(v<bd){bd=v;b=[li,i]}}});RSC.set(k,b);return b};
+const railSeg=(j,a,b)=>{if(j<0||!RAIL[j])return null;const k='s'+j+'_'+Math.min(a,b)+'_'+Math.max(a,b);if(RSC.has(k)){const r=RSC.get(k);return r&&(a<b?r:r.slice().reverse())}
+const A=railNear(j,a),B=railNear(j,b);let r=null;if(A&&B&&A[0]===B[0]&&Math.abs(A[1]-B[1])>=1){const ln=RAIL[j].l[A[0]],lo=Math.min(A[1],B[1]),hi=Math.max(A[1],B[1]);if(hi-lo<400){r=ln.slice(lo,hi+1);if(A[1]>B[1])r.reverse();r=[[sts[a][1],sts[a][2]],...r,[sts[b][1],sts[b][2]]]}}
+const st=r&&(a<b?r:r.slice().reverse());RSC.set(k,st);return r};
 const sbJ=(a,b)=>{const A=(sts[a]&&sts[a][4])||[],B=new Set((sts[b]&&sts[b][4])||[]);const j=A.find(x=>B.has(x));return j==null?-1:j},jsOf=d=>','+((d&&d[4])||[]).join(',')+',',subNm=j=>RAIL[j]?RAIL[j].n.replace(/^(서울 지하철|수도권 전철) /,'').replace(/^(\S+) 도시철도 /,'$1 '):'지하철';
 const sbCol=(a,b)=>{const A=(sts[a]&&sts[a][4])||[],B=new Set((sts[b]&&sts[b][4])||[]);const j=A.find(x=>B.has(x));const r=j!=null&&RAIL[j];return !r?'#868e96':r.k==='m'?r.c:r.k==='ktx'?'#b3261e':'#3d4f58'};
 // mode 'T' = 뻗어나감(노선 색, 시간 안 모든 역) / 'L' = 환승 횟수 색
@@ -2246,7 +2251,7 @@ for(const s of starts)for(const k of g.byS.get(s)||[]){LV[k]=1;TM[k]=w0}
 for(;;){let b=-1,bk=1e12;for(let k=0;k<N;k++){if(done[k]||LV[k]>4)continue;const v=LV[k]*1e4+TM[k];if(v<bk){bk=v;b=k}}if(b<0)break;done[b]=1;
 for(const [m,w] of g.adj[b]){const lv=LV[b]+(g.n[m]===g.n[b]?1:0),tm=TM[b]+w;if(tm>T||lv>4)continue;if(lv*1e4+tm<LV[m]*1e4+TM[m]){LV[m]=lv;TM[m]=tm}}}
 const f=[],st=new Map();for(let k=0;k<N;k++){if(LV[k]>4)continue;const s=g.n[k],o=st.get(s);if(!o||LV[k]*1e4+TM[k]<o[0]*1e4+o[1])st.set(s,[LV[k],TM[k]]);
-for(const [m] of g.adj[k]){if(m<=k||LV[m]>4||g.n[m]===s)continue;f.push({type:'Feature',properties:mode==='T'?{col:sbCol(s,g.n[m]),j:sbJ(s,g.n[m])}:{c:'L'+Math.max(LV[k],LV[m]),j:sbJ(s,g.n[m])},geometry:{type:'LineString',coordinates:[[sts[s][1],sts[s][2]],[sts[g.n[m]][1],sts[g.n[m]][2]]]}})}}
+for(const [m] of g.adj[k]){if(m<=k||LV[m]>4||g.n[m]===s)continue;{const jj=sbJ(s,g.n[m]),rs=railSeg(jj,s,g.n[m]);f.push({type:'Feature',properties:mode==='T'?{col:sbCol(s,g.n[m]),j:jj}:{c:'L'+Math.max(LV[k],LV[m]),j:jj},geometry:{type:'LineString',coordinates:rs||[[sts[s][1],sts[s][2]],[sts[g.n[m]][1],sts[g.n[m]][2]]]}})}}}
 const cnt=[0,0,0,0,0];st.forEach(v=>cnt[v[0]]++);
 const dg=new Map();f.forEach(x=>{const [a,b]=x.geometry.coordinates;[a,b].forEach(q=>{const k2=q[0]+','+q[1];dg.set(k2,(dg.get(k2)||0)+1)})});const SS=new Set(starts);
 const keep=s=>SS.has(s)||((g.byS.get(s)||[]).length>=2)||(dg.get(sts[s][1]+','+sts[s][2])||0)<=1;
@@ -2341,7 +2346,7 @@ const BSPD={W:24.7,A:24.7,G:17.9,N:17.9,E:17.9,B:17.1,T:17.1,C:17.1},BWAIT=5,WMI
 // 배차 간격(분)을 모르는 노선은 같은 종류 노선의 중앙값(모은 노선 2,513개 기준). 막힐 때 = 속도 ×0.7(서울 전체 평균 22km/h 대비 혼잡 도로 15~16.5km/h) + 배차 간격만큼 다 기다림
 BHW={W:30,A:60,G:36,N:33,E:30,B:13,T:15,C:22},PKV=.7;
 // 지도에 그린 뻗어나감 선(brt·sbt)을 실사 3D(브이월드)로 보낼 모양으로: 색·굵기, 점 수 줄이기
-const rlCollect=()=>{const LVC={L1:'#2f9e44',L2:'#f5c400',L3:'#f76707',L4:'#e03131'},col=p=>p.col||LVC[p.c]||(typeof BCC!=='undefined'&&BCC[p.c])||'#1c7ed6',simp=a=>{const k=Math.max(1,Math.ceil(a.length/80));return a.filter((q,i)=>i%k===0||i===a.length-1)};const out=[];
+const rlCollect=()=>{const LVC={L1:'#2f9e44',L2:'#f5c400',L3:'#f76707',L4:'#e03131'},col=p=>p.col||LVC[p.c]||(typeof BCC!=='undefined'&&BCC[p.c])||'#1c7ed6',simp=a=>{if(a.length<3)return a;const keep=new Uint8Array(a.length);keep[0]=keep[a.length-1]=1;const T2=.008,st=[[0,a.length-1]];while(st.length){const [i0,i1]=st.pop();let md=0,mi=-1;const A=a[i0],B=a[i1],ax=(B[0]-A[0])*88.8,ay=(B[1]-A[1])*111,L2=ax*ax+ay*ay;for(let i=i0+1;i<i1;i++){const px=(a[i][0]-A[0])*88.8,py=(a[i][1]-A[1])*111,t=L2?Math.max(0,Math.min(1,(px*ax+py*ay)/L2)):0,d=Math.hypot(px-ax*t,py-ay*t);if(d>md){md=d;mi=i}}if(md>T2){keep[mi]=1;st.push([i0,mi],[mi,i1])}}let o=a.filter((q,i)=>keep[i]);if(o.length>400){const k=Math.ceil(o.length/400);o=o.filter((q,i)=>i%k===0||i===o.length-1)}return o};const out=[];
 ['sbt','brt'].forEach(id=>{const src=map.getSource(id);((src&&src._data&&src._data.features)||[]).forEach(f=>{const g=f.geometry;if(!g)return;const ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];const sb=!!(f.properties.sb||f.properties.c==='S'||id==='sbt');ls.forEach(a=>out.push({p:simp(a),c:col(f.properties),w:sb?6:2.5,s:sb?1:0}))})});return out.sort((a,b)=>a.s-b.s).slice(-700)};// 첫 대기 5분 가정, 걷기 직선 1km ≈ 18분
 async function brTree(lon,lat,rad,reach,md,swk,T,pk){md=md||'bus';const c0=[lon,lat];if(T)reach=99;const n=md==='sub'?{d:null,R:new Map()}:await brNear(lon,lat,rad);
 // 지하철: 걸어갈 거리(swk) 안 운행 중 역에서 지나는 노선을 원 밖까지 양쪽으로

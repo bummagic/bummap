@@ -26,6 +26,7 @@ jobs:
       - name: 노후도·구역 지번
         run: python3 pipeline/build_old.py
       - name: 실거래 받기
+        continue-on-error: true
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           JBRT: jbrt

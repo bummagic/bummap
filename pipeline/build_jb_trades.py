@@ -8,7 +8,7 @@
 원본 월 묶음은 Actions 캐시(JBRT 폴더), 최근 3개월은 매번 다시 받고 36개월까지 빈 달을 채움.
 출력: data/jb_tr.json {"ref": 날짜, "z": {구역 번호: [[계약일, 연/다, 금액(만원), 전용㎡, 대지권㎡, 층, 건축년도, 이름], ...]}}
 """
-import json, os, re, time, datetime, urllib.parse, urllib.request
+import json, os, re, time, datetime, urllib.parse, urllib.request, urllib.error
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 RTD = os.environ.get('JBRT', os.path.join(ROOT, 'jbrt'))
@@ -25,6 +25,10 @@ def get(sgg, ym, page):
         try:
             with urllib.request.urlopen(f'{URL}?serviceKey={KEY}&' + urllib.parse.urlencode(q), timeout=40) as r:
                 return r.read().decode('utf-8', 'replace')
+        except urllib.error.HTTPError as e:
+            if e.code == 403:
+                raise SystemExit('403 Forbidden — 공공데이터포털에서 이 키로 연립다세대 매매 실거래가 API 활용신청(승인)이 필요합니다')
+            print('  재시도', sgg, ym, e, flush=True); time.sleep(3 + 4 * t)
         except Exception as e:
             print('  재시도', sgg, ym, e, flush=True); time.sleep(3 + 4 * t)
     return ''

@@ -326,6 +326,7 @@ body.touring .app{grid-template-columns:minmax(0,1fr)}body.touring .fig{inset:0!
 @media(max-width:900px){.tourcap{bottom:16px;padding:9px 12px 10px;left:10px;max-height:36vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;pointer-events:auto;transform:none;text-align:left;max-width:calc(100% - 20px)}.tourcap .nar{font-size:13.5px;line-height:1.5;margin-top:4px}.tourcap .det{font-size:11.5px;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.tourcap .bg{margin:6px 0 0;max-width:none}.tourcap .bg>*{font-size:12px;line-height:1.3}.tourcap b{font-size:16px}.tourcap span{font-size:13px}}
 .boot .abar,.boot .rail{opacity:.45;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.jbm{display:flex;flex-direction:column;align-items:stretch;min-width:64px;max-width:190px;border-radius:7px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.28);cursor:pointer;font-size:12.5px;line-height:1.25;text-align:center;background:#fff}.jbm b{padding:3px 8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jbm b i{font-style:normal;font-weight:400;font-size:10px;opacity:.8;margin-left:3px}.jbm span{padding:2px 8px;color:#212529;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.lvf .jbm,body.rtf .jbm{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -746,7 +747,7 @@ const OLDC=[[0,'#fff9db'],[.3,'#ffe066'],[.5,'#ff922b'],[2/3,'#e8590c'],[.8,'#86
 const JRK={k:['재건축','#7048e8'],r:['재개발','#e8590c'],o:['그 밖(소규모·공공·리모델링 등)','#adb5bd']};window._jbK=new Set((()=>{try{return JSON.parse(localStorage.getItem('krmap_jbk')||'null')}catch(e){return null}})()||['k','r','o']);
 const jbCol=()=>$('jbc').value==='rk'?['match',['get','rk'],'k',JRK.k[1],'r',JRK.r[1],JRK.o[1]]:$('jbc').value==='v'?['match',['get','v'],...JV.flatMap((x,i)=>[i,x[1]]),'#999']:['match',['get','g'],...Object.entries(JG).flatMap(([k,x])=>[k,x[1]]),'#999'];
 L({id:'oldf',type:'fill',source:'old',layout:{visibility:'none'},paint:{'fill-color':['step',['get','r'],...OLDC.flatMap((x,i)=>i?[x[0],x[1]]:[x[1]])],'fill-opacity':['interpolate',['linear'],['zoom'],8,.75,15,.5]}});
-L({id:'jbf',type:'fill',source:'jb',layout:{visibility:'none'},paint:{'fill-color':jbCol(),'fill-opacity':.28}});
+L({id:'jbf',type:'fill',source:'jb',layout:{visibility:'none'},paint:{'fill-color':jbCol(),'fill-opacity':['interpolate',['linear'],['zoom'],12,.28,15,.14]}});
 L({id:'jbl',type:'line',source:'jb',layout:{visibility:'none','line-join':'round'},paint:{'line-color':jbCol(),'line-width':['interpolate',['linear'],['zoom'],zk(8),1,zk(60),2.2]}});
 // 철도·역·역세권
 const RC={ktx:'#b3261e',rail:dark?'#b9c7cd':'#3d4f58'},STS={open:'운행 중',construction:'공사 중',planned:'계획'};
@@ -2703,8 +2704,18 @@ const jbFilter=()=>{const a=jbFilter0(),K=window._jbK,kf=K.size<3?['in',['get','
 const jbApply=async()=>{const on=onId('L_jb');['jbf','jbl','jbn'].forEach(i=>vis(i,on));
 const c=jbCol();map.setPaintProperty('jbf','fill-color',c);map.setPaintProperty('jbl','line-color',c);['jbf','jbl','jbn'].forEach(i=>map.setFilter(i,jbFilter()));
 $('jlg').innerHTML=($('jbc').value==='rk'?Object.values(JRK).map(x=>sw(x[1],x[0])):$('jbc').value==='v'?JV.map(x=>sw(x[1],x[0])):Object.values(JG).map(x=>sw(x[1],x[0]))).join(' ');
-if(on&&!jbD){bst.textContent='정비구역 불러오는 중…';jbD=await fetch('data/jeongbi.json').then(r=>r.json()).catch(()=>({z:[]}));map.getSource('jb').setData(FC(jbD.z.map((z,i)=>({type:'Feature',properties:{i,n:z.n,g:z.g,v:z.v,rk:z.rk||'o'},geometry:{type:'MultiPolygon',coordinates:z.c.map(r=>[r])}}))));bst.textContent=`정비구역 ${jbD.z.length.toLocaleString()}곳 (서울) · 누르면 추진 단계`}};
+if(on&&!jbD){bst.textContent='정비구역 불러오는 중…';jbD=await fetch('data/jeongbi.json').then(r=>r.json()).catch(()=>({z:[]}));map.getSource('jb').setData(FC(jbD.z.map((z,i)=>({type:'Feature',properties:{i,n:z.n,g:z.g,v:z.v,rk:z.rk||'o'},geometry:{type:'MultiPolygon',coordinates:z.c.map(r=>[r])}}))));bst.textContent=`정비구역 ${jbD.z.length.toLocaleString()}곳 (서울) · 누르면 추진 단계`}setTimeout(()=>window._jbLabels&&_jbLabels(),0)};
 window._jbApply=jbApply;
+// 정비구역 이름표(재개발닷컴처럼): 위 칸 = 구역 이름(종류 색), 아래 칸 = 지금 단계. 줌 13.5부터, 화면 안만, 겹치면 큰 구역 먼저
+let jbMk=[],jbMkT=0;const jbPass=z=>{const f=$('jbf').value,K=window._jbK;if(K&&!K.has(z.rk||'o'))return false;return f==='main'?/[rkq]/.test(z.g):f==='small'?z.g==='s':f==='early'?z.v<=1:f==='late'?z.v>=3:true};
+const jbLabels=()=>{jbMk.forEach(m=>m.remove());jbMk=[];if(!jbD||!onId('L_jb')||map.getZoom()<13.5||document.body.classList.contains('touring'))return;
+const b=map.getBounds(),mode=$('jbc').value,col=z=>mode==='rk'?(JRK[z.rk]||JRK.o)[1]:mode==='v'?JV[z.v][1]:JG[z.g][1],box=[];
+const L=jbD.z.map((z,i)=>[z,i]).filter(([z])=>jbPass(z)).map(([z,i])=>[z,i,jbCen(z)]).filter(q=>b.contains(q[2])).sort((x,y)=>(y[0].a||0)-(x[0].a||0));
+for(const [z,i,c] of L){if(jbMk.length>=120)break;const p=map.project(c),w=Math.max(70,Math.min(180,z.n.length*12+16)),r=[p.x-w/2,p.y-38,p.x+w/2,p.y];if(box.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))continue;box.push(r);
+const el=document.createElement('div');el.className='jbm';const cc=col(z),dk=mode==='v'&&z.v<2;el.innerHTML=`<b style="background:${cc};color:${dk?'#212529':'#fff'}">${esc(z.n)}${z.e?'<i>추정</i>':''}</b><span>${esc((z.p||'').replace(/\(.*?\)/g,'').slice(0,14)||JG[z.g][0])}</span>`;
+el.onclick=ev=>{ev.stopPropagation();map.fire('click',{point:map.project(c),lngLat:{lng:c[0],lat:c[1]},originalEvent:{}})};jbMk.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(c).addTo(map))}
+vis('jbn',onId('L_jb')&&map.getZoom()<13.5)};
+map.on('moveend',()=>{clearTimeout(jbMkT);jbMkT=setTimeout(jbLabels,120)});window._jbLabels=jbLabels;
 ['L_jb','jbc','jbf'].forEach(id=>$(id).addEventListener('change',()=>{if(id!=='L_jb')$('L_jb').checked=true;jbApply()}));
 let oldD=null;const oldApply=async()=>{const on=onId('L_old');vis('oldf',on);if(!on)return;if(!oldD){bst.textContent='노후도 불러오는 중…';oldD=await fetch('data/old.json').then(r=>r.json()).catch(()=>null);bst.textContent='';if(!oldD)return}
 const k=+$('oldm').value,CX=oldD.cx,CY=oldD.cy;map.getSource('old').setData(FC(oldD.c.map(c=>({type:'Feature',properties:{r:c[3+k]/c[2],n:c[2],a:c[3+k]},geometry:{type:'Polygon',coordinates:[[[c[0]*CX,c[1]*CY],[(c[0]+1)*CX,c[1]*CY],[(c[0]+1)*CX,(c[1]+1)*CY],[c[0]*CX,(c[1]+1)*CY],[c[0]*CX,c[1]*CY]]]}}))));

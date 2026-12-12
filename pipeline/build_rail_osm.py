@@ -61,7 +61,7 @@ def get1(q):
 
 def fetch():
     cache = os.path.join(ROOT, 'pipeline', '_osm_rail.json')
-    if os.path.exists(cache) and time.time() - os.path.getmtime(cache) < 86400:
+    if os.path.exists(cache) and time.time() - os.path.getmtime(cache) < 86400 * float(os.environ.get('RAIL_OSM_CACHE_DAYS', '1')):
         return json.load(open(cache))
     E = {}; B = boxes()
     for k, (bx, by) in enumerate(B):

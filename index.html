@@ -170,6 +170,9 @@ body.lvf .maplibregl-marker,body.lvf #mlg,body.rtf .maplibregl-marker,body.rtf #
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{height:32px}
 
 /* ── 오른쪽 패널 */
+body.sidec .app{grid-template-columns:minmax(0,1fr) 0}body.sidec .side{visibility:hidden}
+#sideT{flex:none!important;width:30px!important;font-size:18px!important;color:var(--sub)}#sideO{display:none}body.sidec #sideO{display:flex}
+@media(max-width:900px){#sideT,body.sidec #sideO{display:none!important}}
 .side{display:flex;flex-direction:column;height:100%;background:var(--panel);border-left:1px solid var(--edge);overflow:hidden}
 .tabs{display:flex;flex:none;padding:0 6px;border-bottom:1px solid var(--edge)}
 .tabs button,.tabs button:hover{flex:1;height:56px;min-width:0;padding:0;border:0;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;font-size:11.5px;color:var(--sub)}
@@ -359,7 +362,7 @@ body.touring .app{grid-template-columns:minmax(0,1fr)}body.touring .fig{inset:0!
 <p>가격·변동·저평가는 국토부 실거래가 12개월, 통근은 운행 중 노선 역 연결망 추정, 민감도는 한국부동산원 시군구 아파트 매매지수(지난 고점·저점)로 계산합니다. 6개월·연초 대비는 월별 3.3㎡당 중앙값을 거래 수로 가중 평균해 앞뒤 3개월 묶음끼리 견준 값이라, 각 묶음 매매가 2건 이상인 단지만 나옵니다.</p></div>
 <div class="rank" id="rank" hidden role="region" aria-label="지금 화면 단지 순위"><div class="hd"><b id="rkT">순위</b><span class="seg"><button data-o="d" class="on">높은 순</button><button data-o="a">낮은 순</button></span><button class="x" id="rkX" aria-label="순위 닫기"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div><ol id="rkL"></ol><div class="ft" id="rkF"></div></div>
 <div class="rail" id="rail" role="toolbar" aria-label="빠른 켜고 끄기">
-<button class="mob" id="moptB" aria-label="배경지도·건물 보기 설정"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>지도</span></button>
+<button id="sideO" title="오른쪽 메뉴 펼치기" aria-label="오른쪽 메뉴 펼치기"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>메뉴</span></button><button class="mob" id="moptB" aria-label="배경지도·건물 보기 설정"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>지도</span></button>
 <button id="rkB" aria-pressed="false" title="지금 화면 단지 순위"><svg class="ic" aria-hidden="true"><use href="#i-rank"/></svg><span>순위</span></button><button data-g="apt"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg><span>단지</span></button><button id="tourQ" title="임장 코스: 단지를 고르면 시작"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span>임장</span></button><button data-g="tr"><svg class="ic" aria-hidden="true"><use href="#i-radius"/></svg><span>교통</span></button><button data-g="sub"><svg class="ic" aria-hidden="true"><use href="#i-train"/></svg><span>지하철</span></button><button data-g="bus"><svg class="ic" aria-hidden="true"><use href="#i-bus"/></svg><span>버스</span></button><button data-g="edu"><svg class="ic" aria-hidden="true"><use href="#i-school"/></svg><span>학군</span></button><button data-g="jb"><svg class="ic" aria-hidden="true"><use href="#i-crane"/></svg><span>규제·정비</span></button><button data-l="osr"><svg class="ic" aria-hidden="true"><use href="#i-road"/></svg><span>도로</span></button><button data-g="lbl"><svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg><span>이름</span></button>
 <div id="rgPop" class="rgp" hidden></div></div>
 <div class="zoom"><div class="g"><button id="myb" title="지금 내 위치로 이동" aria-label="내 위치"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg></button><button id="msb" title="지도에서 점을 차례로 눌러 거리 재기" aria-label="거리 재기"><svg class="ic" aria-hidden="true"><use href="#i-ruler"/></svg></button></div><div class="g"><button id="zi" class="zg" aria-label="확대"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button><button id="zo" class="zg" aria-label="축소"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button id="zr" title="전국 보기" aria-label="전국 보기"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg></button></div></div>
@@ -369,7 +372,7 @@ body.touring .app{grid-template-columns:minmax(0,1fr)}body.touring .fig{inset:0!
 </div>
 <aside class="side" id="side">
 <nav class="tabs" role="tablist" aria-label="패널">
-<button role="tab" data-t="lay" class="on"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>지도</button><button role="tab" data-t="apt"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg>아파트</button><button role="tab" data-t="find"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>후보지</button><button role="tab" data-t="me"><svg class="ic" aria-hidden="true"><use href="#i-bookmark"/></svg>내 장소</button><button role="tab" data-t="about"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>안내</button>
+<button id="sideT" title="오른쪽 메뉴 접기" aria-label="오른쪽 메뉴 접기">›</button><button role="tab" data-t="lay" class="on"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>지도</button><button role="tab" data-t="apt"><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg>아파트</button><button role="tab" data-t="find"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>후보지</button><button role="tab" data-t="me"><svg class="ic" aria-hidden="true"><use href="#i-bookmark"/></svg>내 장소</button><button role="tab" data-t="about"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>안내</button>
 </nav>
 <div class="panes">
 <section class="pane on" data-p="lay"><h2 class="ph">지도에 표시할 것</h2>
@@ -605,7 +608,7 @@ window.open('https://github.com/bummagic/bummap/new/main?filename=vwkey.js&value
 </aside>
 </div>
 
-<script>{const $=id=>document.getElementById(id),side=$('side'),tabs=[...side.querySelectorAll('.tabs button')],panes=[...side.querySelectorAll('.pane')],mob=()=>matchMedia('(max-width:900px)').matches;
+<script>{const $=id=>document.getElementById(id),side=$('side'),tabs=[...side.querySelectorAll('.tabs button[data-t]')],panes=[...side.querySelectorAll('.pane')],mob=()=>matchMedia('(max-width:900px)').matches;
 const card=$('infoCard'),info=$('info'),mo=$('mopt');
 const show=t=>{tabs.forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-selected',b.dataset.t===t)});panes.forEach(p=>p.classList.toggle('on',p.dataset.p===t))};
 tabs.forEach(b=>b.onclick=()=>{const was=b.classList.contains('on');show(b.dataset.t);mo.classList.remove('open');if(mob()){side.classList.toggle('open',!(was&&side.classList.contains('open')));if(side.classList.contains('open'))card.hidden=true}});
@@ -759,7 +762,7 @@ setTimeout(()=>fetch('data/rail_osm.json').then(r=>r.ok?r.json():null).then(J=>{
 map.getSource('rail').setData(FC(rail.map((r,i)=>({type:'Feature',properties:{i,n:r.n,k:r.k,s:r.s,c:r.k==='m'?r.c:RC[r.k]},geometry:{type:'MultiLineString',coordinates:r.l}}))))}).catch(()=>{}),1500);
 S('st',FC(sts.map((d,i)=>pt([d[1],d[2]],{i,n:d[0],t:d[3]}))));
 const ring=(c,m)=>{const R=[],k=m/111320,kx=k/Math.cos(c[1]*Math.PI/180);for(let a=0;a<=48;a++){const t=a/48*2*Math.PI;R.push([c[0]+kx*Math.cos(t),c[1]+k*Math.sin(t)])}return R};
-S('ys',EMPTY);let ysF=0;window._ysFill=()=>{if(ysF)return;ysF=1;map.getSource('ys').setData(FC(sts.flatMap(d=>[500,1000].map(m=>({type:'Feature',properties:{m},geometry:{type:'Polygon',coordinates:[ring([d[1],d[2]],m)]}})))))};
+S('ys',EMPTY);let ysF=0,ysF2=0;window._ysFill=()=>{if(ysF)return;if(map.getZoom()<11.5){if(!ysF2){ysF2=1;map.on('zoomend',()=>{if(!ysF&&map.getZoom()>=11.5)window._ysFill()})}return}ysF=1;/* 역세권 원(minzoom 12.6)은 확대했을 때 만듦 — 첫 화면에서 2,400개 원 계산을 뺌 */map.getSource('ys').setData(FC(sts.flatMap(d=>[500,1000].map(m=>({type:'Feature',properties:{m},geometry:{type:'Polygon',coordinates:[ring([d[1],d[2]],m)]}})))))};
 L({id:'ysf',type:'fill',source:'ys',minzoom:12.6,filter:['==',['get','m'],500],layout:{visibility:'none'},paint:{'fill-color':'#2563eb','fill-opacity':.035}});
 L({id:'ysl',type:'line',source:'ys',minzoom:12.6,layout:{visibility:'none'},paint:{'line-color':'#2563eb','line-opacity':['match',['get','m'],500,.5,.35],'line-width':1,'line-dasharray':[3,2.5]}});
 const rw=['interpolate',['linear'],['zoom'],zk(1),1.4,zk(8),2.4,zk(60),4];
@@ -979,19 +982,22 @@ const wmin=dk=>Math.max(1,Math.round(dk*1.2*15)),wTxt=dk=>dk<=2.5?` <small class
 const ymdS=x=>x?`${String(x).slice(2,4)}.${String(x).slice(4,6)}.${String(x).slice(6,8)}`:'';
 let aptD=null,aptP=null;
 // 가까운 점 찾기(0.02° 칸 색인) → [번호, 거리km]
-const nearIdx=(pts,lonOf,latOf)=>{const G=new Map();pts.forEach((p,i)=>{const k=Math.floor(latOf(p)/.02)+'_'+Math.floor(lonOf(p)/.02);if(!G.has(k))G.set(k,[]);G.get(k).push(i)});
-return (lon,lat,R=3)=>{let bi=-1,bd=1e9;const a0=Math.floor(lat/.02),o0=Math.floor(lon/.02);for(let r=0;r<=R;r++){for(let a=a0-r;a<=a0+r;a++)for(let o=o0-r;o<=o0+r;o++){if(Math.max(Math.abs(a-a0),Math.abs(o-o0))!==r)continue;for(const i of G.get(a+'_'+o)||[]){const d=km([lon,lat],[lonOf(pts[i]),latOf(pts[i])]);if(d<bd){bd=d;bi=i}}}if(bi>=0&&bd<r*1.5)break}return [bi,bd]}};
-const aptLoad=()=>aptP||(aptP=(async()=>{bst.textContent='아파트 실거래가 불러오는 중…';const d=await fetch('data/apt.json').then(r=>r.json()).catch(()=>null);bst.textContent='';if(!d)return null;document.querySelectorAll('.aptRng').forEach(e=>e.textContent=`${d.from.slice(0,4)}.${d.from.slice(4)}~${d.to.slice(0,4)}.${d.to.slice(4)}${d.ref?' · '+d.ref.slice(5).replace('-','.')+' 갱신':''}`);
-const fu=await fetch('data/future.json').then(r=>r.json()).catch(()=>({s:[]}));window._fut=fu;
+// 빠르게(2026-12-13): 칸 열쇠를 숫자로, 점이 적으면(2,500곳 이하: KTX역·터미널 등) 칸 고리 대신 전부 비교 — 시세 켤 때 단지 3.9만 곳 × 40고리 탐색이 수 초 걸렸음
+const nearIdx=(pts,lonOf,latOf)=>{const X=new Float64Array(pts.length),Y=new Float64Array(pts.length);pts.forEach((p,i)=>{X[i]=lonOf(p);Y[i]=latOf(p)});const n=pts.length;
+if(n<=2500)return (lon,lat,R=3)=>{let bi=-1,bd=1e18;const lim=(R+1)*.02*111.2*1.5;for(let i=0;i<n;i++){const dx=(lon-X[i])*88.8,dy=(lat-Y[i])*111.2,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}bd=Math.sqrt(bd);return bi>=0&&bd<=lim?[bi,bd]:[-1,1e9]};
+const G=new Map();for(let i=0;i<n;i++){const k=Math.floor(Y[i]/.02)*100000+Math.floor(X[i]/.02);let g=G.get(k);if(!g)G.set(k,g=[]);g.push(i)}
+return (lon,lat,R=3)=>{let bi=-1,bd=1e9;const a0=Math.floor(lat/.02),o0=Math.floor(lon/.02);for(let r=0;r<=R;r++){for(let a=a0-r;a<=a0+r;a++)for(let o=o0-r;o<=o0+r;o++){if(Math.max(Math.abs(a-a0),Math.abs(o-o0))!==r)continue;const g=G.get(a*100000+o);if(!g)continue;for(const i of g){const dx=(lon-X[i])*88.8,dy=(lat-Y[i])*111.2,d=Math.sqrt(dx*dx+dy*dy);if(d<bd){bd=d;bi=i}}}if(bi>=0&&bd<r*1.5)break}return [bi,bd]}};
+const aptLoad=()=>aptP||(aptP=(async()=>{const PF={};['apt_esch','commute','future','sens','shop_big','terminal'].forEach(k=>PF[k]=fetch('data/'+k+'.json').then(r=>r.ok?r.json():null).catch(()=>null));getJ('hg','data/hagwon_grid.json');/* 빠르게: 함께 쓰는 자료를 처음에 한꺼번에 받기 시작 */bst.textContent='아파트 실거래가 불러오는 중…';const d=await fetch('data/apt.json').then(r=>r.json()).catch(()=>null);bst.textContent='';if(!d)return null;document.querySelectorAll('.aptRng').forEach(e=>e.textContent=`${d.from.slice(0,4)}.${d.from.slice(4)}~${d.to.slice(0,4)}.${d.to.slice(4)}${d.ref?' · '+d.ref.slice(5).replace('-','.')+' 갱신':''}`);
+const fu=await PF.future.then(x=>x??Promise.reject(0)).catch(()=>({s:[]}));window._fut=fu;
 const opn=(st,k)=>(st[4]||[]).some(j=>RAIL[j]&&RAIL[j].s==='open'&&(k==='m'?RAIL[j].k==='m':RAIL[j].k!=='m')),mI=sts.map((x,i)=>i).filter(i=>opn(sts[i],'m')),nS0=nearIdx(mI,i=>sts[i][1],i=>sts[i][2]),nS=(x,y)=>{const [i,v]=nS0(x,y);return [i>=0?mI[i]:-1,v]},nF=nearIdx(fu.s,p=>p[2],p=>p[1]),es=edu.s.filter(x=>x[1][0]==='e'),nE=nearIdx(es,p=>p[3]/1e5,p=>p[2]/1e5);
 d.a.forEach(a=>{const [si,sd]=nS(a[1],a[2]),[fi,fd]=nF(a[1],a[2]),[ei,ed]=nE(a[1],a[2],2);a.st=[si,sd];a.fu=[fi,fd];a.dg=dongOf(a[1],a[2]);a.el=[ei>=0?es[ei]:null,ed];
 const M=a[13]||[],blk=(i0,i1,c,n)=>{let s=0,w=0;for(let i=i0;i<=i1&&i<M.length;i++){if(M[i][c]){s+=M[i][c]*M[i][n];w+=M[i][n]}}return [w?s/w:0,w]},L=M.length-1,b4=blk(L-2,L,0,1),b2=blk(L-8,L-6,0,1),b1=blk(0,2,0,1),pj=blk(0,L,2,3);
 a.g6=b4[1]>=2&&b2[1]>=2?Math.round((b4[0]/b2[0]-1)*1000)/10:null;a.g12=b4[1]>=2&&b1[1]>=2&&L>=8?Math.round((b4[0]/b1[0]-1)*1000)/10:null;a.pj=pj[1]>=2?Math.round(pj[0]):null});
 // 배정 초등학교: 한국교육시설안전원 학구도(초등학교 통학구역, data/apt_esch.json) — 단지 대표점이 들어가는 통학구역의 학교. 있으면 '가까운 초등학교' 대신 씀(a.elA), 가장 가까운 학교는 a.eln
-{const ES=await fetch('data/apt_esch.json').then(r=>r.json()).catch(()=>null);window._esch=ES;if(ES){const so=i=>{const t=ES.s[i];return [t[0],'e',Math.round(t[2]*1e5),Math.round(t[1]*1e5)]};
+{const ES=await PF.apt_esch.then(x=>x??Promise.reject(0)).catch(()=>null);window._esch=ES;if(ES){const so=i=>{const t=ES.s[i];return [t[0],'e',Math.round(t[2]*1e5),Math.round(t[1]*1e5)]};
 d.a.forEach(a=>{const v=ES.a[a[0]+'|'+a[5]];if(!v)return;const E=v[0].map(so).map(o=>[o,km([a[1],a[2]],xy(o))]).sort((x,y)=>x[1]-y[1]);a.es={e:E,jn:v[1],j:v[2].map(so).map(o=>[o,km([a[1],a[2]],xy(o))]).sort((x,y)=>x[1]-y[1]),b:(v[3]||[]).map(so)};a.eln=a.el;if(E.length){a.el=E[0];a.elA=1}})}}
 // 지하철(전철·도시철도)이 없는 시는 '가까운 역' 대신 가까운 KTX역과 버스터미널(고속·시외)을 보여 줌
-{const tm=await fetch('data/terminal.json').then(r=>r.json()).catch(()=>({t:[]}));window._term=tm;
+{const tm=await PF.terminal.then(x=>x??Promise.reject(0)).catch(()=>({t:[]}));window._term=tm;
 const cityK=c=>{if(/^(11|2[1-6]|29)/.test(c))return c.slice(0,2);const m=c.slice(0,5),r=(MUNI[m]||'').match(/^(\S+?시)\S+구$/);return r?c.slice(0,2)+r[1]:m};
 const MK=new Set();sts.forEach(st=>{if(!opn(st,'m'))return;const i=dongOf(st[1],st[2]);if(i>=0)MK.add(cityK(fs[i].properties.code))});
 // KTX역(2026.9 KTX·SRT 통합 뒤 수서·동탄·평택지제 포함): 고속철도역 + KTX 노선이 서는 역 + 기존선 KTX 정차역(서대전·계룡·논산·행신, 중앙선 KTX-이음 원주·제천·단양)
@@ -1006,11 +1012,11 @@ for(let x=a0-2;x<=a0+2;x++)for(let y=o0-2;y<=o0+2;y++)for(const i of G.get(x+'_'
 const v=(dk<=.5?1:dk<=1?.6:.3)*futW(f)*(f[9]||.7)*(f[7]?.8:1),ln=f[0]||f[6]||String(f[3]);if(!c.has(ln)||c.get(ln)[0]<v)c.set(ln,[v,i,dk]);if(dk<=1&&f[8]&&(!fy||f[8]<fy))fy=f[8]}
 const L=[...c.values()].sort((x,y)=>y[0]-x[0]);a.hs=L.length?Math.round(100*Math.min(1,L[0][0]+.3*L.slice(1,3).reduce((t,x)=>t+x[0],0))):0;a.hl=L.slice(0,3);a.fy=fy})}
 // ── 추가 지표: 통근 시간(역 연결망 추정)·지역 시세 민감도(한국부동산원 지수)·동네 대비 가격·입지·연식 대비 가격·거래량 증감·전세 6개월 변동
-const [cmt,sen,hgd,shb]=await Promise.all([fetch('data/commute.json').then(r=>r.json()).catch(()=>null),fetch('data/sens.json').then(r=>r.json()).catch(()=>null),getJ('hg','data/hagwon_grid.json'),fetch('data/shop_big.json').then(r=>r.json()).catch(()=>null)]);window._shb=shb;
+const [cmt,sen,hgd,shb]=await Promise.all([PF.commute.then(x=>x??Promise.reject(0)).catch(()=>null),PF.sens.then(x=>x??Promise.reject(0)).catch(()=>null),getJ('hg','data/hagwon_grid.json'),PF.shop_big.then(x=>x??Promise.reject(0)).catch(()=>null)]);window._shb=shb;
 window._cmt=cmt;window._sen=sen;
 {const SG=new Map();sts.forEach((s,i)=>{const k=Math.floor(s[2]/.02)+'_'+Math.floor(s[1]/.02);if(!SG.has(k))SG.set(k,[]);SG.get(k).push(i)});
-const HG=new Map();if(hgd)hgd.g.forEach(c=>HG.set(c[0]+'_'+c[1],c));
-const hgCnt=(lng,lat)=>{if(!hgd)return null;const [L0,O0,DL,DO]=hgd.o,ix=Math.floor((lng-O0)/DO),iy=Math.floor((lat-L0)/DL);let n=0;for(let x=ix-5;x<=ix+5;x++)for(let y=iy-5;y<=iy+5;y++){const c=HG.get(x+'_'+y);if(!c)continue;if(Math.hypot((O0+(x+.5)*DO-lng)*88.8,(L0+(y+.5)*DL-lat)*111.2)<=1)n+=c[2]+c[3]}return n};
+const HG=new Map();if(hgd)hgd.g.forEach(c=>HG.set(c[0]*100000+c[1],c));
+const hgCnt=(lng,lat)=>{if(!hgd)return null;const [L0,O0,DL,DO]=hgd.o,ix=Math.floor((lng-O0)/DO),iy=Math.floor((lat-L0)/DL);let n=0;for(let x=ix-5;x<=ix+5;x++)for(let y=iy-5;y<=iy+5;y++){const c=HG.get(x*100000+y);if(!c)continue;if(Math.hypot((O0+(x+.5)*DO-lng)*88.8,(L0+(y+.5)*DL-lat)*111.2)<=1)n+=c[2]+c[3]}return n};
 const NAT=sen&&sen.r['00000'],SR=c=>{if(!sen)return null;const al=sen.alias[c],r=sen.r[c]&&sen.r[c][7]!=null?[c,0]:al&&sen.r[al]?[al,1]:sen.r[c]?[c,0]:sen.r[c.slice(0,4)+'0']?[c.slice(0,4)+'0',2]:sen.r[c.slice(0,2)+'000']?[c.slice(0,2)+'000',3]:null;return r};
 const SC=new Map(),sObj=c=>{if(SC.has(c))return SC.get(c);const m=SR(c);let o=null;if(m){const x=sen.r[m[0]],now=x[7]!=null?x[7]:x[25];
 const sd=m[0].slice(2)==='000'?null:sen.r[m[0].slice(0,2)+'000'],ct=x[1]?sen.r[m[0].slice(0,4)+'0']:null;
@@ -1616,7 +1622,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612130221';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612130232';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -2165,6 +2171,9 @@ try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),9000);const j=awa
 const r=j.routes&&j.routes[0];if(!r)throw 0;msR={d:r.distance,t:r.duration,legs:r.legs};let c=0;const lab=msP.map((p,i)=>{if(i)c+=r.legs[i-1].distance;return pt(p,{t:i?`${i+1} · ${dkm(c/1000)}`:'1 출발'})});put(r.geometry.coordinates,lab);msUI()}
 catch(e){if(my!==msSeq)return;msBox.insertAdjacentHTML('beforeend','<div style="color:#c92a2a;font-size:11.5px">길을 찾지 못했습니다(경로 서버 응답 없음) — 직선으로 표시</div>')}};
 $('msb').onclick=()=>{msOn=!msOn;$('msb').classList.toggle('on',msOn);fig.classList.toggle('picking',msOn);msP=[];msBox.style.display=msOn?'block':'none';if(msOn)msDraw();else{msSeq++;map.getSource('msr').setData(EMPTY);bst.textContent=''}};
+// 오른쪽 메뉴 접기(넓은 화면): 접으면 지도가 화면 전체, 상태 기억
+{const b=$('sideT'),set=c=>{document.body.classList.toggle('sidec',c);try{localStorage.setItem('krmap_sidec',c?'1':'')}catch(e){}requestAnimationFrame(()=>map.resize())};
+let c0=false;try{c0=localStorage.getItem('krmap_sidec')==='1'}catch(e){}if(c0)set(true);b.onclick=()=>set(true);$('sideO').onclick=()=>set(false)}
 window._msr=e=>{if(!msOn)return false;msP.push([e.lngLat.lng,e.lngLat.lat]);msDraw();return true};
 // 첫 점을 찍은 뒤 다음 점까지 늘어나는 미리보기 선(마우스 따라, 터치 화면은 지도 가운데 십자 표시까지) + 그 구간 직선거리·누적
 S('msrv',EMPTY);L({id:'msrvl',type:'line',source:'msrv',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#e03131','line-width':2.5,'line-opacity':.85,'line-dasharray':[1.5,1.2]}});

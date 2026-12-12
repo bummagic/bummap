@@ -2166,6 +2166,16 @@ const r=j.routes&&j.routes[0];if(!r)throw 0;msR={d:r.distance,t:r.duration,legs:
 catch(e){if(my!==msSeq)return;msBox.insertAdjacentHTML('beforeend','<div style="color:#c92a2a;font-size:11.5px">길을 찾지 못했습니다(경로 서버 응답 없음) — 직선으로 표시</div>')}};
 $('msb').onclick=()=>{msOn=!msOn;$('msb').classList.toggle('on',msOn);fig.classList.toggle('picking',msOn);msP=[];msBox.style.display=msOn?'block':'none';if(msOn)msDraw();else{msSeq++;map.getSource('msr').setData(EMPTY);bst.textContent=''}};
 window._msr=e=>{if(!msOn)return false;msP.push([e.lngLat.lng,e.lngLat.lat]);msDraw();return true};
+// 첫 점을 찍은 뒤 다음 점까지 늘어나는 미리보기 선(마우스 따라, 터치 화면은 지도 가운데 십자 표시까지) + 그 구간 직선거리·누적
+S('msrv',EMPTY);L({id:'msrvl',type:'line',source:'msrv',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#e03131','line-width':2.5,'line-opacity':.85,'line-dasharray':[1.5,1.2]}});
+L({id:'msrvt',type:'symbol',source:'msrv',filter:['==',['geometry-type'],'Point'],layout:{'text-field':['get','t'],'text-size':11,'text-font':['Noto Sans Medium'],'text-offset':[0,-1.3],'text-max-width':30,'text-allow-overlap':true},paint:{'text-color':'#c92a2a','text-halo-color':'#fff','text-halo-width':2}});
+{const touch=matchMedia('(hover: none)').matches,cross=document.createElement('div');cross.style.cssText='position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;z-index:5;display:none;background:linear-gradient(#e03131,#e03131) center/2px 100% no-repeat,linear-gradient(#e03131,#e03131) center/100% 2px no-repeat';fig.appendChild(cross);
+const rub=q=>{if(!msOn||!msP.length||!q){map.getSource('msrv').setData(EMPTY);return}const a=msP[msP.length-1],d=km(a,q),tot=msP.reduce((t,p,i)=>i?t+km(msP[i-1],p):0,0)+d;map.getSource('msrv').setData(FC([{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:[a,q]}},pt(q,{t:`+${dkm(d)} · 직선 합계 ${dkm(tot)}`})]))};
+map.on('mousemove',e=>{if(!touch)rub(msOn?[e.lngLat.lng,e.lngLat.lat]:null)});map.on('mouseout',()=>{if(!touch)rub(null)});
+if(touch)map.on('move',()=>{if(msOn){const c=map.getCenter();rub([c.lng,c.lat])}});
+const _b=$('msb').onclick;$('msb').onclick=()=>{_b();cross.style.display=msOn&&touch?'block':'none';rub(null);if(msOn&&touch&&!window._msTip){window._msTip=1;bst.textContent='점을 누르거나, 지도를 움직여 가운데 십자를 맞춘 뒤 다음 점을 누르세요'}};
+const _r=window._msr;window._msr=e=>{const r=_r(e);if(r){if(touch){const c=map.getCenter();rub([c.lng,c.lat])}else rub([e.lngLat.lng,e.lngLat.lat])}return r};
+const _d=msDraw;}
 // ── 지도 위 시세 막대·빠른 켜기·지역 경로
 function aptBarSync(){const on=onId('L_apt'),k=$('aptc').value;try{railSync()}catch(e){}$('abar').classList.toggle('on',on);$('abT').classList.toggle('on',on);$('abT').setAttribute('aria-pressed',on);
 document.querySelectorAll('#abM button[data-k]').forEach(b=>b.classList.toggle('on',on&&b.dataset.k===k));const q5=['pm','jm','p','j','g','h'].includes(k);$('abMore').classList.toggle('on',on&&!q5);$('abMore').textContent=on&&!q5?MLT[k]+' ▾':'지표 더보기 ▾';

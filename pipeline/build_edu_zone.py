@@ -187,8 +187,16 @@ def main():
                 jn = jn or z['n']; jj += [x for x in sc if x not in jj]
             else:
                 e += [x for x in sc if x not in e]
+        # 단지 대표점에서 150m 안에 다른 통학구역이 걸치면(큰 단지는 동마다 다를 수 있음) 그 학교도 적어 둠
+        bb = []
+        if e:
+            Q = P.buffer(0.0016)
+            for gi in tree.query(Q):
+                gi = int(gi); z = Z[gi]
+                if z['k'] == '1' or '공동' in z['n'] or geoms[gi].contains(P) or not geoms[gi].intersects(Q): continue
+                bb += [x for x in (sid(t) for t in z['s'] if t[1] is not None) if x not in e and x not in bb]
         if e or jj:
-            hit += 1; out[f'{a[0]}|{a[5]}'] = [e, jn, [x for x in jj if x not in e]]
+            hit += 1; out[f'{a[0]}|{a[5]}'] = [e, jn, [x for x in jj if x not in e]] + ([bb] if bb else [])
     json.dump({'ref': ref, 'src': zn, 's': S, 'a': out}, open(os.path.join(ROOT, 'data', 'apt_esch.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print(f'단지 {n} 중 배정 초등학교 찾음 {hit} · 공동통학구역 안 {sum(1 for v in out.values() if v[2])}', flush=True)
 

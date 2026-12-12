@@ -165,26 +165,32 @@ def main():
         b = G.bounds; e = idx.setdefault(z['sd'], list(b))
         idx[z['sd']] = [min(e[0], b[0]), min(e[1], b[1]), max(e[2], b[2]), max(e[3], b[3])]
     json.dump({'ref': ref, 'src': zn, 'b': {k: [round(v, 4) for v in b] for k, b in idx.items()}}, open(os.path.join(od, 'index.json'), 'w'), ensure_ascii=False)
-    # 단지 → 배정 초등학교
-    tree = STRtree(geoms); out = {}; hit = 0; n = 0
+    # 단지 → 배정 초등학교 (학구분류 0=통학구역, 1=공동통학구역)
+    tree = STRtree(geoms); S = []; SI = {}; out = {}; hit = 0; n = 0
+    def sid(t):
+        k = (t[0], t[1], t[2])
+        if k not in SI: SI[k] = len(S); S.append([t[0], t[1], t[2]])
+        return SI[k]
     for ln_ in open(os.path.join(ROOT, 'data', 'apt.json'), encoding='utf-8'):
         ln_ = ln_.strip().rstrip(',')
         if not ln_.startswith('["'): continue
         try: a = json.loads(ln_)
         except Exception: continue
         if not isinstance(a[1], (int, float)): continue
-        n += 1; P = Point(a[1], a[2]); res = []
+        n += 1; P = Point(a[1], a[2]); e = []; jn = ''; jj = []
         for gi in tree.query(P):
             gi = int(gi)
-            if geoms[gi].contains(P):
-                z = Z[gi]; joint = 1 if ('공동' in z['k'] or z['k'] in ('2', '02')) else 0
-                for s in z['s']:
-                    if s[1] is None: continue
-                    if not any(t[0] == s[0] for t in res): res.append([s[0], s[1], s[2], joint])
-        if res:
-            hit += 1; out[f'{a[0]}|{a[5]}'] = res
-    json.dump({'ref': ref, 'a': out}, open(os.path.join(ROOT, 'data', 'apt_esch.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(f'단지 {n} 중 배정 초등학교 찾음 {hit}', flush=True)
+            if not geoms[gi].contains(P): continue
+            z = Z[gi]; joint = z['k'] == '1' or '공동' in z['n'] or '광역' in z['n']
+            sc = [sid(t) for t in z['s'] if t[1] is not None]
+            if joint:
+                jn = jn or z['n']; jj += [x for x in sc if x not in jj]
+            else:
+                e += [x for x in sc if x not in e]
+        if e or jj:
+            hit += 1; out[f'{a[0]}|{a[5]}'] = [e, jn, [x for x in jj if x not in e]]
+    json.dump({'ref': ref, 'src': zn, 's': S, 'a': out}, open(os.path.join(ROOT, 'data', 'apt_esch.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    print(f'단지 {n} 중 배정 초등학교 찾음 {hit} · 공동통학구역 안 {sum(1 for v in out.values() if v[2])}', flush=True)
 
 if __name__ == '__main__':
     main()

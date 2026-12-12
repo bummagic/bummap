@@ -207,6 +207,19 @@ def match_line(nd, adj, grid, line):
         out.append(cur)
     return out, on_len, tot
 
+def despike(l):
+    """앞뒤로 꺾이는 점(선로 붙이기 경계에서 되돌아가는 가시)을 지움 — 두 구간 방향 코사인 < -0.3"""
+    def V(a, b): return ((b[0] - a[0]) * 88.8, (b[1] - a[1]) * 111.2)
+    ch = True
+    while ch and len(l) > 2:
+        ch = False; o = [l[0]]; i = 1
+        while i < len(l) - 1:
+            a, b, c = o[-1], l[i], l[i + 1]; v1, v2 = V(a, b), V(b, c); n1, n2 = math.hypot(*v1), math.hypot(*v2)
+            if n1 > 1e-6 and n2 > 1e-6 and (v1[0] * v2[0] + v1[1] * v2[1]) / n1 / n2 < -0.3: ch = True; i += 1; continue
+            o.append(b); i += 1
+        o.append(l[-1]); l = o
+    return l
+
 def main():
     rail = json.load(open(os.path.join(ROOT, 'data', 'rail.json')))
     only = set(sys.argv[1:])
@@ -226,7 +239,7 @@ def main():
             L += o; on += a; tot += b
         m = on / tot if tot else 0
         L = [[[round(p[0], 5), round(p[1], 5)] for p in dp(l)] for l in L if len(l) > 1]
-        res[r['n']] = {'l': L, 'm': round(m, 3)}
+        res[r['n']] = {'l': [despike(x) for x in L], 'm': round(m, 3)}
         print(f"{r['n']}: 선로 {m*100:.0f}% · 점 {sum(len(l) for l in L)} · {time.time()-t0:.1f}s", flush=True)
     out = {'ref': datetime.date.today().isoformat(), 'src': 'OpenStreetMap 철도 선로(ODbL), 기준선 kr-rail-map', 'L': res}
     json.dump(out, open(os.path.join(ROOT, 'data', 'rail_osm.json'), 'w'), ensure_ascii=False, separators=(',', ':'))

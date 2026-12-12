@@ -21,10 +21,10 @@ SIDO = ['11', '12', '26', '27', '28', '30', '31', '36', '41', '43', '44', '47', 
 CSIDO = ['11', '12', '26', '27', '28', '30', '31', '36', '41', '43', '44', '47', '48', '49', '51', '52']  # 어린이집포털(제주 49)
 
 
-def get(url, data=None, tries=3):
+def get(url, data=None, tries=3, ref=None):
     for k in range(tries):
         try:
-            req = urllib.request.Request(url, data=urllib.parse.urlencode(data).encode() if data else None, headers=UA)
+            req = urllib.request.Request(url, data=urllib.parse.urlencode(data).encode() if data else None, headers=dict(UA, **({'Referer': ref} if ref else {})))
             with OP.open(req, timeout=180) as r:
                 return r.read()
         except Exception as e:
@@ -80,13 +80,15 @@ def daycare():
         got = None
         for back in (0, 1):                                                       # 지난달이 아직 없으면 그 전달
             dd = (d.replace(day=1) - datetime.timedelta(days=1)) if back else d
-            f = {'flag': 'crInfo', 'std_condi': 'Y', 'sido': sd, 'sigun': '', 'wkyear': str(dd.year), 'wkmonth': '%02d' % dd.month, 'offset': '', 'limit': '10'}
-            h = dec(get(base + 'StatCrInfoResult.jsp', f))
+            t0 = datetime.date.today()
+            f = {'S_SAVENAME': '', 'flagType': '', 'flag': 'crInfo', 'exlChk': '', 'currYear': str(t0.year), 'currMon': '%02d' % t0.month, 'std_condi': 'Y', 'wkyear': str(dd.year), 'wkmonth': '%02d' % dd.month, 'sido': sd, 'sigun': ''}
+            h = dec(get(base + 'StatCrInfoResult.jsp', f, ref='https://info.childcare.go.kr/info_html5/oais/openapi/OpenApiInfoSl.jsp'))
             m = re.search(r'총\s*건수\s*:\s*([\d,]+)', h)
             if not m: print('  ', sd, dd, re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', h))[:300], flush=True)
             n = int(m.group(1).replace(',', '')) if m else 0
             if n:
-                f.update({'total': str(n), 'exlChk': 'Y'}); got = (get(base + 'StatCrInfoExcel.jsp', f), dd); break
+                g = {'flag': 'crInfo', 'std_condi': 'Y', 'sido': sd, 'sigun': '', 'wkyear': f['wkyear'], 'wkmonth': f['wkmonth'], 'total': str(n), 'offset': '', 'limit': '10', 'exlChk': 'Y'}
+                got = (get(base + 'StatCrInfoExcel.jsp', g, ref=base + 'StatCrInfoResult.jsp'), dd); break
         if not got:
             print('어린이집', sd, '자료 없음', flush=True); continue
         b, dd = got; ym = ym or dd

@@ -754,6 +754,9 @@ L({id:'jbl',type:'line',source:'jb',layout:{visibility:'none','line-join':'round
 // 철도·역·역세권
 const RC={ktx:'#b3261e',rail:dark?'#b9c7cd':'#3d4f58'},STS={open:'운행 중',construction:'공사 중',planned:'계획'};
 S('rail',FC(rail.map((r,i)=>({type:'Feature',properties:{i,n:r.n,k:r.k,s:r.s,c:r.k==='m'?r.c:RC[r.k]},geometry:{type:'MultiLineString',coordinates:r.l}}))));
+// 지하철 노선을 OSM 실제 선로에 맞춘 선(data/rail_osm.json, build_rail_osm.py·rail-osm.yml)으로 바꿔 그림 — 노선 이름이 같고 선로로 그린 비율 50% 이상일 때만(없으면 원래 선)
+setTimeout(()=>fetch('data/rail_osm.json').then(r=>r.ok?r.json():null).then(J=>{if(!J||!J.L)return;let n=0;rail.forEach(r=>{const o=r.k==='m'&&J.L[r.n];if(o&&o.m>=.5&&o.l&&o.l.length){r.l=o.l;n++}});if(!n)return;window._railOsm=n;
+map.getSource('rail').setData(FC(rail.map((r,i)=>({type:'Feature',properties:{i,n:r.n,k:r.k,s:r.s,c:r.k==='m'?r.c:RC[r.k]},geometry:{type:'MultiLineString',coordinates:r.l}}))))}).catch(()=>{}),1500);
 S('st',FC(sts.map((d,i)=>pt([d[1],d[2]],{i,n:d[0],t:d[3]}))));
 const ring=(c,m)=>{const R=[],k=m/111320,kx=k/Math.cos(c[1]*Math.PI/180);for(let a=0;a<=48;a++){const t=a/48*2*Math.PI;R.push([c[0]+kx*Math.cos(t),c[1]+k*Math.sin(t)])}return R};
 S('ys',EMPTY);let ysF=0;window._ysFill=()=>{if(ysF)return;ysF=1;map.getSource('ys').setData(FC(sts.flatMap(d=>[500,1000].map(m=>({type:'Feature',properties:{m},geometry:{type:'Polygon',coordinates:[ring([d[1],d[2]],m)]}})))))};
@@ -1613,7 +1616,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612130057';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612130112';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});

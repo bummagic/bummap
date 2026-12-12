@@ -61,12 +61,20 @@ def dec(b):
         except Exception: pass
     return b.decode('utf-8', 'replace')
 
+def files(folder, ext):
+    return sorted([f for f in glob.glob(os.path.join(folder, '**', '*'), recursive=True) if f.lower().endswith(ext)], key=os.path.getsize)
+
 def read_shp(folder):
-    shp = sorted(glob.glob(os.path.join(folder, '**', '*.shp'), recursive=True), key=os.path.getsize)[-1]
+    L = files(folder, '.shp')
+    if not L:
+        print('shp 없음:', [os.path.relpath(f, folder) for f in glob.glob(os.path.join(folder, '**', '*'), recursive=True)][:30], flush=True)
+        return None
+    shp = L[-1]
     base = shp[:-4]
     enc = 'cp949'
-    if os.path.exists(base + '.cpg'): enc = open(base + '.cpg').read().strip() or enc
-    prj = open(base + '.prj').read() if os.path.exists(base + '.prj') else None
+    side = {f[-4:].lower(): f for f in glob.glob(base + '.*')}
+    if '.cpg' in side: enc = open(side['.cpg']).read().strip() or enc
+    prj = open(side['.prj']).read() if '.prj' in side else None
     src = CRS.from_wkt(prj) if prj else CRS.from_epsg(5179)
     tr = Transformer.from_crs(src, CRS.from_epsg(4326), always_xy=True)
     r = shapefile.Reader(shp, encoding=enc)
@@ -90,18 +98,27 @@ def proj_geom(g, tr):
 def main():
     zf, zn = download(DS['zone']); lf, ln = download(DS['link']); pf, pn = download(DS['loc'])
     # 학교 위치
-    r, flds, tr = read_shp(pf)
-    fid = fld(flds, 'SCHUL_ID', '학교ID', 'SCHOOL_ID', 'ID')
+    import csv
     loc = {}
-    for s in r.iterShapeRecords():
-        g = proj_geom(s.shape.__geo_interface__, tr)
-        if not g: continue
-        c = g['coordinates'] if g['type'] == 'Point' else shape(g).representative_point().coords[0]
-        loc[str(s.record[fid])] = [round(c[0], 6), round(c[1], 6)]
+    R = read_shp(pf)
+    if R:
+        r, flds, tr = R
+        fid = fld(flds, 'SCHUL_ID', '학교ID', 'SCHOOL_ID', 'ID')
+        for s in r.iterShapeRecords():
+            g = proj_geom(s.shape.__geo_interface__, tr)
+            if not g: continue
+            c = g['coordinates'] if g['type'] == 'Point' else shape(g).representative_point().coords[0]
+            loc[str(s.record[fid])] = [round(c[0], 6), round(c[1], 6)]
+    else:
+        rows = list(csv.DictReader(io.StringIO(dec(open(files(pf, '.csv')[-1], 'rb').read()))))
+        print('학교 위치 csv', list(rows[0].keys()), flush=True)
+        ks = next(k for k in rows[0] if '학교ID' in k); ky = next(k for k in rows[0] if '위도' in k); kx = next(k for k in rows[0] if '경도' in k)
+        for x in rows:
+            try: loc[x[ks].strip()] = [round(float(x[kx]), 6), round(float(x[ky]), 6)]
+            except Exception: pass
     print('학교 위치', len(loc), flush=True)
     # 학구 → 학교
-    csvf = sorted(glob.glob(os.path.join(lf, '**', '*.csv'), recursive=True), key=os.path.getsize)[-1]
-    import csv
+    csvf = files(lf, '.csv')[-1]
     rows = list(csv.DictReader(io.StringIO(dec(open(csvf, 'rb').read()))))
     print('연계정보', len(rows), list(rows[0].keys()) if rows else '', flush=True)
     k_h = next(k for k in rows[0] if '학구ID' in k or k.upper() == 'HAKGUDO_ID')

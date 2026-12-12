@@ -1,0 +1,32 @@
+name: 배정 초등학교(학구도)
+# 한국교육시설안전원 학구도(초등학교 통학구역·학교 연계·학교 위치, 공공데이터포털 파일데이터)를 받아
+# data/eszone/(통학구역 경계)와 data/apt_esch.json(단지별 배정 초등학교)을 만든다.
+# 학구도는 매년 3월·9월 갱신 → 4월·10월 첫째 월요일 오전 5시 37분(한국 시간)에 다시 만든다. 키 필요 없음.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/build_edu_zone.py', '.github/workflows/edu-zone.yml']
+  schedule:
+    - cron: '37 20 1-7 4,10 0'
+permissions:
+  contents: write
+concurrency: edu-zone
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: 준비
+        run: pip install -q pyshp pyproj shapely
+      - name: 만들기
+        run: python3 pipeline/build_edu_zone.py
+      - name: 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/eszone data/apt_esch.json
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -m "배정 초등학교(학구도) 갱신 $(TZ=Asia/Seoul date +%F)"
+          git pull --rebase -q origin main && git push origin HEAD:main

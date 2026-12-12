@@ -12,7 +12,8 @@
    "c":[[이름, 유형, 경도, 위도, 정원, 현원, 통학차량(0/1)], ...]} 유형: 국공립·사회복지법인·법인단체·민간·가정·협동·직장
 """
 import io, os, re, json, time, datetime, urllib.request, urllib.parse
-import xlrd
+import xlrd, http.cookiejar
+OP = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = {'User-Agent': 'Mozilla/5.0 (bummap; github.com/bummagic/bummap)'}
@@ -24,7 +25,7 @@ def get(url, data=None, tries=3):
     for k in range(tries):
         try:
             req = urllib.request.Request(url, data=urllib.parse.urlencode(data).encode() if data else None, headers=UA)
-            with urllib.request.urlopen(req, timeout=180) as r:
+            with OP.open(req, timeout=180) as r:
                 return r.read()
         except Exception as e:
             print('  다시', k + 1, url[:80], e, flush=True); time.sleep(5 * (k + 1))
@@ -63,8 +64,16 @@ def kinder():
     return label, out
 
 
+def dec(b):
+    for e in ('utf-8', 'cp949'):
+        try: return b.decode(e)
+        except Exception: pass
+    return b.decode('utf-8', 'replace')
+
+
 def daycare():
     base = 'https://info.childcare.go.kr/info_html5/stat/sheet/'
+    get('https://info.childcare.go.kr/info_html5/oais/openapi/OpenApiInfoSl.jsp', {'svcseq': '84', 'flag': 'VIEW'})
     d = datetime.date.today().replace(day=1) - datetime.timedelta(days=1)       # 지난달 말일 기준
     out = []; ym = None
     for sd in CSIDO:
@@ -72,8 +81,9 @@ def daycare():
         for back in (0, 1):                                                       # 지난달이 아직 없으면 그 전달
             dd = (d.replace(day=1) - datetime.timedelta(days=1)) if back else d
             f = {'flag': 'crInfo', 'std_condi': 'Y', 'sido': sd, 'sigun': '', 'wkyear': str(dd.year), 'wkmonth': '%02d' % dd.month, 'offset': '', 'limit': '10'}
-            h = get(base + 'StatCrInfoResult.jsp', f).decode('utf-8', 'replace')
-            m = re.search(r'총 건수\s*:\s*([\d,]+)', h)
+            h = dec(get(base + 'StatCrInfoResult.jsp', f))
+            m = re.search(r'총\s*건수\s*:\s*([\d,]+)', h)
+            if not m: print('  ', sd, dd, re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', h))[:300], flush=True)
             n = int(m.group(1).replace(',', '')) if m else 0
             if n:
                 f.update({'total': str(n), 'exlChk': 'Y'}); got = (get(base + 'StatCrInfoExcel.jsp', f), dd); break

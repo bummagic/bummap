@@ -916,7 +916,7 @@ function showRd(p){const d=p.src==='b'?window._rdb:window._rdm,x=d.r[p.i];setSel
 // '모든 도로'(OSM 도로 선)는 보기만 — 누르기 대상에서 뺌(주요도로·고속도로만 눌림)
 // 누르기 우선순위: 점(학교·대학·학원·역) → 선(도로·고속도로·철도) → (정비구역은 기존 처리) → 칸(상권 경계·상권·학원·인구·유동인구) → 동
 window._pick3=(e,stage)=>{const P0=e.point,box=[[P0.x-6,P0.y-6],[P0.x+6,P0.y+6]];
-window._osrPt=P0;const ord=stage===1?['xpt','xwl','sbte','bus','brt','fst','aptbf','apthf','apt','hgln','sch','kidc','uni','hp','stc','rdb','rdm','hwh','rlh','accf']:['czf','cm','hg','flow','pop'];
+window._osrPt=P0;const ord=stage===1?['xpt','xwl','sbte','bus','brt','fst','aptbf','apt','hgln','sch','kidc','uni','hp','stc','rdb','rdm','hwh','rlh','accf']:['czf','cm','hg','flow','pop'];
 for(const l of ord){if(!map.getLayer(l)||map.getLayoutProperty(l,'visibility')==='none')continue;const f=map.queryRenderedFeatures(stage===1?box:P0,{layers:[l]})[0];if(f){SHOW[l](f.properties,f);return true}}return false};
 // ── 버스정류장(0.1° 칸 조각 파일, 확대했을 때 화면 안 칸만)
 S('bus',EMPTY);
@@ -1057,7 +1057,7 @@ Object.entries(XM).forEach(([k,m])=>APC[k]=m.apc);
 // 시세 표시 단계: 멀리서는 시군구 → 동 중앙값, 가까워지면 단지 점 → 단지 가격표(겹치면 거래 많은 곳 먼저)
 let aptVis=[],aptReg={s:[],m:[],d:[]},aptSel=-1;const apool=[],aptMk=[],RGK=new Set(['pm','jm','p','j','g','h','gap','pj','g6','g12','tGN','tYD','tGH','tPG','sdn','sup','sbt','svp']);
 const MLT={cb:'큰 상권까지 거리',nb:'동네 대비 가격',lv:'입지·연식 대비 가격',vl:'거래량 증감',j6:'전세 6개월 변동',tGN:'강남까지(추정)',tYD:'여의도까지(추정)',tGH:'광화문까지(추정)',tPG:'판교까지(추정)',sdn:'지난 하락기 하락폭(지역)',sup:'지난 상승기 상승폭(지역)',sbt:'하락 민감도(지역)',svp:'전고점 대비 지금(지역)',h:'호재 점수',gap:'갭(매매−전세)',pj:'3.3㎡당 전세가',g6:'6개월 변동',g12:'연초 대비 변동',pm:'최근 매매가',jm:'전세 중앙값',p:'3.3㎡당 매매가',j:'전세가율',g:'최근 3개월 변동',y:'준공 연도',f:'호재 역까지 거리',s:'가까운 역까지 거리'};
-const aptTier=()=>{if(!onId('L_apt'))return '';const z=map.getZoom(),rg=RGK.has($('aptc').value);return rg&&z<8.3?'s':rg&&z<10.8?'m':rg&&z<14?'d':z<14.8?'dot':'pill'};
+const aptTier=()=>{if(!onId('L_apt'))return '';const z=map.getZoom(),rg=RGK.has($('aptc').value);return rg&&z<8.3?'s':rg&&z<10.8?'m':rg&&z<14?'d':z<14?'dot':'pill'};
 const fmtV=(k,v)=>XM[k]?XM[k].fmt(v):k==='h'?String(Math.round(v)):k==='j'?Math.round(v)+'%':k==='y'?v+'년':k==='f'||k==='s'?dkm(v):k[0]==='g'&&k!=='gap'?(v>0?'+':'')+(+v.toFixed(1))+'%':eok(v);
 const colOf=(k,v)=>{const c=APC[k],i=c.st.findIndex(s=>v<s);return c.c[i<0?c.c.length-1:i]};
 const bandOf=()=>aptArea==='0'?'84':aptArea;
@@ -1071,19 +1071,19 @@ const z=map.getZoom(),b=map.getBounds(),placed=[];let n=0;
 const put=(lng,lat,w,h,cls,html,c,f,sel)=>{const q=map.project([lng,lat]);if(!sel&&placed.some(o=>Math.abs(o[0]-q.x)<(w+o[2])/2&&Math.abs(o[1]-q.y)<(h+o[3])/2))return;placed.push([q.x,q.y,w,h]);
 let el=apool[n];if(!el){el=document.createElement('div');apool.push(el);el.addEventListener('click',e=>{e.stopPropagation();el._f&&el._f()})}
 el.className=cls+(sel?' sel':'');el.style.setProperty('--c',c);el.innerHTML=html;el._f=f;n++;aptMk.push(new maplibregl.Marker({element:el,anchor:cls==='pill'?'bottom':'center'}).setLngLat([lng,lat]).addTo(map))};
-if(t==='pill'){const big=z>=16.3&&!LOFF.has('aptnm'),one=(x,sel)=>put(x.d[1],x.d[2],big?104:70,big?52:42,'pill',(big?`<i>${x.nm}</i>`:'')+`<small>${x.sub}</small><b>${x.lb}</b>`,colOf(k,x.v),()=>SHOW.apt({i:x.i}),sel);
+if(t==='pill'){const big=!LOFF.has('aptnm'),one=(x,sel)=>put(x.d[1],x.d[2],big?104:70,big?52:42,'pill',(big?`<i>${x.nm}</i>`:'')+`<small>${x.sub}</small><b>${x.lb}</b>`,colOf(k,x.v),()=>SHOW.apt({i:x.i}),sel);
 const s0=aptSel>=0&&aptVis.find(x=>x.i===aptSel);if(s0&&b.contains([s0.d[1],s0.d[2]]))one(s0,true);
 for(const x of aptVis){if(n>=260)break;if(x.i===aptSel||!b.contains([x.d[1],x.d[2]]))continue;one(x,false)}}
 else for(const r of aptReg[t]){if(n>=140)break;if(!b.contains([r.x,r.y]))continue;const tx=fmtV(k,r.v);
 put(r.x,r.y,(r.nm.length+tx.length)*10+52,34,'rpl',`<i></i><span>${r.nm}</span><b>${tx}</b>`,colOf(k,r.v),()=>map.flyTo({center:[r.x,r.y],zoom:t==='s'?9.6:t==='m'?12:14.9,duration:700}),false)}}
 map.on('moveend',aptPills);window._aptPills=aptPills;
 // ── 단지를 점 대신 건물·테두리로: 브이월드 도로명주소 건물(LT_C_SPBD)에서 이 단지 건물(같은 시군구·지번 본번·부번, 또는 같은 이름, 단지 점 600m 안)을 골라
-// 건물은 단지 색(고른 지표)으로 칠하고, 건물들을 감싼 볼록 껍질을 12m 넓힌 선을 '단지 테두리'로. 못 찾은 단지만 점으로 남김(브이월드 키 없거나 자료에 없을 때)
+// 건물은 단지 색(고른 지표)으로 칠함(볼록 껍질 테두리는 도로·옆 단지와 겹쳐 2026-12-13 뺌, 고른 단지는 건물 먹색 테두리). 못 찾은 단지만 점으로 남김(브이월드 키 없거나 자료에 없을 때)
 const abC=new Map();let abSeq=0,abT,abM=new Set();
 const abCells=n=>{const b=map.getBounds(),cc=map.getCenter(),ks=[];for(let x=Math.floor(b.getWest()/.01);x<=Math.floor(b.getEast()/.01);x++)for(let y=Math.floor(b.getSouth()/.01);y<=Math.floor(b.getNorth()/.01);y++)ks.push([Math.hypot(x*.01+.005-cc.lng,y*.01+.005-cc.lat),x,y]);ks.sort((a,b)=>a[0]-b[0]);return ks.slice(0,n).map(([,x,y])=>{const k=x+'_'+y;if(!abC.has(k))abC.set(k,(window._spbd?window._spbd([[[x*.01+.005,y*.01+.005],.0062]],[x*.01+.005,y*.01+.005],'',null,''):Promise.resolve([])).catch(()=>[]));return abC.get(k)})};
 const hull=P=>{P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(P.length<3)return P;const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];for(const q of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(let i=P.length-1;i>=0;i--){const q=P[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}up.pop();lo.pop();return lo.concat(up)};
 const grow=(H,m)=>{const cx=H.reduce((s,q)=>s+q[0],0)/H.length,cy=H.reduce((s,q)=>s+q[1],0)/H.length,k=Math.cos(cy*Math.PI/180);const R=H.map(q=>{const dx=(q[0]-cx)*111320*k,dy=(q[1]-cy)*111320,d=Math.hypot(dx,dy)||1;return [q[0]+dx/d*m/111320/k,q[1]+dy/d*m/111320]});R.push(R[0]);return R};
-async function aptBld(){const t=aptTier(),on=(t==='dot'||t==='pill')&&!!VK&&!(()=>{try{return TR}catch(e){return 1}})()&&aptD&&aptVis;if(!on){['aptbf','apthf','apthl'].forEach(l=>map.getLayer(l)&&vis(l,false));if(map.getLayer('apt'))map.setFilter('apt',null);abM=new Set();return}
+async function aptBld(){const t=aptTier(),on=(t==='dot'||t==='pill')&&!!VK&&!(()=>{try{return TR}catch(e){return 1}})()&&aptD&&aptVis;if(!on){['aptbf','aptbs','apthf','apthl'].forEach(l=>map.getLayer(l)&&vis(l,false));if(map.getLayer('apt'))map.setFilter('apt',null);abM=new Set();return}
 const my=++abSeq,A=await Promise.all(abCells(map.getZoom()<14.8?20:12));if(my!==abSeq)return;const seen=new Set(),F=[];A.forEach(a=>(a||[]).forEach(f=>{const k=f.properties.sn+'|'+f.properties.cx.toFixed(6);if(!seen.has(k)){seen.add(k);F.push(f)}}));
 const N=x=>String(x||'').replace(/\s|아파트|\(.*?\)/g,''),byK=new Map(),byN=new Map();F.forEach(f=>{const p=f.properties,sn=p.sn;if(sn.length<19)return;const k=sn.slice(0,5)+'|'+(+sn.slice(11,15))+'|'+(+sn.slice(15,19));(byK.get(k)||byK.set(k,[]).get(k)).push(f);const n=N(p.nm);if(n.length>=2)(byN.get(n)||byN.set(n,[]).get(n)).push(f)});
 const b=map.getBounds(),k=$('aptc').value,own=new Map(),BF=[],HF=[];abM=new Set();
@@ -1097,8 +1097,8 @@ map.addLayer({id:'apthf',type:'fill',source:'apth',paint:{'fill-color':'#aab3b8'
 map.addLayer({id:'aptbf',type:'fill',source:'aptb',paint:{'fill-color':'#aab3b8','fill-opacity':.92,'fill-outline-color':'rgba(0,0,0,.35)'}},bf);
 map.addLayer({id:'apthl',type:'line',source:'apth',paint:{'line-color':'#aab3b8','line-width':['interpolate',['linear'],['zoom'],14,['case',['==',['get','s'],1],2.5,1.3],17,['case',['==',['get','s'],1],4.5,2.8]],'line-opacity':.95}},bf);if(map.getLayer('vb_spn'))try{map.moveLayer('vb_spn',bf)}catch(e){}}
 const ex=aptExpr(k);['apthf','aptbf'].forEach(l=>map.setPaintProperty(l,'fill-color',ex));map.setPaintProperty('apthl','line-color',['case',['==',['get','s'],1],'#14232b',ex]);
-map.getSource('aptb').setData(FC(BF));map.getSource('apth').setData(FC(HF));vis('apthf',true);vis('apthl',true);vis('aptbf',!mode3);if(map.getLayer('apt'))map.setFilter('apt',['!',['in',['get','i'],['literal',[...abM]]]]);
-if(!window._abNote){window._abNote=1;$('mlgT').textContent+=' · 건물 색 = 단지 값, 테두리 = 단지 범위(브이월드 도로명주소 건물)'}}
+map.getSource('aptb').setData(FC(BF));map.getSource('apth').setData(FC([]));vis('apthf',false);vis('apthl',false);vis('aptbf',!mode3);if(!map.getLayer('aptbs')){map.addLayer({id:'aptbs',type:'line',source:'aptb',filter:['==',['get','s'],1],paint:{'line-color':'#14232b','line-width':['interpolate',['linear'],['zoom'],14,1.2,17,2.4]}},map.getLayer('vb_spn')?'vb_spn':undefined)}vis('aptbs',!mode3);if(map.getLayer('apt'))map.setFilter('apt',['!',['in',['get','i'],['literal',[...abM]]]]);
+if(!window._abNote){window._abNote=1;$('mlgT').textContent+=' · 건물 색 = 단지 값(브이월드 도로명주소 건물)'}}
 window._aptBld=()=>{clearTimeout(abT);abT=setTimeout(aptBld,250)};map.on('moveend',window._aptBld);
 window._aptUnsel=()=>{if(aptSel>=0){aptSel=-1;aptPills();if(!TR&&map.getSource('tour')){map.getSource('tour').setData(EMPTY);window._dotRun&&window._dotRun([])}}};
 async function aptApply(){const on=onId('L_apt');aptBarSync();try{localStorage.setItem('krmap_ui',JSON.stringify({apt:on,k:$('aptc').value,a:aptArea}))}catch(e){}window._bcSet&&_bcSet();$('mlg').hidden=!on;if(!on){aptPills();$('alg').textContent='';return}
@@ -1346,7 +1346,7 @@ let rbP=null;const bigRoad=async(a,b)=>{rbP=rbP||getJ('rdb','data/roads_big.json
 const cr=(p,q,r,s)=>{const d=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0]);if(!d)return false;const t=((r[0]-p[0])*(s[1]-r[1])-(r[1]-p[1])*(s[0]-r[0]))/d,u=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/d;return t>0&&t<1&&u>0&&u<1};
 const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);
 for(const r of R.r){if(r.c!=='x'&&r.c!=='8')continue;for(const ln of r.g){for(let i=1;i<ln.length;i++){const p=ln[i-1],q=ln[i];if(Math.max(p[0],q[0])<x0||Math.min(p[0],q[0])>x1||Math.max(p[1],q[1])<y0||Math.min(p[1],q[1])>y1)continue;if(cr(a,b,p,q))return r.n||'이름 없는 큰길'}}}return ''};
-SHOW.aptbf=p=>SHOW.apt({i:p.i});SHOW.apthf=p=>SHOW.apt({i:p.i});SHOW.apt=p=>{const d=aptD.a[p.i];setSel(null);aptSel=p.i;aptPills();const T=d[12],t=repT(d,'pm'),u=repT(d,'jm'),Y=new Date().getFullYear();
+SHOW.aptbf=p=>SHOW.apt({i:p.i});SHOW.apt=p=>{const d=aptD.a[p.i];setSel(null);aptSel=p.i;aptPills();const T=d[12],t=repT(d,'pm'),u=repT(d,'jm'),Y=new Date().getFullYear();
 info.innerHTML=`<h3>${d[0]}</h3><div class="muted">${d[5]}${d[3]?` · ${d[3]}년 준공 (${Y-d[3]}년 경과)`:''}</div>
 ${t||u?`<div class="hero">${t?`<div><small>${t[0]}㎡ 최근 매매</small><b>${eok(t[1])}</b><small>${ymdS(t[2])} · ${t[3]}층</small></div>`:''}${u?`<div><small>${u[0]}㎡ 전세 중앙값</small><b>${eok(u[4])}</b><small>12개월 ${u[5]}건</small></div>`:''}</div>`:''}
 <div>${d[6]?`<span class="tag" style="background:${colOf('p',d[6])}">3.3㎡당 ${eok(d[6])}</span>`:''}${d[8]>=0?`<span class="tag" style="background:${colOf('j',d[8])}">전세가율 ${d[8]}%</span>`:''}${d[9]>-999?`<span class="tag" style="background:${colOf('g',d[9])}">3개월 ${d[9]>0?'+':''}${d[9]}%</span>`:''}${d.g6!=null?`<span class="tag" style="background:${colOf('g6',d.g6)}">6개월 ${d.g6>0?'+':''}${d.g6}%</span>`:''}${d.g12!=null?`<span class="tag" style="background:${colOf('g12',d.g12)}">연초 대비 ${d.g12>0?'+':''}${d.g12}%</span>`:''}${d.pj?`<span class="tag" style="background:${colOf('pj',d.pj)}">3.3㎡당 전세 ${eok(d.pj)}</span>`:''}${(t=>t?`<span class="tag" style="background:${colOf('gap',t[1]-t[4])}">${t[0]}㎡ 갭 ${eok(t[1]-t[4])}</span>`:'')(gapT(d))}</div>
@@ -1616,7 +1616,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612130122';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612130209';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});

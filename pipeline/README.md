@@ -315,3 +315,8 @@
 ## AI. 거리 재기·지하철 실제 선로 (2026-12-13)
 - 거리 재기(📏, msb): 점을 차례로 찍으면 직선/걷기/자전거/차로 이어 그림. 걷기·자전거 = routing.openstreetmap.de(routed-foot·routed-bike), 차 = router.project-osrm.org, 모두 route/v1 한 번(점 전부 경유). 화면 아래 가운데 상자(msbox)에 총 거리·시간, 구간별, 마지막 점 지우기·처음부터·끝. 방식은 localStorage krmap_msm. 경로 서버가 응답 없으면 직선.
 - 지하철 실제 선로: `pipeline/build_rail_osm.py` + `rail-osm.yml`(매일, Overpass 원본은 지하철이 지나는 0.5° 칸 21곳을 칸별로 받아 Actions 캐시에 25일 보관 → 실패해도 다음 날 이어 받음) → `data/rail_osm.json`. 지도는 처음 화면 1.5초 뒤 받아 노선 이름이 같고 선로 비율 m≥0.5인 노선만 선을 바꿈(`window._railOsm` = 바꾼 노선 수).
+
+## AJ. 시세 자료 시도별로 나눠 받기 (2026-12-13)
+- `pipeline/split_apt.py`(apt.yml에서 update_apt.py 다음) → `data/apt/<시도>.json`(apt.json과 같은 형식, 그 시도 단지만) + `data/apt/index.json`(ref·from·to·m + b: 시도별 [서경,남위,동경,북위,단지 수]). apt.json은 학구도 등 다른 파이프라인이 읽으므로 그대로 둠.
+- 지도 `aptLoad`: index → 지금 화면에 걸친 시도만 먼저 받아 지표 계산(aptProc) 후 그림 → 나머지는 화면 가운데에서 가까운 시도부터 하나씩 받아 계산·합침(aptD.a 뒤에 붙여 기존 번호 유지), 받을 때마다 `_aptMore`(시세·단지 이름표·즐겨찾기 다시 그림). 전국이 필요한 곳(단지 검색·내 조건으로 찾기)은 `window._aptAll()`로 다 받을 때까지 기다림. index가 없으면 apt.json 하나로.
+- 동네 대비 가격(1km)은 시도 경계 근처에서 옆 시도 단지를 빼고 계산될 수 있음. 시군구 안 순위(입지 대비 가격)는 시도 안에서 끝나 영향 없음.

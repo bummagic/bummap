@@ -32,24 +32,46 @@ area["ISO3166-1"="KR"][admin_level=2]->.a;
 way["railway"~"^(subway|light_rail|monorail|rail|narrow_gauge|construction)$"]["service"!~"^(yard|siding|spur)$"](area.a);
 out body;>;out skel qt;"""
 
+QB = """[out:json][timeout:300];
+way["railway"~"^(subway|light_rail|monorail|rail|narrow_gauge|construction)$"]["service"!~"^(yard|siding|spur)$"]({s},{w},{n},{e});
+out body;>;out skel qt;"""
+
+def boxes():
+    """지하철 노선이 지나는 0.5° 칸만(전국 한 번에 받으면 Overpass가 시간 초과)"""
+    rail = json.load(open(os.path.join(ROOT, 'data', 'rail.json')))
+    S = set()
+    for r in rail:
+        if r['k'] != 'm': continue
+        for ln in r['l']:
+            for x, y in ln: S.add((math.floor(x / .5), math.floor(y / .5)))
+    return sorted(S)
+
+def get1(q):
+    last = None
+    for t in range(3):
+        for ep in EPS:
+            try:
+                req = urllib.request.Request(ep, data=urllib.parse.urlencode({'data': q}).encode(),
+                                             headers={'User-Agent': 'bummap-rail/1.0 (github.com/bummagic/bummap)'})
+                with urllib.request.urlopen(req, timeout=400) as r:
+                    return json.load(r)
+            except Exception as e:
+                last = e; print('  overpass 실패', ep, e, flush=True); time.sleep(10 + 20 * t)
+    raise SystemExit(f'overpass 모두 실패: {last}')
+
 def fetch():
     cache = os.path.join(ROOT, 'pipeline', '_osm_rail.json')
     if os.path.exists(cache) and time.time() - os.path.getmtime(cache) < 86400:
         return json.load(open(cache))
-    last = None
-    for ep in EPS:
-        for t in range(2):
-            try:
-                req = urllib.request.Request(ep, data=urllib.parse.urlencode({'data': Q}).encode(),
-                                             headers={'User-Agent': 'bummap-rail/1.0 (github.com/bummagic/bummap)'})
-                with urllib.request.urlopen(req, timeout=1200) as r:
-                    d = json.load(r)
-                if d.get('elements'):
-                    json.dump(d, open(cache, 'w'))
-                    return d
-            except Exception as e:
-                last = e; print('overpass 실패', ep, e, flush=True); time.sleep(30)
-    raise SystemExit(f'overpass 모두 실패: {last}')
+    E = {}; B = boxes()
+    for k, (bx, by) in enumerate(B):
+        d = get1(QB.format(s=by * .5, w=bx * .5, n=by * .5 + .5, e=bx * .5 + .5))
+        for el in d.get('elements', []): E[(el['type'], el['id'])] = el
+        print(f'칸 {k + 1}/{len(B)} ({bx * .5},{by * .5}) 누적 {len(E)}', flush=True); time.sleep(2)
+    d = {'elements': list(E.values())}
+    if not d['elements']: raise SystemExit('선로 요소 없음')
+    json.dump(d, open(cache, 'w'))
+    return d
 
 K = 111320.0
 def xy(p, c):

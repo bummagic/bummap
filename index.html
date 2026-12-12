@@ -687,7 +687,7 @@ localIdeographFontFamily:"'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',s
 style:{version:8,glyphs:'fonts/{fontstack}/{range}.pbf',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':P.sea}}]}});
 map.touchZoomRotate.disableRotation();map.keyboard.disableRotation&&map.keyboard.disableRotation();
 window._map=map;map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
-const Z0=Math.max(map.getZoom(),6.1),zk=k=>Z0+Math.log2(k);const zfo=b=>['interpolate',['linear'],['zoom'],8.5,b?.32:.72,10.8,b?.14:.22,12.5,b?.07:.1];  // 기존 지도의 확대 배율 k를 MapLibre 줌으로 환산
+const Z0=Math.max(map.getZoom(),6.1),Z0_=(()=>{/* 처음 화면은 강남역(주소에 #위치가 없을 때) — 전국 화면보다 받을 타일·그릴 것이 적어 빠름. zk 기준(Z0)은 전국 맞춤 배율 그대로 */if(!/^#-?[\d.]+,/.test(location.hash))map.jumpTo({center:[127.0276,37.4979],zoom:13})})(),zk=k=>Z0+Math.log2(k);const zfo=b=>['interpolate',['linear'],['zoom'],8.5,b?.32:.72,10.8,b?.14:.22,12.5,b?.07:.1];  // 기존 지도의 확대 배율 k를 MapLibre 줌으로 환산
 
 // 빗금 무늬(외국인 토허)
 {const c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d');x.strokeStyle=P.hatch;x.lineWidth=1.4;x.beginPath();for(let i=-12;i<=24;i+=6){x.moveTo(i,12);x.lineTo(i+12,0)}x.stroke();map.on('load',()=>map.addImage('hatch',x.getImageData(0,0,12,12),{pixelRatio:2}))}
@@ -1622,7 +1622,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612130232';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612130303';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});

@@ -17,17 +17,24 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: 선로 원본 캐시(한 달)
-        uses: actions/cache@v4
+      - name: 선로 원본 캐시 받기(칸별, 한 달)
+        uses: actions/cache/restore@v4
         with:
-          path: pipeline/_osm_rail.json
-          key: osm-rail-${{ github.run_id }}
-          restore-keys: osm-rail-
+          path: pipeline/_osm_cells
+          key: osm-cells-${{ github.run_id }}
+          restore-keys: osm-cells-
       - name: 만들기
         env:
           RAIL_OSM_CACHE_DAYS: '25'
         run: python3 pipeline/build_rail_osm.py
+      - name: 선로 원본 캐시 저장(실패해도 받은 칸은 남김)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: pipeline/_osm_cells
+          key: osm-cells-${{ github.run_id }}
       - name: 저장
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

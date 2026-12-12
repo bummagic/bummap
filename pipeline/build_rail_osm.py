@@ -48,7 +48,7 @@ def boxes():
 
 def get1(q):
     last = None
-    for t in range(3):
+    for t in range(5):
         for ep in EPS:
             try:
                 req = urllib.request.Request(ep, data=urllib.parse.urlencode({'data': q}).encode(),
@@ -56,16 +56,20 @@ def get1(q):
                 with urllib.request.urlopen(req, timeout=400) as r:
                     return json.load(r)
             except Exception as e:
-                last = e; print('  overpass 실패', ep, e, flush=True); time.sleep(10 + 20 * t)
+                last = e; print('  overpass 실패', ep, e, flush=True); time.sleep(15 + 30 * t)
     raise SystemExit(f'overpass 모두 실패: {last}')
 
 def fetch():
     cache = os.path.join(ROOT, 'pipeline', '_osm_rail.json')
     if os.path.exists(cache) and time.time() - os.path.getmtime(cache) < 86400 * float(os.environ.get('RAIL_OSM_CACHE_DAYS', '1')):
         return json.load(open(cache))
-    E = {}; B = boxes()
+    E = {}; B = boxes(); cd = os.path.join(ROOT, 'pipeline', '_osm_cells'); os.makedirs(cd, exist_ok=True)
     for k, (bx, by) in enumerate(B):
-        d = get1(QB.format(s=by * .5, w=bx * .5, n=by * .5 + .5, e=bx * .5 + .5))
+        cf = os.path.join(cd, f'{bx}_{by}.json')   # 칸마다 저장해 두어 Overpass가 중간에 멈춰도 다음 실행에서 이어 받음
+        if os.path.exists(cf) and time.time() - os.path.getmtime(cf) < 86400 * float(os.environ.get('RAIL_OSM_CACHE_DAYS', '1')):
+            d = json.load(open(cf))
+        else:
+            d = get1(QB.format(s=by * .5, w=bx * .5, n=by * .5 + .5, e=bx * .5 + .5)); json.dump(d, open(cf, 'w'))
         for el in d.get('elements', []): E[(el['type'], el['id'])] = el
         print(f'칸 {k + 1}/{len(B)} ({bx * .5},{by * .5}) 누적 {len(E)}', flush=True); time.sleep(2)
     d = {'elements': list(E.values())}

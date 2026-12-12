@@ -27,7 +27,7 @@ def get(url, tries=3):
     for t in range(tries):
         try:
             calls += 1
-            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'bummap/1.0'}), timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'bummap/1.0'}), timeout=30) as r:
                 return r.read().decode('utf-8', 'replace')
         except urllib.error.HTTPError as e:
             if e.code == 403:   # 활용신청 안 됨 — 기다려도 소용없음
@@ -42,9 +42,13 @@ def umd_table(sggs):
     cache = os.path.join(OUT, '_umd.json')
     T = json.load(open(cache)) if os.path.exists(cache) else {}
     ym = (datetime.date.today().replace(day=1) - datetime.timedelta(days=40)).strftime('%Y%m')
+    fails = 0
     for s in sggs:
         if any(k.startswith(s + '|') for k in T):
             continue
+        if fails >= 3:   # 공공데이터포털이 응답하지 않는 날 — 몇 시간 붙잡지 않고 끝냄
+            raise SystemExit('apis.data.go.kr 응답 없음(시간 초과) — 다음 실행에서 다시')
+        before = len(T)
         for back in (0, 1, 2):
             y = (datetime.date.today().replace(day=1) - datetime.timedelta(days=40 + 31 * back)).strftime('%Y%m')
             x = get(f'{RT}?serviceKey={KEY}&' + urllib.parse.urlencode({'LAWD_CD': s, 'DEAL_YMD': y, 'numOfRows': 1000, 'pageNo': 1}))
@@ -54,7 +58,9 @@ def umd_table(sggs):
                     T[f'{s}|{nm.group(1).strip()}'] = cd.group(1)[-5:]
             if any(k.startswith(s + '|') for k in T):
                 break
-    json.dump(T, open(cache, 'w'), ensure_ascii=False)
+        fails = fails + 1 if len(T) == before else 0
+    if T:
+        json.dump(T, open(cache, 'w'), ensure_ascii=False)
     return T
 
 def parse_jb(jb):

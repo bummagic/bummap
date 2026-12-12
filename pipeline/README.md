@@ -192,6 +192,7 @@
 - 생활권: 상권 = shop.json 상권 덩어리(1.5km 안, 점포 수 ÷ (1+2×거리) 최대) 또는 서울 shop_zone(1.2km 안 가장 가까운 발달상권·전통시장·관광특구), 도로 이름 = 그곳으로 날아가 OpenFreeMap transportation_name을 화면에서 읽음, 업종 수 = 단지 500m 안 250m 칸 합계. 시설 이름 = OpenFreeMap poi(class hospital·doctors·dentist·pharmacy·grocery·park·library·town_hall·post·cinema·sports_centre) 1km 안. OSM에 동네 의원·편의점은 빠진 곳이 많음 → 병원·약국 수는 상가정보 칸으로 본다. 공식 병의원(건강보험심사평가원)·대규모점포·도시공원 표준데이터로 바꾸려면 PC 다운로드 폴더 접근이 필요(2026-11-22 미승인).
 
 ## D. 빌드·검증·게시
+- (2026-12-12) 화면만 고칠 때는 gen.py 대신 `python3 pipeline/sync_pages.py`(템플릿 → index.html·old.html·bld.html, 자리표시자 값은 지금 게시 파일에서 유지, `--bump` 빌드 번호, `--set 이름=값`, `--check` 일치 확인). Claude Code에서는 템플릿 저장 시 hook이 자동 실행(CLAUDE.md 참고).
 - (GitHub 게시) gen.py는 index.html(새 지도)·old.html·ml.html·bld.html을 만든다. 커밋할 때 이 파일들을 함께 넣고, 저장소 루트의 vwkey.js(브이월드 공용 키)는 건드리지 않으며 프로젝트 문서에 내용을 옮기지 않는다.
 1. (ml.tpl.html도 함께 처리됨) `HWYDATE="(hwy 갱신 시 오늘, 아니면 기존 값: 2026년 11월 17일 조회)" python3 gen.py` → index.html
 2. 검증: `python3 -c` 로 data/*.json 파싱, rail 노선 수 80개 이상, stations 1000개 이상, index.html에 `__` 자리표시자가 남지 않았는지.

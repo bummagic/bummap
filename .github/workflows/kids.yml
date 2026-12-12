@@ -1,0 +1,31 @@
+name: 어린이집·유치원
+# 유치원알리미 공시자료(일반현황)·어린이집정보공개포털 어린이집 기본정보(매월 말일 기준)를 받아 data/kids.json 을 만든다.
+# 키 필요 없음. 매월 5일 오전 4시 43분(한국 시간).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/build_kids.py', '.github/workflows/kids.yml']
+  schedule:
+    - cron: '43 19 4 * *'
+permissions:
+  contents: write
+concurrency: kids
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: 준비
+        run: pip install -q xlrd
+      - name: 만들기
+        run: python3 pipeline/build_kids.py
+      - name: 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/kids.json
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -m "어린이집·유치원 갱신 $(TZ=Asia/Seoul date +%F)"
+          git pull --rebase -q origin main && git push origin HEAD:main

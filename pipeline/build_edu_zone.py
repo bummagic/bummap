@@ -166,6 +166,9 @@ def main():
         idx[z['sd']] = [min(e[0], b[0]), min(e[1], b[1]), max(e[2], b[2]), max(e[3], b[3])]
     json.dump({'ref': ref, 'src': zn, 'b': {k: [round(v, 4) for v in b] for k, b in idx.items()}}, open(os.path.join(od, 'index.json'), 'w'), ensure_ascii=False)
     # 단지 → 배정 초등학교 (학구분류 0=통학구역, 1=공동통학구역)
+    import math
+    try: KA = json.load(open(os.path.join(ROOT, 'data', 'kapt.json'), encoding='utf-8'))['k']
+    except Exception: KA = {}
     tree = STRtree(geoms); S = []; SI = {}; out = {}; hit = 0; n = 0
     def sid(t):
         k = (t[0], t[1], t[2])
@@ -187,10 +190,12 @@ def main():
                 jn = jn or z['n']; jj += [x for x in sc if x not in jj]
             else:
                 e += [x for x in sc if x not in e]
-        # 단지 대표점에서 150m 안에 다른 통학구역이 걸치면(큰 단지는 동마다 다를 수 있음) 그 학교도 적어 둠
+        # 단지 대표점에서 단지 크기(K-apt 세대수로 어림한 반지름) 안에 다른 통학구역이 걸치면(큰 단지는 동마다 다를 수 있음) 그 학교도 적어 둠
         bb = []
         if e:
-            Q = P.buffer(0.0016)
+            h = (KA.get(f'{a[4]}|{a[5]}') or KA.get(f'{a[4]}|{a[5]}|{a[0]}') or [0])[0]
+            rm = min(450, max(40, (h * 40 / 3.1416) ** .5)) if h else 40   # 세대당 대지 약 40㎡로 단지 반지름 어림
+            Q = P.buffer(rm / 100000)   # 위도 37° 부근 경도·위도 1e-5도 ≈ 0.9~1.1m
             for gi in tree.query(Q):
                 gi = int(gi); z = Z[gi]
                 if z['k'] == '1' or '공동' in z['n'] or geoms[gi].contains(P) or not geoms[gi].intersects(Q): continue

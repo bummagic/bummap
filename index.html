@@ -1185,7 +1185,7 @@ const esFar=d=>{const e=d.es,n=d.eln;if(!e||!n||!n[0]||n[1]+.05>=d.el[1])return 
 const esRows=d=>{const e=d.es;if(!e){return d.el[0]?'<small class="muted" style="display:block">통학구역 자료에 없는 단지라 가장 가까운 초등학교</small>':''}const o=[];
 if(e.e.length>1)o.push('같은 통학구역 학교: '+e.e.slice(1).map(x=>`${esc(sname(x[0]))} ${dkm(x[1])}`).join(', '));
 if(e.j.length)o.push(`공동통학구역(${esc(e.jn.replace(/통학구역$/,''))}): ${e.j.length>4?e.j.slice(0,3).map(x=>esc(sname(x[0]))).join(', ')+` 등 ${e.j.length}곳`:e.j.map(x=>`${esc(sname(x[0]))} ${dkm(x[1])}`).join(', ')} 중 선택 가능`);
-if(e.b.length)o.push(`단지 둘레 150m 안에 ${e.b.map(x=>esc(sname(x))).join(', ')} 통학구역이 걸쳐 있어 동에 따라 다를 수 있음 → 동 배치도에서 동별 확인`);
+if(e.b.length)o.push(`단지 범위(세대수로 어림) 안에 ${e.b.map(x=>esc(sname(x))).join(', ')} 통학구역이 걸쳐 있어 동에 따라 다를 수 있음 → 동 배치도에서 동별 확인`);
 if(esFar(d))o.push(`더 가까운 ${esc(sname(d.eln[0]))}(${dkm(d.eln[1])})는 배정 학교가 아님`);
 return o.map(t=>`<small style="display:block">${t}</small>`).join('')+`<small class="muted" style="display:block">학구도 ${(window._esch.ref||'').replace(/^(\d{4})(\d\d)(\d\d)$/,'$1.$2.$3')} 기준 · 한국교육시설안전원 · 실제 배정은 교육지원청 확인</small>`};
 function planBind(d){const b=$('aPlanB');if(!b)return;const go=async()=>{const el=$('aPlan');if(!el)return;if(!VK){el.innerHTML='<p class="muted">브이월드 키가 있어야 동 배치도를 그릴 수 있습니다(배경지도 설정).</p>';return}

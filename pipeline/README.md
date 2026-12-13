@@ -320,3 +320,10 @@
 - `pipeline/split_apt.py`(apt.yml에서 update_apt.py 다음) → `data/apt/<시도>.json`(apt.json과 같은 형식, 그 시도 단지만) + `data/apt/index.json`(ref·from·to·m + b: 시도별 [서경,남위,동경,북위,단지 수]). apt.json은 학구도 등 다른 파이프라인이 읽으므로 그대로 둠.
 - 지도 `aptLoad`: index → 지금 화면에 걸친 시도만 먼저 받아 지표 계산(aptProc) 후 그림 → 나머지는 화면 가운데에서 가까운 시도부터 하나씩 받아 계산·합침(aptD.a 뒤에 붙여 기존 번호 유지), 받을 때마다 `_aptMore`(시세·단지 이름표·즐겨찾기 다시 그림). 전국이 필요한 곳(단지 검색·내 조건으로 찾기)은 `window._aptAll()`로 다 받을 때까지 기다림. index가 없으면 apt.json 하나로.
 - 동네 대비 가격(1km)은 시도 경계 근처에서 옆 시도 단지를 빼고 계산될 수 있음. 시군구 안 순위(입지 대비 가격)는 시도 안에서 끝나 영향 없음.
+
+## AK. 분양권 거래·청약 분양 단지 (2026-12-14)
+- `pipeline/build_presale.py`: 국토교통부 아파트 분양권전매 실거래(15126471, RTMSDataSvcSilvTrade) 전국 시군구 × 최근 12개월, (시군구,월) 캐시(rtcache_presale, 매일 최근 2개월만 다시), 시간 예산 35분. 해제 거래 제외. 위치 = pipeline/apt_loc.json 같은 열쇠('시군구|동 지번'), 모르는 곳은 pipeline/presale_need.json → 브라우저(사이트 탭, VK) 브이월드 지오코딩으로 apt_loc.json에 보탬. → `data/presale.json`.
+- `pipeline/build_apply.py`: 청약홈 분양정보(15098547: getAPTLttotPblancDetail·getAPTLttotPblancMdl)·경쟁률(15098905: getAPTLttotPblancCmpet), api.odcloud.kr, 최근 2년 모집공고. 위치 = pipeline/apply_loc.json(공급위치 → 좌표, 모르면 [null,null]로 남김 → 브라우저 지오코딩). → `data/apply.json`.
+- `.github/workflows/newdata.yml` 매일 07:07(청약홈 먼저, 분양권 다음). 키는 `.strip()`(Secret 끝 줄바꿈 때문에 URL 오류 났음).
+- 지도: 시세 묶음 'L_pre'(보라 점·이름+최근 가격, 누르면 최근 25건) · 'L_apl'(청록 점, 당첨 발표 전 = 진한 색, 이름+최고 경쟁률, 누르면 일정·주택형별 분양가·1순위 경쟁률·청약홈 링크).
+- 브이월드 지오코더는 짧은 시간에 1천 번 넘게 부르면 한동안 막힘 → 천천히(한 줄씩) 부를 것.

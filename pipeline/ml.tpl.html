@@ -223,6 +223,7 @@ body.sidec .app{grid-template-columns:minmax(0,1fr) 0}body.sidec .side{visibilit
 .cpk label{display:flex;gap:9px;align-items:center;padding:6px 0;border-top:1px solid var(--edge);font-size:13.5px;line-height:1.3;cursor:pointer}.cpk label:first-child{border-top:0}
 .cpk label small{display:inline;margin-left:6px;color:var(--sub);font-size:11.5px}.cpk label.dis{opacity:.45;cursor:default}
 .cmpw{margin-top:10px;overflow-x:auto;overscroll-behavior-x:contain}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0}.tbl th,.tbl td{padding:4px 4px 4px 0;border-bottom:1px solid var(--edge);text-align:left;font-weight:normal}.tbl th{color:var(--sub);font-size:11px}
 .cmpt{width:100%;min-width:290px;border-collapse:collapse;table-layout:fixed;font-size:12.5px}
 .cmpt col.l{width:60px}
 .cmpt th,.cmpt td{padding:6px 4px 6px 0;border-bottom:1px solid var(--edge);text-align:left;vertical-align:top;overflow-wrap:anywhere;line-height:1.3}
@@ -480,6 +481,8 @@ window.open('https://github.com/bummagic/bummap/new/main?filename=vwkey.js&value
 </section>
 <section class="pane" data-p="apt"><h2 class="ph">아파트 실거래가</h2><div class="lay card2">
 <label><input type="checkbox" id="L_apt"><span class="dot" style="flex:none;width:12px;height:12px;border-radius:50%;margin:3px 8px 0 8px;background:#e8590c;border:1.5px solid #fff;box-shadow:0 0 0 1px #e8590c"></span><span>단지별 시세<small>국토교통부 실거래가 최근 12개월 (<span class="aptRng">__APTFROM__~__APTTO__</span>) · 멀리서는 지역 중앙값, 확대하면 단지별 가격표 · 누르면 면적별 매매·전세·월세</small></span></label>
+<label><input type="checkbox" id="L_pre"><span class="dot" style="background:#9c36b5"></span><span>분양권 거래 (입주 전 신축)<small>국토교통부 분양권·입주권 전매 실거래 최근 12개월 · 누르면 거래 내역</small></span></label>
+<label><input type="checkbox" id="L_apl"><span class="dot" style="background:#0b7285"></span><span>청약 분양 단지<small>청약홈 모집공고 최근 2년 · 분양가·1순위 경쟁률 · 진한 색 = 접수 예정·진행</small></span></label>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px 28px;font-size:13px"><select id="aptc" aria-label="실거래가 표시 기준" style="font:inherit"><option value="pm" selected>표시: 매매가</option><option value="jm">표시: 전세가</option><option value="p">표시: 평당 매매가</option><option value="j">표시: 전세가율</option><option value="g">표시: 최근 3개월 변동</option><option value="g6">표시: 6개월 변동</option><option value="g12">표시: 연초 대비 변동</option><option value="gap">표시: 갭(매매−전세)</option><option value="pj">표시: 평당 전세가</option><option value="nb">표시: 동네 대비 가격</option><option value="lv">표시: 입지·연식 대비 가격</option><option value="vl">표시: 거래량 증감</option><option value="j6">표시: 전세 6개월 변동</option><option value="tGN">표시: 강남까지(추정)</option><option value="tYD">표시: 여의도까지(추정)</option><option value="tGH">표시: 광화문까지(추정)</option><option value="tPG">표시: 판교까지(추정)</option><option value="cb">표시: 큰 상권까지 거리</option><option value="sdn">표시: 지난 하락기 하락폭(지역)</option><option value="sup">표시: 지난 상승기 상승폭(지역)</option><option value="sbt">표시: 하락 민감도(지역)</option><option value="svp">표시: 전고점 대비 지금(지역)</option><option value="y">표시: 준공 연도</option><option value="h">표시: 호재 점수</option><option value="f">표시: 호재 역 거리</option><option value="s">표시: 가까운 역 거리</option></select><select id="aptf" aria-label="실거래가 보기" style="font:inherit"><option value="0">전체 단지</option><option value="5">12개월 매매 5건+</option><option value="j70">전세가율 70%+</option><option value="j80">전세가율 80%+</option><option value="old">준공 30년+</option><option value="new">준공 10년 이내</option><option value="f1">호재 역 1km 안</option><option value="y28">2028년까지 개통할 역 1km 안</option><option value="y31">2031년까지 개통할 역 1km 안</option><option value="h50">호재 점수 50 이상</option><option value="s5">역 500m 안(역세권)</option></select></div>
 <div id="alg" class="muted" style="font-size:12.5px;margin:0 0 8px 28px"></div>
 </div>
@@ -919,7 +922,7 @@ function showRd(p){const d=p.src==='b'?window._rdb:window._rdm,x=d.r[p.i];setSel
 // '모든 도로'(OSM 도로 선)는 보기만 — 누르기 대상에서 뺌(주요도로·고속도로만 눌림)
 // 누르기 우선순위: 점(학교·대학·학원·역) → 선(도로·고속도로·철도) → (정비구역은 기존 처리) → 칸(상권 경계·상권·학원·인구·유동인구) → 동
 window._pick3=(e,stage)=>{const P0=e.point,box=[[P0.x-6,P0.y-6],[P0.x+6,P0.y+6]];
-window._osrPt=P0;const ord=stage===1?['xpt','xwl','sbte','bus','brt','fst','aptbf','apt','hgln','sch','kidc','uni','hp','stc','rdb','rdm','hwh','rlh','accf']:['czf','cm','hg','flow','pop'];
+window._osrPt=P0;const ord=stage===1?['xpt','xwl','sbte','bus','brt','fst','aptbf','apt','L_prec','L_aplc','hgln','sch','kidc','uni','hp','stc','rdb','rdm','hwh','rlh','accf']:['czf','cm','hg','flow','pop'];
 for(const l of ord){if(!map.getLayer(l)||map.getLayoutProperty(l,'visibility')==='none')continue;const f=map.queryRenderedFeatures(stage===1?box:P0,{layers:[l]})[0];if(f){SHOW[l](f.properties,f);return true}}return false};
 // ── 버스정류장(0.1° 칸 조각 파일, 확대했을 때 화면 안 칸만)
 S('bus',EMPTY);
@@ -1967,6 +1970,22 @@ const sOn=['e','m','h'].filter(t=>onId('L_s'+t));['sch','schn'].forEach(l=>vis(l
 osrApply();const rd=onId('L_rd'),m=$('rdm').value;vis('rdb',rd);vis('rdm',rd&&m==='all');map.setFilter('rdb',m==='x'?['==',['get','c'],'x']:null);if(rd){need('rdb');if(m==='all')need('rdm')}
 ['hwc','hwo','hwx','hwh','hwn'].forEach(l=>vis(l,onId('L_hw')));['rlc','rlo','rlx','rlp','rlh'].forEach(l=>vis(l,true));railApply();fstApply()}
 ['L_pop','L_fp','L_hg','L_hp','L_cm','L_cz','L_un','L_se','L_sm','L_sh','L_osr','L_osrn','L_rd','L_hw','L_ktx','L_rail','L_m','L_construction','L_planned'].forEach(id=>$(id).addEventListener('change',()=>ph3Apply()));
+// 분양권 거래(L_pre, data/presale.json: 분양권전매 실거래 최근 12개월)·청약 분양 단지(L_apl, data/apply.json: 청약홈 모집공고·주택형·경쟁률) — 켤 때 한 번 받음, 줌 9.5부터 점, 12부터 이름·값
+{const eok=v=>v>=10000?(v/10000).toFixed(v>=100000?0:1).replace(/\.0$/,'')+'억':Math.round(v/100)/100+'억',ymd=s=>{s=String(s||'').replace(/-/g,'');return s.length>=8?`${s.slice(0,4)}.${s.slice(4,6)}.${s.slice(6,8)}`:s.length>=6?`${s.slice(0,4)}.${s.slice(4,6)}`:s};
+const mk=(id,url,col,feat,card)=>{let J=null,on=()=>$(id).checked;$(id).addEventListener('change',async()=>{const ls=[id+'c',id+'n'];if(!on()){ls.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility','none'));return}
+J=J||await fetch(url).then(r=>r.ok?r.json():null).catch(()=>null);if(!J){bst.textContent='자료를 아직 만들지 못했습니다';$(id).checked=false;return}
+if(!map.getSource(id)){map.addSource(id,{type:'geojson',data:FC(J.a.map((a,i)=>pt([a[1],a[2]],Object.assign({i},feat(a)))))});
+map.addLayer({id:id+'c',type:'circle',source:id,minzoom:9.5,paint:{'circle-color':['get','col'],'circle-radius':['interpolate',['linear'],['zoom'],9.5,3,15,8],'circle-stroke-color':'#fff','circle-stroke-width':1.5}});
+map.addLayer({id:id+'n',type:'symbol',source:id,minzoom:12,layout:{'text-field':['get','t'],'text-size':11,'text-font':['Noto Sans Medium'],'text-offset':[0,1.1],'text-anchor':'top','text-max-width':9,'text-optional':true},paint:{'text-color':col,'text-halo-color':'#fff','text-halo-width':1.6}});
+SHOW[id+'c']=p=>{setSel(null);info.innerHTML=card(J.a[p.i],J)};map.on('mouseenter',id+'c',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',id+'c',()=>map.getCanvas().style.cursor='')}
+ls.forEach(l=>map.setLayoutProperty(l,'visibility','visible'));bst.textContent=`${J.a.length.toLocaleString()}곳 · ${J.ref} 갱신 · 확대하면 표시`})};
+mk('L_pre','data/presale.json','#862e9c',a=>{const t=a[6][0];return {col:'#9c36b5',t:`${a[0]}\n${eok(t[3])} · ${Math.round(t[1])}㎡`}},(a,J)=>{const T=a[6],ar=[...new Set(T.map(t=>Math.round(t[1])))].sort((x,y)=>x-y);
+return `<h3>${esc(a[0])}</h3><div class="muted">분양권·입주권 전매 · ${esc(a[4])}</div><p>최근 12개월 ${a[5]}건</p><table class="tbl"><tr><th>계약일</th><th>전용</th><th>층</th><th>가격</th><th></th></tr>${T.slice(0,25).map(t=>`<tr><td>${ymd(t[0])}</td><td>${t[1]}㎡</td><td>${t[2]??''}</td><td><b>${eok(t[3])}</b></td><td class="muted">${t[4]==='분'?'분양권':t[4]==='입'?'입주권':''}</td></tr>`).join('')}</table>${T.length>25?`<p class="muted">최근 25건만 표시 (전체 ${T.length}건 중)</p>`:''}<p class="src">국토교통부 아파트 분양권전매 실거래가 ${J.from.slice(0,4)}.${J.from.slice(4)}~${J.to.slice(0,4)}.${J.to.slice(4)} · ${J.ref} 갱신 · 해제 거래 제외</p>`});
+const today=new Date().toISOString().slice(0,10);
+mk('L_apl','data/apply.json','#0b7285',a=>{const fut=String(a[6]||'')>=today,mx=a[12].reduce((m,t)=>Math.max(m,parseFloat(t[4])||0),0);return {col:fut?'#0b7285':'#66a8b3',t:`${a[0]}${mx?`\n최고 ${mx.toFixed(mx>=10?0:1)}:1`:''}`}},(a,J)=>{const ty=a[12];
+return `<h3>${esc(a[0])}</h3><div class="muted">${esc(a[3])}</div><dl><dt>모집공고</dt><dd>${ymd(a[4])}</dd><dt>청약 접수</dt><dd>${ymd(a[5])}</dd><dt>당첨 발표</dt><dd>${ymd(a[6])}</dd><dt>입주 예정</dt><dd>${ymd(a[7])}</dd><dt>총 공급</dt><dd>${a[8]||'—'}세대</dd><dt>시행·시공</dt><dd>${esc(a[9]||'')}${a[10]?' · '+esc(a[10]):''}</dd></dl>
+${ty.length?`<table class="tbl"><tr><th>주택형</th><th>일반공급</th><th>분양가(최고)</th><th>1순위 경쟁률</th></tr>${ty.map(t=>`<tr><td>${esc(t[0])}</td><td>${t[2]??''}세대</td><td>${t[3]?eok(t[3]):''}</td><td>${t[4]?esc(t[4])+':1':''}${t[5]?` <small class="muted">${t[5].toLocaleString()}건</small>`:''}</td></tr>`).join('')}</table>`:''}
+${a[11]?`<p><a href="${esc(a[11])}" target="_blank" rel="noopener">청약홈 공고 보기 ↗</a></p>`:''}<p class="src">한국부동산원 청약홈 분양정보·청약 경쟁률(1순위 해당지역 우선) · ${J.ref} 갱신</p>`});}
 // 어린이집·유치원 점(L_kid): 켤 때 kids.json을 받아 한 번만 넣음, z≥13, 이름 z≥15.5, 누르면 정보
 {const on=()=>$('L_kid').checked;$('L_kid').addEventListener('change',async()=>{if(!on()){['kidc','kidn'].forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility','none'));return}const J=await kidsLoad();if(!J)return;
 if(!map.getSource('kid')){const F=[...J.c.map((x,i)=>pt([x[2],x[3]],{n:x[0],t:x[1],k:0,i,col:KC[x[1]]||'#ffa94d',g:x[1]==='국공립'?1:0})),...J.k.map((x,i)=>pt([x[2],x[3]],{n:x[0],t:x[1],k:1,i,col:kGov(x[1])?'#1864ab':'#74c0fc',g:kGov(x[1])?1:0}))];map.addSource('kid',{type:'geojson',data:FC(F)});
@@ -2230,7 +2249,7 @@ const RGP={sub:{t:'지하철',it:[['L_m','전철·도시철도 노선·역'],['y
 bus:{t:'버스',it:[['L_bus','버스정류장 (동네 단위로 확대하면 보임)']],note:'정류장을 누르면 서는 노선 · 버스 뻗어나감 · 환승 횟수(이 정류장만 / 주변 포함). 지하철과 함께 보는 교통 편의도·버스 환승 거점은 "교통" 버튼',clr:1},
 tr:{t:'교통 (지하철+버스)',it:[]},
 jb:{t:'규제·정비',it:[['L_zone','규제지역 · 10·15 대책 (3중 규제)'],['L_zB','규제지역 · 2026.7.1 신규'],['L_zW','추가 지정 거론 (비규제)'],['L_fz','외국인 토지거래허가구역'],['L_jb','정비구역 (재개발·재건축 등)'],['L_old','노후도 (30년 넘은 건물 비율)'],['L_jbv','전국 정비구역 경계 (서울 밖 포함)'],['L_uq','용도지역'],['L_cad','지적도 (필지 경계)']],note:'규제지역을 누르면 규제 내용, 정비구역을 누르면 사업 단계. 기준 날짜·출처는 "안내" 탭'},
-apt:{t:'단지(아파트)',it:[['L_apt','시세 (단지 점·가격표)'],['lbl:aptnm','단지 이름']],note:'시세 종류(매매·전세·평당가…)와 면적은 위쪽 시세 막대에서 고름. 단지를 누르면 시세·교통 편의도·임장 코스'},
+apt:{t:'단지(아파트)',it:[['L_apt','시세 (단지 점·가격표)'],['L_pre','분양권 거래 (입주 전 신축)'],['L_apl','청약 분양 단지'],['lbl:aptnm','단지 이름']],note:'시세 종류(매매·전세·평당가…)와 면적은 위쪽 시세 막대에서 고름. 단지를 누르면 시세·교통 편의도·임장 코스'},
 edu:{t:'학군',it:[['L_se','초등학교'],['L_esz','초등학교 통학구역'],['L_kid','어린이집·유치원'],['L_sm','중학교'],['L_sh','고등학교'],['L_hg','학원 밀집도'],['L_hp','학원 위치 (크게 확대)']]}};
 // 이름 표시 묶음: 분류(체크하면 그 분류 전부) + 항목, 기본값·모두 켜기·모두 끄기 (옆 패널 '이름 표시'와 같이 움직임)
 const LBLC=[['지역',[['lsido','시도'],['lmuni','시군구'],['L_dong','동(읍·면)']]],['교통',[['stn','역'],['fstn','호재 역·개통 연도'],['hwn','고속도로 노선'],['icn','고속도로 IC'],['osrn','도로 이름'],['busn','버스정류장']]],['자연',[['lw1,lw2,lw3,lw4,lw5','강·호수·저수지']]],['생활·학군',[['schn,unin','학교·대학'],['hgln','학원가'],['cmln,czn','상권'],['jbn','정비구역'],['vb_poi','단색 지도 시설(병원·공원 등)']]],['내 것·시세',[['pll','내 장소'],['aptnm','단지 이름']]],['배경',[['baseover','위성 지명·도로명']]]];

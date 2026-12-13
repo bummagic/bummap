@@ -13,9 +13,14 @@ concurrency: newdata
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: 청약홈 분양 단지
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 pipeline/build_apply.py
       - uses: actions/cache/restore@v4
         with:
           path: rtcache_presale
@@ -31,11 +36,6 @@ jobs:
         with:
           path: rtcache_presale
           key: presale-${{ github.run_id }}
-      - name: 청약홈 분양 단지
-        continue-on-error: true
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python3 pipeline/build_apply.py
       - name: 저장
         run: |
           git config user.name "github-actions[bot]"

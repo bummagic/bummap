@@ -22,6 +22,7 @@ KST = timezone(timedelta(hours=9)); TODAY = datetime.now(KST).date()
 OP = 'RTMSDataSvcSilvTrade/getRTMSDataSvcSilvTrade'
 NM = int(os.environ.get('PRESALE_MONTHS', '12'))
 MAXCALL = 9000
+T0 = time.time(); BUDGET = float(os.environ.get('PRESALE_BUDGET_MIN', '35')) * 60   # 이 시간이 지나면 새로 받지 않고 캐시만 씀(다음 실행에서 이어 받음)
 
 def months(n):
     y, m = TODAY.year, TODAY.month; o = []
@@ -43,7 +44,7 @@ def call(sgg, ym, page):
     url = f'https://apis.data.go.kr/1613000/{OP}?serviceKey={KEY}&' + urllib.parse.urlencode({'LAWD_CD': sgg, 'DEAL_YMD': ym, 'pageNo': page, 'numOfRows': 1000})
     for t in range(4):
         try:
-            with urllib.request.urlopen(url, timeout=30) as r: txt = r.read().decode('utf-8', 'replace')
+            with urllib.request.urlopen(url, timeout=15) as r: txt = r.read().decode('utf-8', 'replace')
         except urllib.error.HTTPError as e:
             if e.code == 403: raise SystemExit('403 Forbidden — 분양권전매 실거래가 API 활용신청(승인)이 필요하거나 아직 반영 전')
             time.sleep(2 + 2 * t); continue
@@ -57,8 +58,9 @@ def call(sgg, ym, page):
 
 def fetch(sgg, ym):
     f = os.path.join(RTDIR, f'{sgg}_{ym}.json')
-    if os.path.exists(f) and ym not in MS[-2:]:
+    if os.path.exists(f) and (ym not in MS[-2:] or time.time() - T0 > BUDGET):
         return json.load(open(f))
+    if time.time() - T0 > BUDGET: return None
     rows = []; page = 1
     while True:
         x = call(sgg, ym, page)
@@ -70,18 +72,21 @@ def fetch(sgg, ym):
     return rows
 
 def main():
-    jobs = [(s, m) for s in SGG for m in MS]; R = []; first = [True]
+    jobs = [(s, m) for m in MS[::-1] for s in SGG]; R = []; first = [True]; done = [0]; skipped = [0]   # 최근 달부터
     def one(j):
         try:
             rows = fetch(*j)
         except SystemExit: raise
         except Exception as e:
             print('실패', j, str(e)[:80], flush=True); return
+        if rows is None: skipped[0] += 1; return
+        done[0] += 1
+        if done[0] % 300 == 0: print(f'  {done[0]}/{len(jobs)} 호출 {calls[0]} {int(time.time()-T0)}초', flush=True)
         for r in rows:
             if first[0]: first[0] = False; print('항목 예:', sorted(r.keys()), flush=True)
             R.append((j[0], r))
     with ThreadPoolExecutor(6) as ex: list(ex.map(one, jobs))
-    print('호출', calls[0], '거래', len(R), flush=True)
+    print('호출', calls[0], '거래', len(R), '시간 넘어 건너뜀', skipped[0], flush=True)
     LOC = json.load(open(P('pipeline', 'apt_loc.json')))
     G = {}
     for sgg, r in R:

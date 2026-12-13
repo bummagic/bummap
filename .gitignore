@@ -4,3 +4,4 @@ pipeline/jb_parcels.json
 data/units/_umd.json
 pipeline/_osm_rail.json
 pipeline/_osm_cells/
+rtcache_presale/

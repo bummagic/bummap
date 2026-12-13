@@ -1,0 +1,46 @@
+name: 분양권·청약 단지
+# 분양권전매 실거래(build_presale.py)와 청약홈 분양정보·경쟁률(build_apply.py). 키: Secret DATA_GO_KR_KEY. 매일 오전 7시 7분(한국 시간).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['pipeline/build_presale.py', 'pipeline/build_apply.py', '.github/workflows/newdata.yml']
+  schedule:
+    - cron: '7 22 * * *'
+permissions:
+  contents: write
+concurrency: newdata
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: rtcache_presale
+          key: presale-${{ github.run_id }}
+          restore-keys: presale-
+      - name: 분양권전매 실거래
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 pipeline/build_presale.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: rtcache_presale
+          key: presale-${{ github.run_id }}
+      - name: 청약홈 분양 단지
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 pipeline/build_apply.py
+      - name: 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/presale.json data/apply.json pipeline/presale_need.json pipeline/apply_loc.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -m "분양권·청약 단지 갱신 $(TZ=Asia/Seoul date +%F)"
+          git pull --rebase -q origin main && git push origin HEAD:main

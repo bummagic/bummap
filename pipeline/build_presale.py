@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
-KEY = os.environ.get('DATA_GO_KR_KEY', '')
+KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 if not KEY: sys.exit('DATA_GO_KR_KEY 없음')
 RTDIR = os.environ.get('RTDIR', P('rtcache_presale')); os.makedirs(RTDIR, exist_ok=True)
 KST = timezone(timedelta(hours=9)); TODAY = datetime.now(KST).date()

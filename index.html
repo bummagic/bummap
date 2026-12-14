@@ -59,6 +59,7 @@ ul{margin:0;padding-left:1.2em}li{margin:0 0 6px}
 .brand{display:flex;align-items:center;gap:7px;height:24px;padding:0 12px;border-right:1px solid var(--edge);font-weight:700;font-size:14px;white-space:nowrap}
 .brand .ic{width:22px;height:22px;stroke-width:1.8}
 .find input{flex:1;height:100%;border:0;background:none;padding:0 4px 0 12px;font-size:14px;outline:0}
+.find{position:relative}#qs{position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:min(420px,60vh);overflow:auto;background:var(--panel);border-radius:12px;box-shadow:var(--sh2);z-index:20;padding:4px 0}#qs[hidden]{display:none}#qs div{display:flex;gap:8px;align-items:baseline;padding:8px 12px;cursor:pointer;font-size:13.5px;line-height:1.3}#qs div.on,#qs div:hover{background:var(--edge)}#qs b{font-weight:600}#qs small{color:var(--sub);font-size:11.5px;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}#qs mark{background:none;color:#e8590c;font-weight:700}#qs .h{cursor:default;color:var(--sub);font-size:11.5px;padding:6px 12px 2px}#qs .h:hover{background:none}
 .find>.ic{color:var(--faint);margin:0 12px 0 4px;width:18px;height:18px}
 .where{position:relative;display:flex;align-items:center;gap:5px;height:44px;max-width:300px;padding:0 10px 0 13px;background:var(--panel);border-radius:12px;box-shadow:var(--sh1);font-size:13px;color:var(--sub);white-space:nowrap;cursor:pointer}
 .where:hover{background:var(--wash)}
@@ -342,7 +343,7 @@ body.touring .app{grid-template-columns:minmax(0,1fr)}body.touring .fig{inset:0!
 <div id="map" aria-label="전국 읍면동 경계 위에 규제지역·지형·강을 표시한 지도"></div>
 <iframe id="v3f" title="브이월드 실사 3D" allow="fullscreen"></iframe>
 <div class="tools">
-<div class="find"><div class="brand"><svg class="ic" aria-hidden="true"><use href="#i-pinhouse"/></svg><b>사이버 임장지도</b></div><input type="search" id="q" list="names" placeholder="단지·동·역 이름 검색" aria-label="단지·동·역 검색"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></div>
+<div class="find"><div class="brand"><svg class="ic" aria-hidden="true"><use href="#i-pinhouse"/></svg><b>사이버 임장지도</b></div><input type="search" id="q" autocomplete="off" placeholder="단지·동·역 이름 검색" aria-label="단지·동·역 검색"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></div>
 <datalist id="names"></datalist>
 <label class="where" title="지금 보는 지역 · 누르면 다른 지역으로 이동"><span id="crumb">전국</span><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg><select id="jsel" aria-label="지역 바로가기"></select></label><div class="jump" id="jump"></div>
 <div class="mopt" id="mopt"><span class="seg" role="group" aria-label="배경지도"><button id="bm0" class="on">단색</button><button id="bm1">일반지도</button><button id="bm2">위성</button></span>
@@ -1138,7 +1139,10 @@ f:d=>d.fu[0]>=0?[(_fut.s[d.fu[0]][0]||'호재')+'역',dkm(d.fu[1])]:null,s:d=>d.
 for(const x in XM)LBF[x]=d=>{const v=XM[x].v(d);return v==null?null:[XM[x].sub(d),XM[x].fmt(v)]};
 const okA=d=>aptArea==='0'||d[12].some(t=>aOk2(t[0]));
 const Q=aqGet(),okQ=d=>{if(!Q.on)return 1;if(Q.y0!=null||Q.y1!=null){const y=d[3];if(!y||(Q.y0!=null&&y<Q.y0)||(Q.y1!=null&&y>Q.y1))return 0}if(Q.p0!=null||Q.p1!=null){const t=repT(d,Q.k),v=t&&t[Q.k==='jm'?4:1];if(!v||(Q.p0!=null&&v<Q.p0*1e4)||(Q.p1!=null&&v>Q.p1*1e4))return 0}return 1};
-const list=aptD.a.map((d,i)=>({d,i})).filter(x=>ok(x.d)&&okA(x.d)&&okQ(x.d));window._aptLst=list;
+/* 가격·준공 조건이 있으면 지금 화면 둘레(화면 크기만큼 사방으로 넓힌 범위)만 계산 — 전국 3.9만 단지를 다 거르지 않음, 범위를 벗어나면 다시(aqMove) */
+let qb=null;if(Q.on){const b=map.getBounds(),w=b.getEast()-b.getWest(),h=b.getNorth()-b.getSouth();qb=[b.getWest()-w,b.getSouth()-h,b.getEast()+w,b.getNorth()+h]}window._aqB=qb;
+const inQ=d=>!qb||(d[1]>=qb[0]&&d[1]<=qb[2]&&d[2]>=qb[1]&&d[2]<=qb[3]);
+const list=[];aptD.a.forEach((d,i)=>{if(inQ(d)&&ok(d)&&okA(d)&&okQ(d))list.push({d,i})});window._aptLst=list;
 map.getSource('apt').setData(FC(list.map(({d,i})=>{const v=aptV(d,k);return pt([d[1],d[2]],{i,v:v==null?-1e9:v,n12:d[7]+d[10]/2})})));
 map.setPaintProperty('apt','circle-color',aptExpr(k));
 aptVis=list.map(({d,i})=>{const l=LBF[k](d);return {d,i,v:aptV(d,k),n:d[7]+d[10]/2,nm:d[0],sub:l?l[0]:'',lb:l?l[1]:'—'}}).filter(x=>x.v!=null).sort((a,b)=>b.n-a.n);
@@ -1153,10 +1157,11 @@ const fin=(M,min)=>[...M.values()].filter(g=>g.v.length>=min).map(g=>({nm:g.nm,v
 aptReg={s:fin(G.s,5).sort((a,b)=>b.v-a.v),m:fin(G.m,3),d:fin(G.d,2)};
 const tk=v=>XM[k]?XM[k].fmt(v):k==='h'?v:k==='j'?v+'%':(k==='g'||k==='g6'||k==='g12')?(v>0?'+':'')+v+'%':k==='y'?v:k==='f'||k==='s'?dkm(v):eok(v);
 $('mlg').querySelector('.rp').innerHTML=c.c.map((cl,i)=>`<span style="--c:${cl}">${i?`<em>${tk(c.st[i-1])}</em>`:''}</span>`).join('');
-$('alg').textContent='지금 표시: '+c.u+(Q.on?` · 조건에 맞는 단지 전국 ${list.length.toLocaleString()}곳`:'');$('aptQ').classList.toggle('on',Q.on);
+$('alg').textContent='지금 표시: '+c.u+(Q.on?` · 이 화면 둘레 조건에 맞는 단지 ${list.length.toLocaleString()}곳`:'');$('aptQ').classList.toggle('on',Q.on);
 aptPills()}
 ['L_apt','aptc','aptf'].forEach(id=>$(id).addEventListener('change',()=>{if(id!=='L_apt')$('L_apt').checked=true;aptApply()}));
 /* 가격·준공 조건(아파트 탭): 매매 또는 전세(면적 선택을 따름, 전체면 84㎡에 가까운 타입) 억 단위 범위, 준공 연도 범위 · 이 브라우저에 저장 */
+map.on('moveend',()=>{const B=window._aqB;if(!B)return;const b=map.getBounds();if(b.getWest()<B[0]||b.getSouth()<B[1]||b.getEast()>B[2]||b.getNorth()>B[3])aptApply()});
 function aqGet(){const n=id=>{const v=$(id).value.trim();return v===''||isNaN(+v)?null:+v},Q={k:$('aqK').value,p0:n('aqP0'),p1:n('aqP1'),y0:n('aqY0'),y1:n('aqY1')};Q.on=Q.p0!=null||Q.p1!=null||Q.y0!=null||Q.y1!=null;return Q}
 (()=>{const ids=['aqK','aqP0','aqP1','aqY0','aqY1'];try{const o=JSON.parse(localStorage.getItem('krmap_aq')||'{}');ids.forEach(id=>{if(o[id]!=null)$(id).value=o[id]})}catch(e){}let t;const go=()=>{clearTimeout(t);t=setTimeout(()=>{try{localStorage.setItem('krmap_aq',JSON.stringify(Object.fromEntries(ids.map(id=>[id,$(id).value]))))}catch(e){}$('L_apt').checked=true;aptApply()},350)};ids.forEach(id=>$(id).addEventListener(id==='aqK'?'change':'input',go));$('aqX').onclick=()=>{ids.slice(1).forEach(id=>$(id).value='');go()}})();
 const kxRow=d=>{const f=kxFb(d);return f[0]>=0?`<dt>KTX역</dt><dd id="aKx">${sts[f[0]][0]}역 직선 ${dkm(f[1])} <small class="muted">· 차로 걸리는 시간 계산 중…</small></dd>`:''};
@@ -1648,7 +1653,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612141438';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612141444';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -2370,18 +2375,33 @@ fs.forEach(f=>idx.set(`${f.properties.name} (${muniName(f.properties.code)})`,{f
 sts.forEach(d=>idx.set(d[0]+'역',{s:d}));edu.u.forEach(u=>idx.set(u[0],{u}));HWY.forEach(h=>idx.set(h.n,{h}));rail.forEach(r=>idx.set(r.n+' (철도)',{r}));idx.set('경기 화성시 동탄구',{g:dtG});idx.set('경기 화성시 병점구',{g:bjG});
 $('names').innerHTML=[...idx.keys()].map(n=>`<option value="${n}">`).join('');
 const q=$('q');
-// 아파트 단지 검색: 두 글자 이상 치면 단지 이름 후보를 목록에 더한다(자료는 처음 칠 때 불러옴)
-const aptK=new Map(),aptKey=d=>`${d[0]} (${d[5]}) 아파트`;let aptT;
-q.addEventListener('input',()=>{clearTimeout(aptT);aptT=setTimeout(async()=>{const v=q.value.trim();document.querySelectorAll('#names option.ao').forEach(o=>o.remove());if(v.length<2||idx.has(v)||aptK.has(v))return;
-const D=await window._aptAll();if(!D)return;const hits=[];for(let i=0;i<D.a.length&&hits.length<15;i++)if(D.a[i][0].includes(v))hits.push(i);
-const dl=$('names');hits.forEach(i=>{const k=aptKey(D.a[i]);aptK.set(k,i);const o=document.createElement('option');o.className='ao';o.value=k;dl.prepend(o)})},250)});
+/* 검색: 띄어 쓴 낱말이 모두 들어 있으면 맞음(단지 이름 + 동·지번 + 시군구, 예: '은행 주공' → 은행동 은행주공). 지금 화면에서 가까운 순, 이름이 맞을수록 앞. 자체 목록(#qs) — 브라우저 datalist는 띄어 쓴 낱말 검색이 안 됨 */
+const qs=document.createElement('div');qs.id='qs';qs.hidden=true;q.parentElement.appendChild(qs);
+const qN=v=>v.toLowerCase().replace(/\s+/g,''),qT=v=>v.toLowerCase().split(/\s+/).filter(t=>t&&!/^(아파트|apt)$/.test(t));
+const idxN=[...idx.keys()].map(k=>[k,qN(k)]);let qR=[],qI=-1,qTm,qAll=0;
 const goApt=async i=>{await aptLoad();$('L_apt').checked=true;await aptApply();const d=aptD.a[i];map.flyTo({center:[d[1],d[2]],zoom:Math.max(map.getZoom(),16),duration:700,offset:isMob()?[0,-map.getCanvas().clientHeight*.28]:[0,0]});SHOW.apt({i,nopan:1})};
 window._goApt=goApt;
-const go=async()=>{const v=q.value.trim();if(!v)return;if(aptK.has(v)){goApt(aptK.get(v));return}
-let hit=idx.get(v)||[...idx.entries()].find(([n])=>n.includes(v))?.[1];
-if(!hit){const D=await window._aptAll();const i=D?D.a.findIndex(a=>a[0].includes(v)):-1;if(i>=0)goApt(i);return}
-if(hit.s){map.flyTo({center:[hit.s[1],hit.s[2]],zoom:Math.max(map.getZoom(),15),duration:700});showStation(hit.s)}else if(hit.u){$('L_un').checked=true;_ph3Apply();map.flyTo({center:[hit.u[3]/1e5,hit.u[2]/1e5],zoom:Math.max(map.getZoom(),14.5),duration:700});info.innerHTML=`<h3>${hit.u[0]}</h3><div class="muted">${hit.u[1]==='c'?'전문대학':'대학교'}</div>`}else if(hit.h){fit({type:'MultiLineString',coordinates:hit.h.l},12);showHwy(hit.h)}else if(hit.r){fit({type:'MultiLineString',coordinates:hit.r.l},12);showLine(hit.r)}else if(hit.f){fit(hit.f.geometry);selectDong(hit.f)}else{fit(hit.g,12);setSel(hit.g);info.innerHTML=`<h3>${v}</h3><p class="muted">동을 누르면 규제 내용이 나옵니다.</p>`}};
-q.addEventListener('change',go);q.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+const hitGo=(v,hit)=>{if(hit.s){map.flyTo({center:[hit.s[1],hit.s[2]],zoom:Math.max(map.getZoom(),15),duration:700});showStation(hit.s)}else if(hit.u){$('L_un').checked=true;_ph3Apply();map.flyTo({center:[hit.u[3]/1e5,hit.u[2]/1e5],zoom:Math.max(map.getZoom(),14.5),duration:700});info.innerHTML=`<h3>${hit.u[0]}</h3><div class="muted">${hit.u[1]==='c'?'전문대학':'대학교'}</div>`}else if(hit.h){fit({type:'MultiLineString',coordinates:hit.h.l},12);showHwy(hit.h)}else if(hit.r){fit({type:'MultiLineString',coordinates:hit.r.l},12);showLine(hit.r)}else if(hit.f){fit(hit.f.geometry);selectDong(hit.f)}else{fit(hit.g,12);setSel(hit.g);info.innerHTML=`<h3>${v}</h3><p class="muted">동을 누르면 규제 내용이 나옵니다.</p>`}};
+const qMark=(t,T)=>{let h=esc(t);T.forEach(x=>{const k=h.toLowerCase().indexOf(x);if(k>=0)h=h.slice(0,k)+'<mark>'+h.slice(k,k+x.length)+'</mark>'+h.slice(k+x.length)});return h};
+async function qFind(){const v=q.value.trim(),T=qT(v);qR=[];qI=-1;if(!T.length){qs.hidden=true;return}const vn=qN(v),c=map.getCenter(),R=[];
+idxN.forEach(([k,n])=>{if(T.every(t=>n.includes(t))){const w=k.toLowerCase().split(/[\s()]+/),sc=(n.startsWith(vn)||w.some(x=>x.startsWith(vn))?0:n.includes(vn)?1:2)+(/\(철도\)$/.test(k)?.5:0);R.push({t:'p',k,sc,sub:''})}});
+const P=R.sort((a,b)=>a.sc-b.sc||a.k.length-b.k.length).slice(0,6);
+if(!aptD)try{await aptLoad()}catch(e){}const A=[];if(aptD&&vn.length>=2){const D=aptD.a;for(let i=0;i<D.length;i++){const d=D[i],nm=d[0].toLowerCase(),nn=qN(d[0]);let hay=d._qh;if(!hay){hay=d._qh=(nm+' '+String(d[5]||'')+' '+(d.dg>=0&&fs[d.dg]?muniName(fs[d.dg].properties.code):'')).toLowerCase()}
+if(!(nn.includes(vn)||T.every(t=>hay.includes(t))))continue;const nmHit=T.filter(t=>nm.includes(t)).length,dx=(d[1]-c.lng)*Math.cos(c.lat*Math.PI/180),dy=d[2]-c.lat;
+A.push({t:'a',i,sc:(nn===vn?0:nn.startsWith(vn)?1:nn.includes(vn)?2:3)-nmHit*.5+Math.min(2,Math.sqrt(dx*dx+dy*dy)/.3),d})}
+A.sort((a,b)=>a.sc-b.sc);A.length=Math.min(A.length,12)}
+qR=[...P.filter(r=>r.sc===0),...A,...P.filter(r=>r.sc!==0)];
+const cnt=aptD?aptD.a.length:0;
+qs.innerHTML=qR.length?(qR[0].t==='a'?'<div class="h">아파트 단지 · 지금 화면에서 가까운 순</div>':'')+qR.map((r,j)=>(r.t==='p'&&(j===0||qR[j-1].t!=='p')?'<div class="h">지역·역·노선</div>':r.t==='a'&&j>0&&qR[j-1].t!=='a'?'<div class="h">아파트 단지 · 지금 화면에서 가까운 순</div>':'')+(r.t==='a'?`<div data-j="${j}"><b>${qMark(r.d[0],T)}</b><small>${qMark(String(r.d[5]||''),T)}${r.d.dg>=0&&fs[r.d.dg]?' · '+esc(muniName(fs[r.d.dg].properties.code)):''}${r.d[3]?' · '+r.d[3]+'년':''}</small></div>`:`<div data-j="${j}"><b>${qMark(r.k,T)}</b></div>`)).join('')
+:`<div class="h">맞는 결과가 없습니다${window._aptAllDone?'':' (단지 자료를 더 받는 중…)'}</div>`;qs.hidden=false;
+if(!window._aptAllDone&&!qAll){qAll=1;window._aptAll().then(()=>{window._aptAllDone=1;qAll=0;if(document.activeElement===q&&q.value.trim())qFind()})}}
+const qPick=j=>{const r=qR[j];if(!r)return;qs.hidden=true;q.blur();if(r.t==='a'){q.value=r.d[0];goApt(r.i)}else{q.value=r.k;hitGo(r.k,idx.get(r.k))}};
+const go=async()=>{if(qR.length){qPick(qI>=0?qI:0);return}await qFind();if(qR.length)qPick(0)};
+q.addEventListener('input',()=>{clearTimeout(qTm);qTm=setTimeout(qFind,180)});
+q.addEventListener('focus',()=>{if(q.value.trim())qFind()});
+q.addEventListener('blur',()=>setTimeout(()=>{qs.hidden=true},200));
+qs.addEventListener('mousedown',e=>{const el=e.target.closest('[data-j]');if(el){e.preventDefault();qPick(+el.dataset.j)}});
+q.addEventListener('keydown',e=>{const n=qR.length;if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!n)return;e.preventDefault();qI=(qI+(e.key==='ArrowDown'?1:-1)+n)%n;qs.querySelectorAll('[data-j]').forEach(x=>x.classList.toggle('on',+x.dataset.j===qI));const o=qs.querySelector('.on');o&&o.scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){e.preventDefault();clearTimeout(qTm);go()}else if(e.key==='Escape'){qs.hidden=true}});
 
 // ── 켜고 끄기
 let LOFF=new Set();try{LOFF=new Set(JSON.parse(localStorage.getItem('krmap_lbl')||'[]'))}catch(e){}window._LOFF=LOFF;

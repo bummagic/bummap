@@ -202,6 +202,7 @@ body.sidec .app{grid-template-columns:minmax(0,1fr) 0}body.sidec .side{visibilit
 .pane>.lay{margin:0 0 12px;padding:14px;border:1px solid var(--edge);border-radius:var(--R)}
 .card2{background:var(--wash);border-color:transparent!important}
 #aptc,#aptf{flex:1 1 120px}
+#aptQ{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:0 0 6px 28px;font-size:12.5px;color:var(--sub)}#aptQ input{width:56px;height:28px;padding:0 5px;font:inherit;color:var(--ink);border:1px solid var(--edge);border-radius:6px;background:none}#aptQ select{height:28px}#aptQ .br{flex-basis:100%;height:0}#aptQ .sep{min-width:28px;text-align:right}#aptQ button{height:28px;margin-left:auto;font-size:12px;padding:0 8px}#aptQ.on input:not(:placeholder-shown){border-color:var(--on)}
 #recGo,#cdGo,#recGo:hover,#cdGo:hover{background:var(--on);color:var(--onink);border-color:var(--on);font-weight:700}
 #lines{font-size:13px}
 .lbar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.lbar input{flex:1 1 140px;width:auto}
@@ -484,6 +485,7 @@ window.open('https://github.com/bummagic/bummap/new/main?filename=vwkey.js&value
 <label><input type="checkbox" id="L_pre"><span class="dot" style="background:#9c36b5"></span><span>분양권 거래 (입주 전 신축)<small>국토교통부 분양권·입주권 전매 실거래 최근 12개월 · 누르면 거래 내역</small></span></label>
 <label><input type="checkbox" id="L_apl"><span class="dot" style="background:#0b7285"></span><span>청약 분양 단지<small>청약홈 모집공고 최근 2년 · 분양가·1순위 경쟁률 · 진한 색 = 접수 예정·진행</small></span></label>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px 28px;font-size:13px"><select id="aptc" aria-label="실거래가 표시 기준" style="font:inherit"><option value="pm" selected>표시: 매매가</option><option value="jm">표시: 전세가</option><option value="p">표시: 평당 매매가</option><option value="j">표시: 전세가율</option><option value="g">표시: 최근 3개월 변동</option><option value="g6">표시: 6개월 변동</option><option value="g12">표시: 연초 대비 변동</option><option value="gap">표시: 갭(매매−전세)</option><option value="pj">표시: 평당 전세가</option><option value="nb">표시: 동네 대비 가격</option><option value="lv">표시: 입지·연식 대비 가격</option><option value="vl">표시: 거래량 증감</option><option value="j6">표시: 전세 6개월 변동</option><option value="tGN">표시: 강남까지(추정)</option><option value="tYD">표시: 여의도까지(추정)</option><option value="tGH">표시: 광화문까지(추정)</option><option value="tPG">표시: 판교까지(추정)</option><option value="cb">표시: 큰 상권까지 거리</option><option value="sdn">표시: 지난 하락기 하락폭(지역)</option><option value="sup">표시: 지난 상승기 상승폭(지역)</option><option value="sbt">표시: 하락 민감도(지역)</option><option value="svp">표시: 전고점 대비 지금(지역)</option><option value="y">표시: 준공 연도</option><option value="h">표시: 호재 점수</option><option value="f">표시: 호재 역 거리</option><option value="s">표시: 가까운 역 거리</option></select><select id="aptf" aria-label="실거래가 보기" style="font:inherit"><option value="0">전체 단지</option><option value="5">12개월 매매 5건+</option><option value="j70">전세가율 70%+</option><option value="j80">전세가율 80%+</option><option value="old">준공 30년+</option><option value="new">준공 10년 이내</option><option value="f1">호재 역 1km 안</option><option value="y28">2028년까지 개통할 역 1km 안</option><option value="y31">2031년까지 개통할 역 1km 안</option><option value="h50">호재 점수 50 이상</option><option value="s5">역 500m 안(역세권)</option></select></div>
+<div id="aptQ"><select id="aqK" aria-label="가격 기준" style="font:inherit"><option value="pm">매매</option><option value="jm">전세</option></select><input id="aqP0" type="number" inputmode="decimal" min="0" step="0.5" placeholder="최소" aria-label="가격 최소(억)">~<input id="aqP1" type="number" inputmode="decimal" min="0" step="0.5" placeholder="최대" aria-label="가격 최대(억)">억<i class="br"></i><span class="sep">준공</span><input id="aqY0" type="number" inputmode="numeric" min="1960" max="2035" placeholder="부터" aria-label="준공 연도 부터">~<input id="aqY1" type="number" inputmode="numeric" min="1960" max="2035" placeholder="까지" aria-label="준공 연도 까지">년<button id="aqX" type="button" title="가격·준공 조건 지우기">지우기</button></div>
 <div id="alg" class="muted" style="font-size:12.5px;margin:0 0 8px 28px"></div>
 </div>
 <div class="lay" id="fav">
@@ -1135,7 +1137,8 @@ const LBF={h:d=>d.hs?['호재 점수',String(d.hs)]:null,gap:d=>{const t=gapT(d)
 f:d=>d.fu[0]>=0?[(_fut.s[d.fu[0]][0]||'호재')+'역',dkm(d.fu[1])]:null,s:d=>d.st[0]>=0?[sts[d.st[0]][0]+'역',dkm(d.st[1])]:null};
 for(const x in XM)LBF[x]=d=>{const v=XM[x].v(d);return v==null?null:[XM[x].sub(d),XM[x].fmt(v)]};
 const okA=d=>aptArea==='0'||d[12].some(t=>aOk2(t[0]));
-const list=aptD.a.map((d,i)=>({d,i})).filter(x=>ok(x.d)&&okA(x.d));window._aptLst=list;
+const Q=aqGet(),okQ=d=>{if(!Q.on)return 1;if(Q.y0!=null||Q.y1!=null){const y=d[3];if(!y||(Q.y0!=null&&y<Q.y0)||(Q.y1!=null&&y>Q.y1))return 0}if(Q.p0!=null||Q.p1!=null){const t=repT(d,Q.k),v=t&&t[Q.k==='jm'?4:1];if(!v||(Q.p0!=null&&v<Q.p0*1e4)||(Q.p1!=null&&v>Q.p1*1e4))return 0}return 1};
+const list=aptD.a.map((d,i)=>({d,i})).filter(x=>ok(x.d)&&okA(x.d)&&okQ(x.d));window._aptLst=list;
 map.getSource('apt').setData(FC(list.map(({d,i})=>{const v=aptV(d,k);return pt([d[1],d[2]],{i,v:v==null?-1e9:v,n12:d[7]+d[10]/2})})));
 map.setPaintProperty('apt','circle-color',aptExpr(k));
 aptVis=list.map(({d,i})=>{const l=LBF[k](d);return {d,i,v:aptV(d,k),n:d[7]+d[10]/2,nm:d[0],sub:l?l[0]:'',lb:l?l[1]:'—'}}).filter(x=>x.v!=null).sort((a,b)=>b.n-a.n);
@@ -1150,9 +1153,12 @@ const fin=(M,min)=>[...M.values()].filter(g=>g.v.length>=min).map(g=>({nm:g.nm,v
 aptReg={s:fin(G.s,5).sort((a,b)=>b.v-a.v),m:fin(G.m,3),d:fin(G.d,2)};
 const tk=v=>XM[k]?XM[k].fmt(v):k==='h'?v:k==='j'?v+'%':(k==='g'||k==='g6'||k==='g12')?(v>0?'+':'')+v+'%':k==='y'?v:k==='f'||k==='s'?dkm(v):eok(v);
 $('mlg').querySelector('.rp').innerHTML=c.c.map((cl,i)=>`<span style="--c:${cl}">${i?`<em>${tk(c.st[i-1])}</em>`:''}</span>`).join('');
-$('alg').textContent='지금 표시: '+c.u;
+$('alg').textContent='지금 표시: '+c.u+(Q.on?` · 조건에 맞는 단지 전국 ${list.length.toLocaleString()}곳`:'');$('aptQ').classList.toggle('on',Q.on);
 aptPills()}
 ['L_apt','aptc','aptf'].forEach(id=>$(id).addEventListener('change',()=>{if(id!=='L_apt')$('L_apt').checked=true;aptApply()}));
+/* 가격·준공 조건(아파트 탭): 매매 또는 전세(면적 선택을 따름, 전체면 84㎡에 가까운 타입) 억 단위 범위, 준공 연도 범위 · 이 브라우저에 저장 */
+function aqGet(){const n=id=>{const v=$(id).value.trim();return v===''||isNaN(+v)?null:+v},Q={k:$('aqK').value,p0:n('aqP0'),p1:n('aqP1'),y0:n('aqY0'),y1:n('aqY1')};Q.on=Q.p0!=null||Q.p1!=null||Q.y0!=null||Q.y1!=null;return Q}
+(()=>{const ids=['aqK','aqP0','aqP1','aqY0','aqY1'];try{const o=JSON.parse(localStorage.getItem('krmap_aq')||'{}');ids.forEach(id=>{if(o[id]!=null)$(id).value=o[id]})}catch(e){}let t;const go=()=>{clearTimeout(t);t=setTimeout(()=>{try{localStorage.setItem('krmap_aq',JSON.stringify(Object.fromEntries(ids.map(id=>[id,$(id).value]))))}catch(e){}$('L_apt').checked=true;aptApply()},350)};ids.forEach(id=>$(id).addEventListener(id==='aqK'?'change':'input',go));$('aqX').onclick=()=>{ids.slice(1).forEach(id=>$(id).value='');go()}})();
 const kxRow=d=>{const f=kxFb(d);return f[0]>=0?`<dt>KTX역</dt><dd id="aKx">${sts[f[0]][0]}역 직선 ${dkm(f[1])} <small class="muted">· 차로 걸리는 시간 계산 중…</small></dd>`:''};
 const trRows=d=>(d.bt[0]>=0?`<dt>버스터미널</dt><dd id="aBt">${esc(_term.t[d.bt[0]][0])} 직선 ${dkm(d.bt[1])}${wTxt(d.bt[1])}</dd>`:'');
 // 실제 이동 시간: OSRM(OpenStreetMap 도로망, 공개 서버) 자동차 경로 — 직선 가까운 KTX역 3곳 중 실제 도로 거리가 가장 짧은 곳 + 가까운 터미널. 막힘·신호 대기는 반영 안 됨

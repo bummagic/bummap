@@ -1523,10 +1523,13 @@ const shopTxt=o=>`음식점·카페 ${o.S.I2.toLocaleString()} · 소매 ${o.S.G
 const LK={hosp:['병원','#e03131'],clin:['의원','#e64980'],phar:['약국','#f06595'],mart:['마트·시장','#1c7ed6'],gym:['공공체육','#0b7285'],park:['공원','#2f9e44'],park2:['어린이공원','#69a85a'],lib:['도서관','#7048e8'],civ:['관공서·우체국·경찰','#495057'],cul:['영화관·공연·박물관','#f08c00']};
 // 생활권 분류(OpenStreetMap poi): 당구·PC방·헬스장 같은 개인 업소는 빼고, 공공 체육시설만 '공공체육'으로
 const SPOK=/체육|수영|국민체육|스포츠센터|종합운동장|운동장|체육관|빙상|생활체육/,SPNO=/당구|PC|피씨|볼링|스크린|골프|헬스|필라테스|요가|태권|짐$|gym|크로스핏|복싱|합기|검도|댄스|클라이밍|탁구장|배드민턴장|풋살|트레이닝/i;
-const lkOf=(p,n)=>{const c=p.class,s=p.subclass;n=n||'';if(/주민센터|행정복지센터|동사무소|동 ?사무소/.test(n))return null;if(c==='hospital'){if(/동물|요양|한방|한의/.test(n))return /한방|한의/.test(n)?'clin':null;return s==='hospital'||/병원$|의료원/.test(n)?'hosp':'clin'}
+/* 작은 가게는 생활권·임장에 넣지 않음(사용자 요청 2026-12-15): 마트는 대형마트·기업형 슈퍼·식자재마트·전통시장·백화점·쇼핑몰만(나들가게·동네 슈퍼 제외),
+   병원은 진료과 하나짜리(치과·안과·정형외과 등 '○○병원')는 의원으로, 도서관은 작은도서관 제외, 경찰은 경찰서만(지구대·파출소 제외), 우체국은 우편취급국 제외 */
+const MBIG=/이마트|홈플러스|롯데마트|롯데슈퍼|코스트코|트레이더스|노브랜드|더\s?프레시|GS\s?슈퍼|킴스클럽|하나로\s?(마트|클럽)|농협|메가마트|탑마트|빅마켓|식자재|백화점|아울렛|몰$|시장$|전통시장|이랜드|뉴코아|2001|하나로|롯데프레시|이마트에브리데이|에브리데이/,MSMALL=/나들가게|편의점|구멍가게|상회$|슈퍼$|슈퍼마켓$|미니|마트24|24시/,HSPEC=/치과|안과|피부|성형|비뇨|이비인후|정형외과|신경외과|산부인과|여성|소아|재활|척추|관절|통증|내과병원|외과병원|항문|안과병원|미즈|아동/;
+const lkOf=(p,n)=>{const c=p.class,s=p.subclass;n=n||'';if(/주민센터|행정복지센터|동사무소|동 ?사무소/.test(n))return null;if(c==='hospital'){if(/동물|요양|한방|한의/.test(n))return /한방|한의/.test(n)?'clin':null;return (s==='hospital'||/병원$|의료원/.test(n))&&!HSPEC.test(n)?'hosp':'clin'}
 if(c==='doctors'||c==='dentist')return 'clin';if(c==='pharmacy')return 'phar';
-if((c==='grocery'&&s!=='convenience')||(c==='shop'&&/^(mall|department_store|supermarket)$/.test(s)))return 'mart';
-if(c==='park'||c==='garden')return /어린이공원|소공원|쉼터|놀이터/.test(n)?'park2':'park';if(c==='library')return 'lib';if(c==='town_hall'&&/주민센터|행정복지센터|동사무소/.test(n))return null;if(c==='town_hall'||c==='post'||c==='police')return 'civ';
+if((c==='grocery'&&s!=='convenience')||(c==='shop'&&/^(mall|department_store|supermarket)$/.test(s))){if(s==='department_store'||s==='mall')return MSMALL.test(n)?null:'mart';return MBIG.test(n)&&!/나들가게/.test(n)?'mart':null}
+if(c==='park'||c==='garden')return /어린이공원|소공원|쉼터|놀이터/.test(n)?'park2':'park';if(c==='library')return /작은도서관|작은 도서관|문고$|북카페/.test(n)?null:'lib';if(c==='town_hall'&&/주민센터|행정복지센터|동사무소/.test(n))return null;if(c==='police'&&/지구대|파출소|치안센터|초소/.test(n))return null;if(c==='post'&&/취급국|취급소/.test(n))return null;if(c==='town_hall'||c==='post'||c==='police')return 'civ';
 if(/sports_centre|swimming|stadium|sports_hall|ice_rink/.test(c+' '+s))return SPOK.test(n)&&!SPNO.test(n)?'gym':null;
 if(c==='cinema'||c==='theatre'||c==='museum')return 'cul';return null};
 S('life',EMPTY);

@@ -15,11 +15,12 @@ html,body{margin:0;height:100%;font:15px/1.5 "Noto Sans KR",system-ui,sans-serif
 body.clean #naviTopPannel3d,body.clean #naviBottomPannel3d,body.clean #footer3d,body.clean .cesium-viewer-bottom,body.clean .hudCanvas,body.clean .distanceLegendCanvas{display:none!important}
 #src{position:absolute;right:10px;bottom:6px;z-index:1000;font-size:11px;color:#fff;text-shadow:0 0 3px #000}
 /* 단지 가격표(부모 지도의 .pill과 같은 모양) */
-#apl{position:absolute;inset:0;pointer-events:none;z-index:400;overflow:hidden}
+#apl{position:absolute;inset:0;pointer-events:none;z-index:400;overflow:hidden;--st:30px}@media (max-width:700px){#apl{--st:22px}}
 .ap{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-width:56px;max-width:120px;padding:3px 7px 4px;border-radius:7px;background:var(--c,#1c7ed6);color:#fff;font:600 11px/1.2 "Noto Sans KR",system-ui,sans-serif;box-shadow:0 1px 5px rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.9);white-space:nowrap;will-change:transform}
 .ap i{font-style:normal;font-size:11px;max-width:110px;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid rgba(255,255,255,.55);padding-bottom:1px;margin-bottom:1px}
 .ap small{font-size:9.5px;opacity:.9}.ap b{font-size:14px;font-weight:800}
-.ap::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--c,#1c7ed6);border-bottom:0}
+.ap::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:var(--st,30px);margin-left:-1px;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.6)}
+.ap::before{content:"";position:absolute;left:50%;top:calc(100% + var(--st,30px) - 4px);width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--c,#1c7ed6);border:2px solid #fff;box-sizing:border-box}
 .ap.sel{outline:3px solid #14232b;z-index:2}
 </style>
 <script src="vwkey.js"></script>
@@ -57,7 +58,7 @@ const camAt=(lon,lat,Zm,Pt,Br,fovy)=>{const h=innerHeight||700,mpp=40075016.7*Ma
  return {lon:lon+de/(111320*Math.cos(lat*RD)),lat:lat+dn/111320,h:Math.max(30,up),head:Br,pitch:-(90-Pt),range}};
 let ORB=0,ORBN=0,KICK=null;const kick=ms=>{clearInterval(KICK);const t0=Date.now();KICK=setInterval(()=>{try{ws3d.viewer.scene.requestRender()}catch(e){}if(Date.now()-t0>ms)clearInterval(KICK)},60)};
 const stopOrb=()=>{PATH=0;try{ws3d.viewer.camera.cancelFlight()}catch(e){}if(ORB){ORB=0;try{ws3d.viewer.camera.lookAtTransform(ws3d.common.Matrix4.IDENTITY)}catch(e){}}};
-let MK=[],DOTN=0,PATH=0;const FS=innerWidth<600?12:14,FAR=1800;
+let MK=[],DOTN=0,PATH=0;const FS=innerWidth<600?12:14,FAR=1800,MOB=innerWidth<700||matchMedia('(pointer:coarse)').matches,STB=MOB?38:48,STS=MOB?26:32;
 // 이름표 겹침 풀기: 화면 좌표로 상자를 재서 겹치면 옆·위로 비켜 놓음(중요한 이름표 먼저), 카메라가 움직이면 다시 계산
 let dclT=0,dclHook=false,LC=null;
 // 말꼬리: 이름표를 비켜 놓았으면 점에서 이름표까지 가는 선(화면 위 투명 캔버스에 매 프레임 그림)
@@ -69,17 +70,18 @@ const g=LC.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);con
 MK.forEach(e=>{if(!e.label||!e._q)return;const on=!(e.label.show&&e.label.show.getValue&&!e.label.show.getValue(now)),p=on?sc.cartesianToCanvasCoordinates(e.position.getValue(now)):null;
 if(!e._el){const d=e._el=document.createElement('div');d.textContent=e._q.n||'';d.style.cssText='position:absolute;left:0;top:0;z-index:501;pointer-events:none;white-space:nowrap;color:#fff;font:'+(e._q.big?'700 ':'600 ')+(FS+(e._q.big?2:0))+'px/1.25 "Noto Sans KR",system-ui,sans-serif;padding:4px 8px;border-radius:7px;box-shadow:0 1px 4px rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.9);background:'+(e._q.c||'#14232b');document.getElementById('vmap').appendChild(d)}
 if(!p){e._el.style.display='none';return}const o=e.label.pixelOffset.getValue(now)||{x:0,y:0};e._el.style.display='';e._el.style.transform='translate('+(p.x+o.x).toFixed(1)+'px,'+(p.y+o.y).toFixed(1)+'px) translate(-50%,-100%)'});
-MK.forEach(e=>{if(!e.label||!e._q||(e.label.show&&e.label.show.getValue&&!e.label.show.getValue(now)))return;const o=e.label.pixelOffset.getValue(now);if(!o||(o.x===0&&o.y>=-6))return;const p=sc.cartesianToCanvasCoordinates(e.position.getValue(now));if(!p)return;
+MK.forEach(e=>{if(!e.label||!e._q||(e.label.show&&e.label.show.getValue&&!e.label.show.getValue(now)))return;const o=e.label.pixelOffset.getValue(now);if(!o)return;const p=sc.cartesianToCanvasCoordinates(e.position.getValue(now));if(!p)return;
+g.fillStyle='#fff';g.beginPath();g.arc(p.x,p.y,5,0,7);g.fill();g.fillStyle=e._q.c||'#14232b';g.beginPath();g.arc(p.x,p.y,3.2,0,7);g.fill();if(o.x===0&&o.y>=-6)return;
 const fs=FS+(e._q.big?2:0),h=fs+12,ty=p.y+o.y-(o.x?h/2:0),tx=p.x+o.x-(o.x>0?(e._q.n||'').length*fs*.475+9:o.x<0?-((e._q.n||'').length*fs*.475+9):0);
-g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=3;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(tx,ty);g.stroke();g.strokeStyle=e._q.c||'#14232b';g.lineWidth=1.5;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(tx,ty);g.stroke()})}catch(er){}};const DCL=force=>{try{const v=ws3d.viewer,C=ws3d.common,sc=v.scene;if(!dclHook){dclHook=true;sc.postRender.addEventListener(()=>{const t=performance.now();if(t-dclT>300){dclT=t;DCL()}LDR()})}
+g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=3;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(tx,ty);g.stroke();g.strokeStyle=e._q.c||'#14232b';g.lineWidth=1.5;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(tx,ty);g.stroke()})}catch(er){}};const DCL=force=>{try{const v=ws3d.viewer,C=ws3d.common,sc=v.scene;if(!dclHook){dclHook=true;sc.postRender.addEventListener(()=>{const t=performance.now();if(t-dclT>(MOB?1200:400)){dclT=t;DCL()}LDR()})}
 const L=MK.filter(e=>e.label&&e._q).sort((a,b)=>(b._q.hero||0)-(a._q.hero||0)||(b._q.big||0)-(a._q.big||0)),box=[],now=C.JulianDate.now(),cp=v.camera.positionWC;
 const vis=(e,on)=>{const was=e.label.show&&e.label.show.getValue?e.label.show.getValue(now):true;if(was!==on){e.label.show=on;sc.requestRender()}};
 L.forEach(e=>{const pos=e.position.getValue(now),p=sc.cartesianToCanvasCoordinates(pos);if(!p){vis(e,false);return}
 // 멀리서 볼 때(카메라에서 FAR m 넘게)는 이름표 숨김 — 단지 자신과 이 장면의 주인공(hero)은 항상 표시
 if(!e._q.hero&&C.Cartesian3.distance(cp,pos)>FAR){vis(e,false);return}const q=e._q,fs=FS+(q.big?2:0),w=(q.n||'').length*fs*.95+18,h=fs+12;
-const cand=[[0,-4],[w/2+12,h/2],[-(w/2+12),h/2],[0,h+16]];for(let k=1;k<6;k++)cand.push([0,-14-k*(h+4)],[w/2+12,h/2-k*(h+4)],[-(w/2+12),h/2-k*(h+4)]);
+const S0=e._q._dy||-4,cand=[[0,S0],[w/2+12,h/2],[-(w/2+12),h/2]];for(let k=1;k<6;k++)cand.push([0,S0-k*(h+4)],[w/2+12,h/2-k*(h+4)],[-(w/2+12),h/2-k*(h+4)]);
 if(e._o)cand.unshift(e._o);let b=null;for(const [dx,dy] of cand){const x=p.x+dx-w/2,y=p.y+dy-h;if(x<2||x+w>sc.canvas.clientWidth-2||y<2)continue;if(!box.some(r=>x<r[0]+r[2]&&x+w>r[0]&&y<r[1]+r[3]&&y+h>r[1])){b=[dx,dy,x,y];break}}
-if(!b){if(!e._q.hero){vis(e,false);return}b=[0,-4,p.x-w/2,p.y-4-h]}vis(e,true);e._o=[b[0],b[1]];box.push([b[2],b[3],w,h]);const o=e.label.pixelOffset&&e.label.pixelOffset.getValue?e.label.pixelOffset.getValue(now):null;
+if(!b){if(!e._q.hero){vis(e,false);return}b=[0,S0,p.x-w/2,p.y+S0-h]}vis(e,true);e._o=[b[0],b[1]];box.push([b[2],b[3],w,h]);const o=e.label.pixelOffset&&e.label.pixelOffset.getValue?e.label.pixelOffset.getValue(now):null;
 if(!o||o.x!==b[0]||o.y!==b[1]){e.label.pixelOffset=new C.Cartesian2(b[0],b[1]);sc.requestRender()}})}catch(er){}};
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.v3c)return;const m=e.data;try{
  const C=ws3d.common,v=ws3d.viewer,cam=v.camera,fy=cam.frustum.fovy||fovyOf();
@@ -121,7 +123,8 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.v
    try{MK.push(v.entities.add({polyline:{positions:new C.CallbackProperty(()=>cur,false),width:5,material:new C.PolylineDashMaterialProperty({color:col,gapColor:C.Color.TRANSPARENT,dashLength:14}),clampToGround:false}}))}catch(er){}
    try{MK.push(v.entities.add({position:new C.CallbackProperty(()=>head,false),point:{pixelSize:9,color:col,outlineColor:C.Color.WHITE,outlineWidth:2,disableDepthTestDistance:Number.POSITIVE_INFINITY}}))}catch(er){}
    if(dur>1){const step=()=>{if(did!==DOTN)return;const f=Math.min(1,(performance.now()-t0)/dur),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,Lm=T*e;cur=upto(Lm);head=cur[cur.length-1];v.scene.requestRender();if(f<1)requestAnimationFrame(step)};step()}});
-  (m.pts||[]).forEach(q=>{q._dy=-4;let gh=0;try{gh=v.scene.globe.getHeight(C.Cartographic.fromDegrees(q.lon,q.lat))||0}catch(er){}try{const en=(v.entities.add({position:C.Cartesian3.fromDegrees(q.lon,q.lat,gh+(q.big?18:8)),label:{text:q.n||'',font:(q.big?'bold ':'500 ')+(FS+(q.big?2:0))+'px "Noto Sans KR",sans-serif',fillColor:C.Color.WHITE.withAlpha(0),style:C.LabelStyle.FILL,showBackground:false,verticalOrigin:C.VerticalOrigin.BOTTOM,pixelOffset:new C.Cartesian2(0,q._dy),disableDepthTestDistance:Number.POSITIVE_INFINITY}}));en._q=q;MK.push(en)}catch(er){}});DCL(1);kick(2200)}}
+  /* 3D 이름표는 핀 모양: 땅 위 점 + 세로 막대(화면 px) + 그 위 이름 상자 — 높이 떠 있는 상자만으로는 어느 건물인지 알기 어려웠음 */
+  (m.pts||[]).forEach(q=>{q._dy=-(q.big||q.hero?STB:STS);let gh=0;try{gh=v.scene.globe.getHeight(C.Cartographic.fromDegrees(q.lon,q.lat))||0}catch(er){}try{const en=(v.entities.add({position:C.Cartesian3.fromDegrees(q.lon,q.lat,gh+2),label:{text:q.n||'',font:(q.big?'bold ':'500 ')+(FS+(q.big?2:0))+'px "Noto Sans KR",sans-serif',fillColor:C.Color.WHITE.withAlpha(0),style:C.LabelStyle.FILL,showBackground:false,verticalOrigin:C.VerticalOrigin.BOTTOM,pixelOffset:new C.Cartesian2(0,q._dy),disableDepthTestDistance:Number.POSITIVE_INFINITY}}));en._q=q;MK.push(en)}catch(er){}});DCL(1);kick(2200)}}
  else if(m.v3c==='blds'){// 도로명주소 건물을 직접 세움(지형 높이 위에 지상층수×3.1m) — 실사 모델이 없는 지역도 입체로, 이 단지만 주황
   const sc=v.scene;(window._BP||[]).forEach(q=>sc.primitives.remove(q));window._BP=null;
   const lay=on=>['facility_build','facility_build_all'].forEach(id=>{try{const e2=v.map.getElementById(id);if(e2)on?e2.show():e2.hide()}catch(er){}});
@@ -161,8 +164,8 @@ else{
   let okSent=false;const chk=setInterval(()=>{if(!(window.ws3d&&ws3d.viewer&&ws3d.common&&document.querySelector('#vmap canvas')))return;clearInterval(chk);
    // 실사 모델(facility_build)은 일부 지역만 있어 새 단지·지방은 빈 땅으로 나옴 → 전국 건물 입체(흰 상자, facility_build_all)를 함께 켬
    // 한 번 받은 지형·건물 조각을 오래 들고 있게(확대·축소 때마다 다시 받지 않게): 지형 조각 1000개, 건물 3D 조각 메모리 크게(휴대폰은 작게)
-   const MB=(innerWidth<700?384:1024)*1024*1024;try{ws3d.viewer.scene.globe.tileCacheSize=1000}catch(er){}
-   const b3=()=>{try{const e=ws3d.viewer.map.getElementById('facility_build_all');if(e&&!window._noB3){if(window._autoNo&&e.visible)e.hide();else if(!window._autoNo&&!e.visible)e.show()}const C=ws3d.common,P=ws3d.viewer.scene.primitives;for(let i=0;i<P.length;i++){const q=P.get(i);if(q&&q._url&&!q._bmCache){q._bmCache=1;try{if('cacheBytes' in q){q.cacheBytes=MB;q.maximumCacheOverflowBytes=MB/2}else if('maximumMemoryUsage' in q)q.maximumMemoryUsage=MB/1048576}catch(e2){}}if(q&&/LoDALL/.test(q._url||'')&&!q._bmStyled){q.style=new C.Cesium3DTileStyle({color:"color('#efe2cc')"});q._bmStyled=1}}}catch(er){}};// 상자 건물은 회색 대신 밝은 베이지
+   const MB=(innerWidth<700?384:1024)*1024*1024,MOB2=innerWidth<700||matchMedia('(pointer:coarse)').matches;try{ws3d.viewer.scene.globe.tileCacheSize=1000;if(MOB2)ws3d.viewer.scene.globe.maximumScreenSpaceError=3}catch(er){}
+   const b3=()=>{try{const e=ws3d.viewer.map.getElementById('facility_build_all');if(e&&!window._noB3){if(window._autoNo&&e.visible)e.hide();else if(!window._autoNo&&!e.visible)e.show()}const C=ws3d.common,P=ws3d.viewer.scene.primitives;for(let i=0;i<P.length;i++){const q=P.get(i);if(q&&q._url&&!q._bmCache){q._bmCache=1;try{if('cacheBytes' in q){q.cacheBytes=MB;q.maximumCacheOverflowBytes=MB/2}else if('maximumMemoryUsage' in q)q.maximumMemoryUsage=MB/1048576;/* 휴대폰: 건물 조각을 덜 잘게 바꿔(움직일 때 조각이 계속 바뀌며 번쩍이던 것) 부드럽게 */if(MOB2&&'maximumScreenSpaceError' in q)q.maximumScreenSpaceError=24}catch(e2){}}if(q&&/LoDALL/.test(q._url||'')&&!q._bmStyled){q.style=new C.Cesium3DTileStyle({color:"color('#efe2cc')"});q._bmStyled=1}}}catch(er){}};// 상자 건물은 회색 대신 밝은 베이지
    b3();setInterval(b3,2000);
    place();let k=0;const t=setInterval(()=>{try{if(ws3d.viewer.camera._currentFlight||k<3)place()}catch(e){}if(++k>=8){clearInterval(t);if(!okSent){okSent=true;tell('ok')}}},120)},150);
   // 45초 안에 3D 화면(캔버스)이 생기지 않으면 실패로 본다
@@ -174,14 +177,14 @@ else{
 // ── 실사 3D 단지 가격표: 부모 지도가 'apts'로 둘레 단지 목록(a: [경도,위도,이름,면적 글,값 글,색,번호,고른 단지])을 보냄(중요한 순).
 // 매 화면마다 땅 높이 위 40m 점을 화면 좌표로 옮겨 HTML 표지로 그림, 겹치면 앞(중요한) 것만, 3.5km 넘게 멀면 숨김. 누르면 부모에 단지 번호.
 // 카메라가 멈출 때마다 'cam'으로 화면 가운데를 알려 부모가 그 둘레 단지를 다시 보냄. 부모 지도에서 시세를 꺼 두면 빈 목록.
-{const LY=document.createElement('div');LY.id='apl';document.body.appendChild(LY);let A=[],EL=new Map(),hooked=false;
+{const ST=innerWidth<700?22:30;const LY=document.createElement('div');LY.id='apl';document.body.appendChild(LY);let A=[],EL=new Map(),hooked=false;
 const post=o=>{try{if(parent!==window)parent.postMessage(o,location.origin)}catch(e){}};
 const draw=()=>{if(!A.length){LY.style.display='none';return}LY.style.display='';let v,C;try{v=ws3d.viewer;C=ws3d.common}catch(e){return}const sc=v.scene,cam=v.camera,W=sc.canvas.clientWidth,H=sc.canvas.clientHeight,put=[];
 for(const a of A){const el=EL.get(a[6]);if(!el)continue;if(a._h==null){try{const h=sc.globe.getHeight(C.Cartographic.fromDegrees(a[0],a[1]));if(h!=null&&isFinite(h))a._h=h}catch(e){}}
-const P=C.Cartesian3.fromDegrees(a[0],a[1],(a._h||0)+40),d=C.Cartesian3.distance(cam.positionWC,P);let q=null;if(d<3500){try{q=sc.cartesianToCanvasCoordinates(P)}catch(e){}}
-if(!q||q.x<-60||q.y<-20||q.x>W+60||q.y>H+60){el.style.display='none';continue}const w=a[7]?120:104,h=52,y=q.y-h/2;
+const P=C.Cartesian3.fromDegrees(a[0],a[1],(a._h||0)+2),d=C.Cartesian3.distance(cam.positionWC,P);let q=null;if(d<3500){try{q=sc.cartesianToCanvasCoordinates(P)}catch(e){}}
+if(!q||q.x<-60||q.y<-20||q.x>W+60||q.y>H+60){el.style.display='none';continue}const w=a[7]?120:104,h=52,y=q.y-ST-h/2;
 if(!a[7]&&put.some(o=>Math.abs(o[0]-q.x)<(w+o[2])/2&&Math.abs(o[1]-y)<(h+o[3])/2)){el.style.display='none';continue}put.push([q.x,y,w,h]);
-el.style.display='';el.style.transform='translate('+q.x.toFixed(1)+'px,'+q.y.toFixed(1)+'px) translate(-50%,-100%)'}};
+el.style.display='';el.style.transform='translate('+q.x.toFixed(1)+'px,'+(q.y-ST).toFixed(1)+'px) translate(-50%,-100%)'}};
 const build=()=>{const keep=new Set(A.map(a=>a[6]));EL.forEach((el,i)=>{if(!keep.has(i)){el.remove();EL.delete(i)}});
 A.forEach(a=>{let el=EL.get(a[6]);if(!el){el=document.createElement('div');el.className='ap';el.addEventListener('click',e=>{e.stopPropagation();post({v3d:'apt',i:+el.dataset.i})});LY.appendChild(el);EL.set(a[6],el)}
 el.dataset.i=a[6];el.classList.toggle('sel',!!a[7]);el.style.setProperty('--c',a[5]||'#1c7ed6');el.replaceChildren();const I=document.createElement('i'),S=document.createElement('small'),B=document.createElement('b');I.textContent=a[2]||'';S.textContent=a[3]||'';B.textContent=a[4]||'';el.append(I,S,B)});
@@ -195,7 +198,7 @@ let tries=0;const wait=setInterval(()=>{if((window.ws3d&&ws3d.viewer&&ws3d.viewe
 
 // 실사(사진 입힌) 건물 모델이 보이는 곳에서는 전국 상자 건물(facility_build_all)을 숨김 — 같은 자리에 두 건물이 겹쳐 벽·지붕이 번갈아 비치며 화면이 떨려 보였음.
 // 카메라가 멈추고 1.5초 뒤 실사 조각이 3개 이상 그려졌으면 숨김, 없으면 다시 켬(임장 코스가 직접 세운 건물이 있으면 건드리지 않음)
-{let T=0;const chk=()=>{try{if(window._BP&&window._BP.length)return;let n=0,nb=0;const P=ws3d.viewer.scene.primitives;for(let i=0;i<P.length;i++){const q=P.get(i),S=q&&(q._statistics||q.statistics)||{};if(q&&/TG9ENA/.test(q._url||''))n=Math.max(n,S.selected||0);if(q&&/LoDALL/.test(q._url||''))nb=Math.max(nb,S.selected||0)}
+{let T=0;const chk=()=>{try{if((window._BP&&window._BP.length)||document.body.classList.contains('clean'))return;let n=0,nb=0;const P=ws3d.viewer.scene.primitives;for(let i=0;i<P.length;i++){const q=P.get(i),S=q&&(q._statistics||q.statistics)||{};if(q&&/TG9ENA/.test(q._url||''))n=Math.max(n,S.selected||0);if(q&&/LoDALL/.test(q._url||''))nb=Math.max(nb,S.selected||0)}
 /* 실사 조각이 상자 건물 조각의 절반 이상일 때만(실사가 화면 대부분을 덮을 때) — 실사 모델이 없는 새 단지가 많은 화면에서는 상자 건물을 그대로 둠 */const no=n>=3&&n>=nb*.5;if(no!==!!window._autoNo){window._autoNo=no;try{const e=ws3d.viewer.map.getElementById('facility_build_all');if(e&&!window._noB3)no?e.hide():e.show();ws3d.viewer.scene.requestRender()}catch(er){}}}catch(er){}};
 let tr=0;const w=setInterval(()=>{try{if(window.ws3d&&ws3d.viewer&&ws3d.viewer.camera){ws3d.viewer.camera.moveEnd.addEventListener(()=>{clearTimeout(T);T=setTimeout(chk,1500)});setTimeout(chk,3000);clearInterval(w)}}catch(er){}if(++tr>120)clearInterval(w)},500)}
 </script>

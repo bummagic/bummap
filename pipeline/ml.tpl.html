@@ -1462,7 +1462,14 @@ const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);const pr=fetch(
 // 실제 길 모양(걷기 = routing.openstreetmap.de 보행, 차 = OSRM) + 거리 눈금(걷기 250m·차 1km마다)
 const routeP=new Map();const routeGeo=(c,q,mode)=>{const key=mode+[c,q].map(p=>(+p[0]).toFixed(5)+','+(+p[1]).toFixed(5)).join(';');if(routeP.has(key))return routeP.get(key);
 const u=(mode==='car'?'https://router.project-osrm.org/route/v1/driving/':'https://routing.openstreetmap.de/routed-foot/route/v1/driving/')+[c,q].map(p=>(+p[0]).toFixed(5)+','+(+p[1]).toFixed(5)).join(';')+'?overview=full&geometries=geojson';
-const ctl=new AbortController();setTimeout(()=>ctl.abort(),9000);const pr=fetch(u,{signal:ctl.signal}).then(r=>r.json()).then(j=>j.code==='Ok'&&j.routes[0]?{g:j.routes[0].geometry.coordinates,m:j.routes[0].distance,s:j.routes[0].duration,mode}:null).catch(()=>null);routeP.set(key,pr);return pr};
+/* 먼 길은 공개 서버가 늦거나 실패해 길이 안 나오던 문제 → 15초 기다리고, 실패하면 다른 서버로 한 번 더(차: OSRM ↔ routing.openstreetmap.de 차, 걷기: 같은 서버 재시도)
+   도착은 '대략 접근': 길이 목적지 둘레(직선거리의 10%, 50~150m) 안에 처음 들어온 곳에서 끝냄 — 정문·입구를 찾느라 한 바퀴 도는 꼬리를 자름. 출발 쪽도 단지 둘레를 맴도는 앞부분을 자름. 자른 만큼 거리·시간을 비율로 줄임 */
+const rget=uu=>{const ctl=new AbortController();setTimeout(()=>ctl.abort(),15000);return fetch(uu,{signal:ctl.signal}).then(r=>r.json()).then(j=>j.code==='Ok'&&j.routes[0]?j.routes[0]:null).catch(()=>null)};
+const u2=mode==='car'?'https://routing.openstreetmap.de/routed-car/route/v1/driving/'+u.split('/driving/')[1]:u;
+const trim=R=>{let g=R.geometry.coordinates;const D=km(c,q),rr=Math.min(.15,Math.max(.05,D*.1));if(g.length<3)return {g,m:R.distance,s:R.duration,mode};
+const L=[0];for(let i=1;i<g.length;i++)L.push(L[i-1]+km(g[i-1],g[i]));const T=L[L.length-1]||1e-9;let a=0;for(let i=0;i<g.length&&L[i]<T/2;i++)if(km(g[i],c)<=rr)a=i;let b=g.length-1;for(let i=a+1;i<g.length;i++)if(L[i]>=Math.min(T/2,D*.5)&&km(g[i],q)<=rr){b=i;break}
+if(b-a<1){a=0;b=g.length-1}const f=Math.max(.05,(L[b]-L[a])/T);return {g:g.slice(a,b+1),m:R.distance*f,s:R.duration*f,mode,trim:a>0||b<g.length-1}};
+const pr=rget(u).then(R=>R||rget(u2)).then(R=>R?trim(R):null);routeP.set(key,pr);pr.then(r=>{if(!r)routeP.delete(key)});return pr};
 const rTicks=(g,step,mx)=>{const out=[];let acc=0,nx=step;for(let i=1;i<g.length&&out.length<(mx||40);i++){const a=g[i-1],b=g[i],L=km(a,b)*1000;while(acc+L>=nx){const t=(nx-acc)/L;out.push({c:[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],n:nx>=1000?(+(nx/1000).toFixed(nx%1000?2:0))+'km':nx+'m'});nx+=step}acc+=L}return out};
 window._routeGeo=routeGeo;
 const wkTxt=r=>r&&r.m!=null?`걷는 길 ${dkm(r.m/1000)} · 약 ${Math.max(1,Math.round(r.s/60))}분`:'';
@@ -1756,8 +1763,8 @@ prog('걷는 길·차 길 찾기',.33);const fo=[],ca=[];SC.forEach(x=>x.items.f
 const BW=await race(bestWalk(c,GT,fo.map(x=>x.c)),11000)||[];fo.forEach((it,k)=>{it.w=BW[k]});
 // 걸어서 WMAX분(15분) 넘는 곳은 '걸어서'로 안내하지 않고 차 길로 바꿈(걷는 시간은 it.wm에 남겨 참고로만 씀)
 const WMAX=15;for(let k=fo.length-1;k>=0;k--){const it=fo[k],wm=it.w&&it.w.s!=null?Math.round(it.w.s/60):Math.round(km(c,it.c)*1.2/4.8*60);if(wm>WMAX){it.wm=wm;it.car=1;it.w=null;fo.splice(k,1);ca.push(it)}}
-await Promise.all([...fo.map(async it=>{const o=it.w&&it.w.oi?it.w.o:c,r=await race(routeGeo(o,it.c,'foot'),11000);if(r){it.rt={...r,g:o===c?r.g:[c,o,...r.g],gate:o!==c};if(!it.w)it.w={m:r.m,s:r.s,oi:0}}}),
-...ca.map(async it=>{const r=await race(routeGeo(c,it.c,'car'),11000);if(r){it.rt=r;if(it.s==null){it.s=r.s;it.m=r.m}}})]);
+await Promise.all([...fo.map(async it=>{const o=it.w&&it.w.oi?it.w.o:c,r=await race(routeGeo(o,it.c,'foot'),20000);if(r){it.rt={...r,g:o===c?r.g:[c,o,...r.g],gate:o!==c};if(!it.w)it.w={m:r.m,s:r.s,oi:0}}else it.rt={g:[c,it.c],mode:'foot',approx:1}}),/* 길찾기 서버가 끝내 답이 없으면 직선으로라도 그림(시간은 '추정') */
+...ca.map(async it=>{const r=await race(routeGeo(c,it.c,'car'),20000);if(r){it.rt=r;if(it.s==null){it.s=r.s;it.m=r.m}}else it.rt={g:[c,it.c],mode:'car',approx:1}})]);
 const rTx=(it,sh2)=>{if(it.rtx!=null)return it.rtx;if(it.icm)return sh2?`차 약 ${it.icm}분`:`차로 약 ${it.icm}분 · 직선 ${dkm(km(c,it.c))}(어림)`;if(it.car&&it.s!=null)return sh2?`차 ${mins(it.s)}분`:`차로 약 ${mins(it.s)}분 · 도로 ${dkm(it.m/1000)}`;if(it.w&&it.w.m!=null){const mm=Math.max(1,Math.round(it.w.s/60));return sh2?`${dkm(it.w.m/1000)}·${mm}분`:`걷는 길 ${dkm(it.w.m/1000)} · ${mm}분${it.w.oi?' (단지 옆 출입구에서)':''}`}const v=(L&&Object.values(L.by).flat().find(x=>x.n===it.n));if(v&&v.w&&v.w.m!=null)return `${dkm(v.w.m/1000)}·${Math.max(1,Math.round(v.w.s/60))}분`;return sh2?`약 ${dkm(km(c,it.c)*1.2)}`:`길로 약 ${dkm(km(c,it.c)*1.2)}(추정)`};
 const RL=!!(O.real&&VK);
 // 2) 장면 만들기
@@ -3058,7 +3065,7 @@ let v3Cam=null;window._v3apts=()=>{if(!vw3||!v3Cam)return;const A=window._v3aptL
 addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data||!e.data.v3d)return;if(e.data.v3d==='cam'){v3Cam=e.data.c;_v3apts();return}if(e.data.v3d==='apt'){window._v3aptShow&&window._v3aptShow(+e.data.i);return}if(e.data.v3d==='ok'&&vw3){fig.classList.add('v3ok');window._rl3&&_rl3();bst.textContent='실사 3D · 끌어서 이동, 오른쪽 버튼(또는 Ctrl+끌기)으로 회전·기울이기, 휠로 확대';return}
 if(e.data.v3d==='fail'&&vw3){vw3Fail=true;window._v3why=e.data.why||'';vw3Off();sty();attrEl.textContent='실사 3D를 못 불러와 색 블록으로 표시 — '+(e.data.why||'');bst.textContent='⚠ 실사 3D 실패: '+(e.data.why||'')+' · 3D 버튼을 다시 누르면 재시도';vkm.textContent='위성 3D의 실사 건물은 브이월드 키에 WebGL 3D 지도 API 권한이 있어야 합니다.'}});
 function vw3On(){const c=camNow();vw3=true;vw3C=c;fig.classList.remove('v3ok');fig.classList.add('vw3');$('vrot').style.display='none';
-v3f.src=`v3d.html?v=20261215a&embed=1&lat=${c.lat.toFixed(6)}&lon=${c.lon.toFixed(6)}&z=${c.z.toFixed(2)}&p=${c.p.toFixed(1)}&b=${c.b.toFixed(1)}`;attrEl.textContent='3D: 브이월드 WebGL 3D 지도(국토교통부)';bst.textContent='실사 3D 불러오는 중… (끌어서 이동, 오른쪽 버튼·Ctrl+끌기로 회전·기울이기)'}
+v3f.src=`v3d.html?v=20261215b&embed=1&lat=${c.lat.toFixed(6)}&lon=${c.lon.toFixed(6)}&z=${c.z.toFixed(2)}&p=${c.p.toFixed(1)}&b=${c.b.toFixed(1)}`;attrEl.textContent='3D: 브이월드 WebGL 3D 지도(국토교통부)';bst.textContent='실사 3D 불러오는 중… (끌어서 이동, 오른쪽 버튼·Ctrl+끌기로 회전·기울이기)'}
 function vw3Off(){let c=null;try{c=v3f.contentWindow.getCam&&v3f.contentWindow.getCam()}catch(e){}vw3=false;fig.classList.remove('vw3','v3ok');v3f.src='about:blank';setBaseLayer();c=c||vw3C;camSet(c);if(mode3)$('vrot').style.display='';return c}
 const rot=on=>{if(on){map.dragRotate.enable();map.touchZoomRotate.enableRotation()}else{map.dragRotate.disable();map.touchZoomRotate.disableRotation()}};
 // 2D→3D: 배율은 건물이 보이는 축척(z14) 이상이면 그대로, 기울기는 이미 기울어 있으면 그대로(아니면 55°)

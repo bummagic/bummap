@@ -192,7 +192,7 @@ const post=o=>{try{if(parent!==window)parent.postMessage(o,location.origin)}catc
 const draw=()=>{if(!A.length){LY.style.display='none';return}LY.style.display='';let v,C;try{v=ws3d.viewer;C=ws3d.common}catch(e){return}const sc=v.scene,cam=v.camera,W=sc.canvas.clientWidth,H=sc.canvas.clientHeight,put=[];
 for(const a of A){const el=EL.get(a[6]);if(!el)continue;if(a._h==null){try{const h=sc.globe.getHeight(C.Cartographic.fromDegrees(a[0],a[1]));if(h!=null&&isFinite(h))a._h=h}catch(e){}}
 const P=C.Cartesian3.fromDegrees(a[0],a[1],(a._h||0)+2),d=C.Cartesian3.distance(cam.positionWC,P);let q=null;if(d<Math.max(3500,cam.positionCartographic.height*3+2000)){try{q=sc.cartesianToCanvasCoordinates(P)}catch(e){}}
-if(!q||q.x<-60||q.y<-20||q.x>W+60||q.y>H+60){el.style.display='none';continue}const w=a[7]?120:104,h=52,y=q.y-ST-h/2;
+if(!q||q.x<-60||q.y<-20||q.x>W+60||q.y>H+60){el.style.display='none';continue}/* 실제 표지 크기(이름 줄 포함 약 120×64)로 겹침 판정 — 작게 잡아 서로 겹쳐 보였음 */const w=a[7]?130:122,h=66,y=q.y-ST-h/2;
 if(!a[7]&&put.some(o=>Math.abs(o[0]-q.x)<(w+o[2])/2&&Math.abs(o[1]-y)<(h+o[3])/2)){el.style.display='none';continue}put.push([q.x,y,w,h]);
 el.style.display='';el.style.transform='translate('+q.x.toFixed(1)+'px,'+(q.y-ST).toFixed(1)+'px) translate(-50%,-100%)'}};
 const build=()=>{const keep=new Set(A.map(a=>a[6]));EL.forEach((el,i)=>{if(!keep.has(i)){el.remove();EL.delete(i)}});

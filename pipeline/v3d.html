@@ -191,7 +191,7 @@ else{
 const post=o=>{try{if(parent!==window)parent.postMessage(o,location.origin)}catch(e){}};
 const draw=()=>{if(!A.length){LY.style.display='none';return}LY.style.display='';let v,C;try{v=ws3d.viewer;C=ws3d.common}catch(e){return}const sc=v.scene,cam=v.camera,W=sc.canvas.clientWidth,H=sc.canvas.clientHeight,put=[];
 for(const a of A){const el=EL.get(a[6]);if(!el)continue;if(a._h==null){try{const h=sc.globe.getHeight(C.Cartographic.fromDegrees(a[0],a[1]));if(h!=null&&isFinite(h))a._h=h}catch(e){}}
-const P=C.Cartesian3.fromDegrees(a[0],a[1],(a._h||0)+2),d=C.Cartesian3.distance(cam.positionWC,P);let q=null;if(d<3500){try{q=sc.cartesianToCanvasCoordinates(P)}catch(e){}}
+const P=C.Cartesian3.fromDegrees(a[0],a[1],(a._h||0)+2),d=C.Cartesian3.distance(cam.positionWC,P);let q=null;if(d<Math.max(3500,cam.positionCartographic.height*3+2000)){try{q=sc.cartesianToCanvasCoordinates(P)}catch(e){}}
 if(!q||q.x<-60||q.y<-20||q.x>W+60||q.y>H+60){el.style.display='none';continue}const w=a[7]?120:104,h=52,y=q.y-ST-h/2;
 if(!a[7]&&put.some(o=>Math.abs(o[0]-q.x)<(w+o[2])/2&&Math.abs(o[1]-y)<(h+o[3])/2)){el.style.display='none';continue}put.push([q.x,y,w,h]);
 el.style.display='';el.style.transform='translate('+q.x.toFixed(1)+'px,'+(q.y-ST).toFixed(1)+'px) translate(-50%,-100%)'}};
@@ -217,7 +217,7 @@ let tr=0;const w=setInterval(()=>{try{if(window.ws3d&&ws3d.viewer&&ws3d.viewer.c
 const post=o=>{try{if(parent!==window)parent.postMessage(o,location.origin)}catch(e){}};
 const draw=()=>{if(!A.length){LY.style.display='none';return}LY.style.display='';let v,C;try{v=ws3d.viewer;C=ws3d.common}catch(e){return}const sc=v.scene,cam=v.camera,W=sc.canvas.clientWidth,H=sc.canvas.clientHeight,put=[];
 for(const a of A){const el=EL.get(a[4]);if(!el)continue;if(a._h==null){try{const h=sc.globe.getHeight(C.Cartographic.fromDegrees(a[0],a[1]));if(h!=null&&isFinite(h))a._h=h}catch(e){}}
-const P=C.Cartesian3.fromDegrees(a[0],a[1],(a._h||0)+2),d=C.Cartesian3.distance(cam.positionWC,P);let q=null;if(d<2500){try{q=sc.cartesianToCanvasCoordinates(P)}catch(e){}}
+/* 멀리 숨기는 거리는 카메라 높이에 맞춤(고정 2.5km면 기울여 내려다볼 때 거의 다 숨었음) */const P=C.Cartesian3.fromDegrees(a[0],a[1],(a._h||0)+2),d=C.Cartesian3.distance(cam.positionWC,P);let q=null;if(d<Math.max(2500,cam.positionCartographic.height*2.6+1500)){try{q=sc.cartesianToCanvasCoordinates(P)}catch(e){}}
 if(!q||q.x<-60||q.y<-20||q.x>W+60||q.y>H+40){el.style.display='none';continue}const w=Math.min(180,(a[2]||'').length*11+26),h=20;
 if(put.some(o=>Math.abs(o[0]-q.x)<(w+o[2])/2&&Math.abs(o[1]-q.y)<(h+o[3])/2)){el.style.display='none';continue}put.push([q.x,q.y,w,h]);
 el.style.display='';el.style.transform='translate('+(q.x-7).toFixed(1)+'px,'+q.y.toFixed(1)+'px) translate(0,-50%)'}};

@@ -1091,7 +1091,7 @@ const colOf=(k,v)=>{const c=APC[k],i=c.st.findIndex(s=>v<s);return c.c[i<0?c.c.l
 const bandOf=()=>aptArea==='0'?'84':aptArea;
 /* 가격표·말풍선(HTML 표지)은 단지·지역마다 열쇠로 두고 다시 씀 — 전에는 움직일 때마다 전부 지우고 새로 만들어 화면이 깜빡였음. 이번에 놓을 것만 남기고 나머지만 지움 */
 const aMK=new Map();let aUse=null;
-function aptPills(){aUse=new Set();try{aptPills0()}finally{aMK.forEach((o,k)=>{if(!aUse.has(k)){o.m.remove();aMK.delete(k)}});aptMk.length=0;aMK.forEach(o=>aptMk.push(o.m));aUse=null}}
+function aptPills(){aUse=new Set();try{aptPills0()}finally{window._v3apts&&setTimeout(()=>window._v3apts(),0);aMK.forEach((o,k)=>{if(!aUse.has(k)){o.m.remove();aMK.delete(k)}});aptMk.length=0;aMK.forEach(o=>aptMk.push(o.m));aUse=null}}
 function aptPills0(){window._aptBld&&window._aptBld();const t=aptTier(),k=$('aptc').value;vis('apt',t==='dot'&&!document.body.classList.contains('tnopill'));
 // 지역 말풍선이 이름표 구실을 하는 동안은 같은 단계의 지도 이름표를 숨김
 const rgT=t==='s'||t==='m'||t==='d';vis('ldong',onId('L_dong')&&!rgT);vis('lmuni',!(t==='s'||t==='m'));vis('lsido',t!=='s');if(!t)return;
@@ -1108,6 +1108,10 @@ for(const x of aptVis){if(n>=260)break;if(x.i===aptSel||!b.contains([x.d[1],x.d[
 else for(const r of aptReg[t]){if(n>=140)break;if(!b.contains([r.x,r.y]))continue;const tx=fmtV(k,r.v);
 put(r.x,r.y,(r.nm.length+tx.length)*10+52,34,'rpl',`<i></i><span>${r.nm}</span><b>${tx}</b>`,colOf(k,r.v),()=>map.flyTo({center:[r.x,r.y],zoom:t==='s'?9.6:t==='m'?12:14.9,duration:700}),false,t+r.nm+r.x)}}
 map.on('moveend',aptPills);window._aptPills=aptPills;
+// 실사 3D 가격표에 보낼 단지(카메라 가운데 둘레, 중요한 순 220곳): [경도,위도,이름,면적 글,값 글,색,번호,고른 단지]
+window._v3aptList=c=>{const A=[];if(!onId('L_apt')||!aptVis.length||document.body.classList.contains('touring'))return A;const r=Math.min(5,Math.max(1.2,1.6*2**(16-(c.z||16)))),k=$('aptc').value;
+for(const x of aptVis){if(A.length>=220)break;if(km([c.lon,c.lat],[x.d[1],x.d[2]])>r&&x.i!==aptSel)continue;A.push([x.d[1],x.d[2],LOFF.has('aptnm')?'':x.nm,x.sub,x.lb,colOf(k,x.v),x.i,x.i===aptSel?1:0])}return A};
+window._v3aptShow=i=>{if(aptD&&aptD.a[i])SHOW.apt({i,nopan:1})};
 let amT=0;window._aptMore=fin=>{clearTimeout(amT);amT=setTimeout(()=>{if(onId('L_apt'))aptApply();window._aptnRe&&_aptnRe();window._favDraw&&_favDraw()},fin?0:700)};
 // ── 단지를 점 대신 건물·테두리로: 브이월드 도로명주소 건물(LT_C_SPBD)에서 이 단지 건물(같은 시군구·지번 본번·부번, 또는 같은 이름, 단지 점 600m 안)을 골라
 // 건물은 단지 색(고른 지표)으로 칠함(볼록 껍질 테두리는 도로·옆 단지와 겹쳐 2026-12-13 뺌, 고른 단지는 건물 먹색 테두리). 못 찾은 단지만 점으로 남김(브이월드 키 없거나 자료에 없을 때)
@@ -3049,10 +3053,12 @@ var vw3=false,vw3Fail=false,vw3C=null;const v3f=$('v3f');
 // 지금 보는 카메라(중심·배율·기울기·방향)를 그대로 넘기고 돌려받는다
 const camNow=()=>{const c=map.getCenter();return {lon:c.lng,lat:c.lat,z:map.getZoom(),p:map.getPitch(),b:map.getBearing()}};
 const camSet=c=>c&&map.jumpTo({center:[c.lon,c.lat],zoom:Math.min(22,Math.max(3,c.z)),bearing:c.b,pitch:Math.max(0,Math.min(70,c.p))});
-addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data||!e.data.v3d)return;if(e.data.v3d==='ok'&&vw3){fig.classList.add('v3ok');window._rl3&&_rl3();bst.textContent='실사 3D · 끌어서 이동, 오른쪽 버튼(또는 Ctrl+끌기)으로 회전·기울이기, 휠로 확대';return}
+/* 실사 3D에도 단지 가격표: 3D 카메라가 멈출 때마다(v3d 'cam') 화면 가운데 둘레 단지(시세 켜져 있을 때 aptVis, 중요한 순 220곳)를 보내고, 3D에서 가격표를 누르면('apt') 단지 카드 */
+let v3Cam=null;window._v3apts=()=>{if(!vw3||!v3Cam)return;const A=window._v3aptList?window._v3aptList(v3Cam):[];try{v3f.contentWindow.postMessage({v3c:'apts',a:A},location.origin)}catch(er){}};
+addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data||!e.data.v3d)return;if(e.data.v3d==='cam'){v3Cam=e.data.c;_v3apts();return}if(e.data.v3d==='apt'){window._v3aptShow&&window._v3aptShow(+e.data.i);return}if(e.data.v3d==='ok'&&vw3){fig.classList.add('v3ok');window._rl3&&_rl3();bst.textContent='실사 3D · 끌어서 이동, 오른쪽 버튼(또는 Ctrl+끌기)으로 회전·기울이기, 휠로 확대';return}
 if(e.data.v3d==='fail'&&vw3){vw3Fail=true;window._v3why=e.data.why||'';vw3Off();sty();attrEl.textContent='실사 3D를 못 불러와 색 블록으로 표시 — '+(e.data.why||'');bst.textContent='⚠ 실사 3D 실패: '+(e.data.why||'')+' · 3D 버튼을 다시 누르면 재시도';vkm.textContent='위성 3D의 실사 건물은 브이월드 키에 WebGL 3D 지도 API 권한이 있어야 합니다.'}});
 function vw3On(){const c=camNow();vw3=true;vw3C=c;fig.classList.remove('v3ok');fig.classList.add('vw3');$('vrot').style.display='none';
-v3f.src=`v3d.html?v=20261202a&embed=1&lat=${c.lat.toFixed(6)}&lon=${c.lon.toFixed(6)}&z=${c.z.toFixed(2)}&p=${c.p.toFixed(1)}&b=${c.b.toFixed(1)}`;attrEl.textContent='3D: 브이월드 WebGL 3D 지도(국토교통부)';bst.textContent='실사 3D 불러오는 중… (끌어서 이동, 오른쪽 버튼·Ctrl+끌기로 회전·기울이기)'}
+v3f.src=`v3d.html?v=20261215a&embed=1&lat=${c.lat.toFixed(6)}&lon=${c.lon.toFixed(6)}&z=${c.z.toFixed(2)}&p=${c.p.toFixed(1)}&b=${c.b.toFixed(1)}`;attrEl.textContent='3D: 브이월드 WebGL 3D 지도(국토교통부)';bst.textContent='실사 3D 불러오는 중… (끌어서 이동, 오른쪽 버튼·Ctrl+끌기로 회전·기울이기)'}
 function vw3Off(){let c=null;try{c=v3f.contentWindow.getCam&&v3f.contentWindow.getCam()}catch(e){}vw3=false;fig.classList.remove('vw3','v3ok');v3f.src='about:blank';setBaseLayer();c=c||vw3C;camSet(c);if(mode3)$('vrot').style.display='';return c}
 const rot=on=>{if(on){map.dragRotate.enable();map.touchZoomRotate.enableRotation()}else{map.dragRotate.disable();map.touchZoomRotate.disableRotation()}};
 // 2D→3D: 배율은 건물이 보이는 축척(z14) 이상이면 그대로, 기울기는 이미 기울어 있으면 그대로(아니면 55°)

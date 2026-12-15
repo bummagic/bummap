@@ -336,3 +336,9 @@
 ## AM. 검색 (데이터 갱신 없음, 2026-12-14)
 - 검색창 `#q` 아래 자체 목록 `#qs`(datalist 안 씀 — 띄어 쓴 낱말 검색이 안 됨). `qFind()`: 낱말(공백 구분, '아파트' 제외)이 모두 들어 있으면 맞음. 단지는 이름 + d[5](동 지번) + 시군구(muniName(fs[d.dg])) 묶음(`d._qh` 캐시), 점수 = 이름 일치 정도 − 이름에 든 낱말 수×0.5 + 지도 가운데까지 거리(최대 2). 지역·역·노선(idx)은 낱말로 시작하면 맨 위.
 - 받아 둔 aptD로 먼저 찾고, 전국 자료가 다 오면(`_aptAll`) 다시 찾음. 고르면 단지는 goApt, 나머지는 hitGo(이전 go 분기).
+
+## AN. 실사 3D 단지 가격표·건물 저장 (데이터 갱신 없음, 2026-12-15)
+- v3d.html 끝 별도 `<script>`: `#apl` 층에 `.ap` 표지. 부모 → `{v3c:'apts',a:[[경도,위도,이름,면적 글,값 글,색,번호,고른 단지]]}`, v3d → 부모 `{v3d:'cam',c:getCam()}`(카메라 moveEnd마다)·`{v3d:'apt',i}`(표지 누름). 부모: `window._v3aptList(c)`(aptVis에서 반경 min(5,max(1.2,1.6·2^(16−z)))km, 220곳)·`_v3aptShow(i)` = SHOW.apt. aptPills가 돌 때마다 `_v3apts()`로 다시 보냄(지표·면적·조건 바꿈 반영).
+- 표지 높이 = 땅 높이 + 40m, 화면 위치는 scene.postRender마다 계산, 3.5km 넘으면 숨김, 겹침은 목록 순서(거래 많은 순)로.
+- 저장: globe.tileCacheSize=1000, 3D 타일셋 cacheBytes(구버전은 maximumMemoryUsage) 1GB/휴대폰 384MB. 실사 타일셋(TG9ENA) 선택 조각 ≥3이고 상자 건물(LoDALL) 조각의 절반 이상이면 facility_build_all 숨김(window._autoNo), 임장 코스가 세운 건물(_BP)이 있으면 건드리지 않음.
+- v3d.html을 고치면 ml.tpl.html의 `v3d.html?v=` 값을 올려 브라우저 캐시를 넘김.

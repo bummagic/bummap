@@ -2006,7 +2006,7 @@ const frame=(g,s)=>{const P=[c,...g],kx=Math.cos(c[1]*Math.PI/180);let mx=0,my=0
 const ax=Math.atan2(2*sxy,sxx-syy)/2,phi=90-ax*180/Math.PI,b0=s.b||0;let bb=b0;if(P.length>=3&&(sxx+syy)>0){const C2=[phi-45,phi+45,phi+135,phi-135].map(x=>((x%360)+360)%360);bb=C2.reduce((a,x)=>{const d=v=>Math.abs(((v-b0+540)%360)-180);return d(x)<d(a)?x:a},C2[0])}
 const b=new maplibregl.LngLatBounds(c,c);g.forEach(q=>b.extend(q));const W=map.getCanvas().clientWidth,H=map.getCanvas().clientHeight,mob=isMob();
 const cm=map.cameraForBounds(b,{padding:mob?{top:Math.round(H*.16),bottom:Math.round(H*.36),left:Math.round(W*.12),right:Math.round(W*.12)}:{top:150,bottom:320,left:110,right:110},bearing:bb});
-return {center:cm?[cm.center.lng,cm.center.lat]:g[0],zoom:cm?Math.min(16.4,Math.max(12.5,cm.zoom-.15)):15,pitch:s.vw==='F'?0:Math.max(55,s.p||50),bearing:bb}};
+return {center:cm?[cm.center.lng,cm.center.lat]:g[0],zoom:cm?Math.min(16.4,Math.max(12.5,cm.zoom-.15)):15,pitch:s.vw==='F'?0:s.vw==='S'?40:Math.max(55,s.p||50),bearing:bb}};
 const gentle=async(v,dur)=>{const T=dur*(TR.sp||1);if(me.real&&isMob()){}else if(me.real)v3({v3c:'fly',lin:1,lon:v.center[0],lat:v.center[1],z:v.zoom+.15,p:v.pitch,b:v.bearing+4,dur:T/1000});else map.easeTo({zoom:v.zoom+.15,bearing:v.bearing+4,duration:T,easing:x=>x,essential:true});const sk=await tWait(dur);if(sk){if(me.real)v3({v3c:'stop'});else map.stop()}return sk};
 window._tsStart&&_tsStart();
 /* '이전': 지금 장면을 끝내고 앞 장면으로(앞 장면이 이어지는 자막(same)이면 그 시작까지) */

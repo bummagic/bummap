@@ -1089,33 +1089,39 @@ const aptTier=()=>{if(!onId('L_apt'))return '';const z=map.getZoom(),rg=RGK.has(
 const fmtV=(k,v)=>XM[k]?XM[k].fmt(v):k==='h'?String(Math.round(v)):k==='j'?Math.round(v)+'%':k==='y'?v+'년':k==='f'||k==='s'?dkm(v):k[0]==='g'&&k!=='gap'?(v>0?'+':'')+(+v.toFixed(1))+'%':eok(v);
 const colOf=(k,v)=>{const c=APC[k],i=c.st.findIndex(s=>v<s);return c.c[i<0?c.c.length-1:i]};
 const bandOf=()=>aptArea==='0'?'84':aptArea;
-function aptPills(){aptMk.forEach(m=>m.remove());aptMk.length=0;window._aptBld&&window._aptBld();const t=aptTier(),k=$('aptc').value;vis('apt',t==='dot'&&!document.body.classList.contains('tnopill'));
+/* 가격표·말풍선(HTML 표지)은 단지·지역마다 열쇠로 두고 다시 씀 — 전에는 움직일 때마다 전부 지우고 새로 만들어 화면이 깜빡였음. 이번에 놓을 것만 남기고 나머지만 지움 */
+const aMK=new Map();let aUse=null;
+function aptPills(){aUse=new Set();try{aptPills0()}finally{aMK.forEach((o,k)=>{if(!aUse.has(k)){o.m.remove();aMK.delete(k)}});aptMk.length=0;aMK.forEach(o=>aptMk.push(o.m));aUse=null}}
+function aptPills0(){window._aptBld&&window._aptBld();const t=aptTier(),k=$('aptc').value;vis('apt',t==='dot'&&!document.body.classList.contains('tnopill'));
 // 지역 말풍선이 이름표 구실을 하는 동안은 같은 단계의 지도 이름표를 숨김
 const rgT=t==='s'||t==='m'||t==='d';vis('ldong',onId('L_dong')&&!rgT);vis('lmuni',!(t==='s'||t==='m'));vis('lsido',t!=='s');if(!t)return;
 const pk=k==='pm'||k==='jm',bd=bandOf();
 $('mlgT').textContent=MLT[k]+(t==='s'||t==='m'||t==='d'?(pk?` · 지역은 ${bd==='100'?'95㎡ 이상':bd+'㎡ 안팎'} 중앙값`:' · 지역 중앙값'):t==='dot'?' · 점이 클수록 거래가 많음':pk&&aptArea==='0'?' · 84㎡에 가까운 면적':'');
 if(t==='dot'||!aptD)return;
 const z=map.getZoom(),b=map.getBounds(),placed=[];let n=0;
-const put=(lng,lat,w,h,cls,html,c,f,sel)=>{const q=map.project([lng,lat]);if(!sel&&placed.some(o=>Math.abs(o[0]-q.x)<(w+o[2])/2&&Math.abs(o[1]-q.y)<(h+o[3])/2))return;placed.push([q.x,q.y,w,h]);
-let el=apool[n];if(!el){el=document.createElement('div');apool.push(el);el.addEventListener('click',e=>{e.stopPropagation();el._f&&el._f()})}
-el.className=cls+(sel?' sel':'');el.style.setProperty('--c',c);el.innerHTML=html;el._f=f;n++;aptMk.push(new maplibregl.Marker({element:el,anchor:cls==='pill'?'bottom':'center'}).setLngLat([lng,lat]).addTo(map))};
-if(t==='pill'){const big=!LOFF.has('aptnm'),one=(x,sel)=>put(x.d[1],x.d[2],big?104:70,big?52:42,'pill',(big?`<i>${x.nm}</i>`:'')+`<small>${x.sub}</small><b>${x.lb}</b>`,colOf(k,x.v),()=>SHOW.apt({i:x.i}),sel);
+const put=(lng,lat,w,h,cls,html,c,f,sel,key)=>{const q=map.project([lng,lat]);if(!sel&&placed.some(o=>Math.abs(o[0]-q.x)<(w+o[2])/2&&Math.abs(o[1]-q.y)<(h+o[3])/2))return;placed.push([q.x,q.y,w,h]);n++;
+const K=cls+'|'+key;aUse.add(K);let o=aMK.get(K);if(!o){const el=document.createElement('div');el.className=cls+(sel?' sel':'');el.addEventListener('click',e=>{e.stopPropagation();el._f&&el._f()});o={el,m:new maplibregl.Marker({element:el,anchor:cls==='pill'?'bottom':'center'}).setLngLat([lng,lat]).addTo(map)};aMK.set(K,o)}else o.m.setLngLat([lng,lat]);
+o.el.classList.toggle('sel',!!sel);/* className을 통째로 바꾸면 MapLibre 표지 class가 지워져 자리가 틀어짐 */if(o.c!==c){o.c=c;o.el.style.setProperty('--c',c)}if(o.h!==html){o.h=html;o.el.innerHTML=html}o.el._f=f};
+if(t==='pill'){const big=!LOFF.has('aptnm'),one=(x,sel)=>put(x.d[1],x.d[2],big?104:70,big?52:42,'pill',(big?`<i>${x.nm}</i>`:'')+`<small>${x.sub}</small><b>${x.lb}</b>`,colOf(k,x.v),()=>SHOW.apt({i:x.i}),sel,x.i);
 const s0=aptSel>=0&&aptVis.find(x=>x.i===aptSel);if(s0&&b.contains([s0.d[1],s0.d[2]]))one(s0,true);
 for(const x of aptVis){if(n>=260)break;if(x.i===aptSel||!b.contains([x.d[1],x.d[2]]))continue;one(x,false)}}
 else for(const r of aptReg[t]){if(n>=140)break;if(!b.contains([r.x,r.y]))continue;const tx=fmtV(k,r.v);
-put(r.x,r.y,(r.nm.length+tx.length)*10+52,34,'rpl',`<i></i><span>${r.nm}</span><b>${tx}</b>`,colOf(k,r.v),()=>map.flyTo({center:[r.x,r.y],zoom:t==='s'?9.6:t==='m'?12:14.9,duration:700}),false)}}
+put(r.x,r.y,(r.nm.length+tx.length)*10+52,34,'rpl',`<i></i><span>${r.nm}</span><b>${tx}</b>`,colOf(k,r.v),()=>map.flyTo({center:[r.x,r.y],zoom:t==='s'?9.6:t==='m'?12:14.9,duration:700}),false,t+r.nm+r.x)}}
 map.on('moveend',aptPills);window._aptPills=aptPills;
 let amT=0;window._aptMore=fin=>{clearTimeout(amT);amT=setTimeout(()=>{if(onId('L_apt'))aptApply();window._aptnRe&&_aptnRe();window._favDraw&&_favDraw()},fin?0:700)};
 // ── 단지를 점 대신 건물·테두리로: 브이월드 도로명주소 건물(LT_C_SPBD)에서 이 단지 건물(같은 시군구·지번 본번·부번, 또는 같은 이름, 단지 점 600m 안)을 골라
 // 건물은 단지 색(고른 지표)으로 칠함(볼록 껍질 테두리는 도로·옆 단지와 겹쳐 2026-12-13 뺌, 고른 단지는 건물 먹색 테두리). 못 찾은 단지만 점으로 남김(브이월드 키 없거나 자료에 없을 때)
-const abC=new Map();let abSeq=0,abT,abM=new Set();
-const abCells=n=>{const b=map.getBounds(),cc=map.getCenter(),ks=[];for(let x=Math.floor(b.getWest()/.01);x<=Math.floor(b.getEast()/.01);x++)for(let y=Math.floor(b.getSouth()/.01);y<=Math.floor(b.getNorth()/.01);y++)ks.push([Math.hypot(x*.01+.005-cc.lng,y*.01+.005-cc.lat),x,y]);ks.sort((a,b)=>a[0]-b[0]);return ks.slice(0,n).map(([,x,y])=>{const k=x+'_'+y;if(!abC.has(k))abC.set(k,(window._spbd?window._spbd([[[x*.01+.005,y*.01+.005],.0062]],[x*.01+.005,y*.01+.005],'',null,''):Promise.resolve([])).catch(()=>[]));return abC.get(k)})};
+/* 브이월드 도로명주소 건물(0.01° 칸) 한 번 받은 칸은 이 화면을 여는 동안 계속 씀 — 단지 건물 색칠(aptBld)과 단색 지도 건물(spView)이 같은 칸 저장소를 함께 씀(전에는 따로 받고, 단색 쪽은 40칸만 남겨 확대·축소마다 다시 받았음). 실패한 칸은 저장하지 않음 */
+const cellC=window._cellC||(window._cellC=new Map());window._cellGet=(x,y)=>{const k=x+'_'+y;let p=cellC.get(k);if(p){cellC.delete(k);cellC.set(k,p);return p}
+p=(window._spbd?window._spbd([[[x*.01+.005,y*.01+.005],.0062]],[x*.01+.005,y*.01+.005],'',null,''):Promise.resolve(null)).then(r=>{if(!r)cellC.delete(k);return r||[]},()=>{cellC.delete(k);return []});cellC.set(k,p);if(cellC.size>800)cellC.delete(cellC.keys().next().value);return p};
+const abC=cellC;let abSeq=0,abT,abM=new Set(),abSig='';
+const abCells=n=>{const b=map.getBounds(),cc=map.getCenter(),ks=[];for(let x=Math.floor(b.getWest()/.01);x<=Math.floor(b.getEast()/.01);x++)for(let y=Math.floor(b.getSouth()/.01);y<=Math.floor(b.getNorth()/.01);y++)ks.push([Math.hypot(x*.01+.005-cc.lng,y*.01+.005-cc.lat),x,y]);ks.sort((a,b)=>a[0]-b[0]);return ks.slice(0,n).map(([,x,y])=>window._cellGet(x,y))};
 const hull=P=>{P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(P.length<3)return P;const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];for(const q of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(let i=P.length-1;i>=0;i--){const q=P[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}up.pop();lo.pop();return lo.concat(up)};
 const grow=(H,m)=>{const cx=H.reduce((s,q)=>s+q[0],0)/H.length,cy=H.reduce((s,q)=>s+q[1],0)/H.length,k=Math.cos(cy*Math.PI/180);const R=H.map(q=>{const dx=(q[0]-cx)*111320*k,dy=(q[1]-cy)*111320,d=Math.hypot(dx,dy)||1;return [q[0]+dx/d*m/111320/k,q[1]+dy/d*m/111320]});R.push(R[0]);return R};
 async function aptBld(){const t=aptTier(),on=(t==='dot'||t==='pill')&&!!VK&&!(()=>{try{return TR}catch(e){return 1}})()&&aptD&&aptVis;if(!on){['aptbf','aptbs','apthf','apthl'].forEach(l=>map.getLayer(l)&&vis(l,false));if(map.getLayer('apt'))map.setFilter('apt',null);abM=new Set();return}
 const my=++abSeq,A=await Promise.all(abCells(map.getZoom()<14.8?20:12));if(my!==abSeq)return;const seen=new Set(),F=[];A.forEach(a=>(a||[]).forEach(f=>{const k=f.properties.sn+'|'+f.properties.cx.toFixed(6);if(!seen.has(k)){seen.add(k);F.push(f)}}));
 const N=x=>String(x||'').replace(/\s|아파트|\(.*?\)/g,''),byK=new Map(),byN=new Map();F.forEach(f=>{const p=f.properties,sn=p.sn;if(sn.length<19)return;const k=sn.slice(0,5)+'|'+(+sn.slice(11,15))+'|'+(+sn.slice(15,19));(byK.get(k)||byK.set(k,[]).get(k)).push(f);const n=N(p.nm);if(n.length>=2)(byN.get(n)||byN.set(n,[]).get(n)).push(f)});
-const b=map.getBounds(),k=$('aptc').value,own=new Map(),BF=[],HF=[];abM=new Set();
+const b0=map.getBounds(),bw=(b0.getEast()-b0.getWest())/2,bh=(b0.getNorth()-b0.getSouth())/2,b=new maplibregl.LngLatBounds([b0.getWest()-bw,b0.getSouth()-bh],[b0.getEast()+bw,b0.getNorth()+bh]),k=$('aptc').value,own=new Map(),BF=[],HF=[];abM=new Set();
 for(const x of (window._aptLst||[]).filter(o=>b.contains([o.d[1],o.d[2]]))){const d=x.d,J=String(d[5]||'').match(/(\d+)(?:-(\d+))?\s*$/),q=[d[1],d[2]];let L=J?(byK.get(d[4]+'|'+(+J[1])+'|'+(+(J[2]||0)))||[]):[];const nn=byN.get(N(d[0]));if(nn)L=L.concat(nn);
 L=L.filter(f=>km(q,[f.properties.cx,f.properties.cy])<=.6);if(!L.length)continue;const v=aptV(d,k);const pts=[];
 for(const f of L){const id=f.properties.sn+'|'+f.properties.cx.toFixed(6),dk=km(q,[f.properties.cx,f.properties.cy]);const o=own.get(id);if(o&&o.dk<=dk)continue;own.set(id,{dk,i:x.i,f,v})}}
@@ -1126,7 +1132,7 @@ map.addLayer({id:'apthf',type:'fill',source:'apth',paint:{'fill-color':'#aab3b8'
 map.addLayer({id:'aptbf',type:'fill',source:'aptb',paint:{'fill-color':'#aab3b8','fill-opacity':.92,'fill-outline-color':'rgba(0,0,0,.35)'}},bf);
 map.addLayer({id:'apthl',type:'line',source:'apth',paint:{'line-color':'#aab3b8','line-width':['interpolate',['linear'],['zoom'],14,['case',['==',['get','s'],1],2.5,1.3],17,['case',['==',['get','s'],1],4.5,2.8]],'line-opacity':.95}},bf);if(map.getLayer('vb_spn'))try{map.moveLayer('vb_spn',bf)}catch(e){}}
 const ex=aptExpr(k);['apthf','aptbf'].forEach(l=>map.setPaintProperty(l,'fill-color',ex));map.setPaintProperty('apthl','line-color',['case',['==',['get','s'],1],'#14232b',ex]);
-map.getSource('aptb').setData(FC(BF));map.getSource('apth').setData(FC([]));vis('apthf',false);vis('apthl',false);vis('aptbf',!mode3);if(!map.getLayer('aptbs')){map.addLayer({id:'aptbs',type:'line',source:'aptb',filter:['==',['get','s'],1],paint:{'line-color':'#14232b','line-width':['interpolate',['linear'],['zoom'],14,1.2,17,2.4]}},map.getLayer('vb_spn')?'vb_spn':undefined)}vis('aptbs',!mode3);if(map.getLayer('apt'))map.setFilter('apt',['!',['in',['get','i'],['literal',[...abM]]]]);
+{/* 같은 결과면 다시 그리지 않음(확대·축소마다 깜빡임) */const sg=k+'|'+mode3+'|'+BF.length+'|'+BF.map(f=>f.properties.i+':'+f.properties.v+':'+f.properties.s+':'+(f.geometry.coordinates[0]&&f.geometry.coordinates[0][0]||'')).join(',');if(sg!==abSig){abSig=sg;map.getSource('aptb').setData(FC(BF))}}vis('apthf',false);vis('apthl',false);vis('aptbf',!mode3);if(!map.getLayer('aptbs')){map.addLayer({id:'aptbs',type:'line',source:'aptb',filter:['==',['get','s'],1],paint:{'line-color':'#14232b','line-width':['interpolate',['linear'],['zoom'],14,1.2,17,2.4]}},map.getLayer('vb_spn')?'vb_spn':undefined)}vis('aptbs',!mode3);if(map.getLayer('apt'))map.setFilter('apt',['!',['in',['get','i'],['literal',[...abM]]]]);
 if(!window._abNote){window._abNote=1;$('mlgT').textContent+=' · 건물 색 = 단지 값(브이월드 도로명주소 건물)'}}
 window._aptBld=()=>{clearTimeout(abT);abT=setTimeout(aptBld,250)};map.on('moveend',window._aptBld);
 window._aptUnsel=()=>{if(aptSel>=0){aptSel=-1;aptPills();if(!TR&&map.getSource('tour')){map.getSource('tour').setData(EMPTY);window._dotRun&&window._dotRun([])}}};
@@ -2857,7 +2863,7 @@ const PC=['hospital','school','college','park','library','town_hall','grocery','
 A({id:'vb_poi',type:'symbol','source-layer':'poi',minzoom:14.5,filter:['all',['!',['in','주민센터',['coalesce',['get','name:ko'],['get','name'],'']]],['!',['in','행정복지센터',['coalesce',['get','name:ko'],['get','name'],'']]],['in',cl,['literal',PC]],['has','name'],['<=',['get','rank'],['step',['zoom'],8,16,20,17,40]]],layout:{'text-field':['coalesce',['get','name:ko'],['get','name']],'text-size':['interpolate',['linear'],['zoom'],14.5,10.5,18,12.5],'text-font':['Noto Sans Medium'],'text-max-width':7,'text-padding':4,'symbol-sort-key':['get','rank']},paint:{'text-color':['match',cl,'hospital','#c92a2a',['school','college'],'#2f7d4f','park','#2f7d4f','library','#6741d9',['grocery','shop'],'#1c6fb8',VB.lab],'text-halo-color':VB.halo,'text-halo-width':1.6}});
 vbOK=true}
 // 단색 지도 건물 채우기: 브이월드 도로명주소 건물(지상층수)을 화면 둘레 0.01° 칸마다 받아 2D 면(국토부 건물 아래)·3D 기둥(국토부 건물이 없는 곳만)으로
-const spC=new Map();let spSeq=0,spT;S('bsp',EMPTY);
+let spSeq=0,spT,spSig='';S('bsp',EMPTY);
 L({id:'vb_sp',type:'fill',source:'bsp',minzoom:14.5,layout:{visibility:'none'},paint:{'fill-color':VB.bld,'fill-outline-color':dark?'#4a6470':'#a9b1b6','fill-opacity':['interpolate',['linear'],['zoom'],15.2,0,15.8,1]}},'b2');
 S('bspn',EMPTY);
 // 건물 이름 범위(이름 메뉴): off 끄기 / dong 아파트 동 번호만 / big 동 번호 + 5층 이상 건물 / all 모두
@@ -2870,10 +2876,11 @@ fc.features.forEach(f=>{const p=f.properties;let dup=0;for(let a=-1;a<=1&&!dup;a
 async function spView(){const z=map.getZoom(),on=vbOn()&&!TR&&bOn&&z>=14.5&&!!VK,ol=vbOn()&&!TR&&z>=15.2&&!!VK,nmOn=vbOn()&&!TR&&z>=15.5&&!!VK;vis('vb_sp',on||ol);vis('vb_sp3',on&&mode3&&!vw3);vis('vb_spn',nmOn&&!mode3);
 // 크게 확대하면 OSM 건물 윤곽 대신 도로명주소 건물(이름표와 같은 자료)로 그려 동 번호·건물 이름이 그 건물 위에 오게
 if(map.getLayer('vb_bld'))map.setPaintProperty('vb_bld','fill-opacity',VK?['interpolate',['linear'],['zoom'],13.5,0,14.5,1,15.2,1,15.8,0]:['interpolate',['linear'],['zoom'],13.5,0,14.5,1]);if(!on&&!ol&&!nmOn)return;const b=map.getBounds(),cc=map.getCenter(),ks=[];
-for(let x=Math.floor(b.getWest()/.01);x<=Math.floor(b.getEast()/.01);x++)for(let y=Math.floor(b.getSouth()/.01);y<=Math.floor(b.getNorth()/.01);y++)ks.push([Math.hypot(x*.01+.005-cc.lng,y*.01+.005-cc.lat),x,y]);
-ks.sort((a,b)=>a[0]-b[0]);const want=ks.slice(0,9),my=++spSeq;for(const [,x,y] of want){const k=x+'_'+y;if(spC.has(k))continue;spC.set(k,spbdLoad([[[x*.01+.005,y*.01+.005],.0062]],[x*.01+.005,y*.01+.005],'',null,'').catch(()=>[]))}
-const A=await Promise.all(want.map(([,x,y])=>spC.get(x+'_'+y)));if(my!==spSeq)return;const seen=new Set(),F=[];A.forEach(a=>(a||[]).forEach(f=>{const k=f.properties.cx.toFixed(6)+f.properties.cy.toFixed(6);if(!seen.has(k)){seen.add(k);F.push(f)}}));
-if(spC.size>40)[...spC.keys()].slice(0,spC.size-40).forEach(k=>spC.delete(k));window._spFC=FC(F);_spDup();
+for(let x=Math.floor(b.getWest()/.01)-1;x<=Math.floor(b.getEast()/.01)+1;x++)for(let y=Math.floor(b.getSouth()/.01)-1;y<=Math.floor(b.getNorth()/.01)+1;y++)ks.push([Math.hypot(x*.01+.005-cc.lng,y*.01+.005-cc.lat),x,y]);
+/* 화면 둘레 한 칸까지 넣고 가운데 가까운 9칸 — 확대·축소해도 같은 칸이면 다시 그리지 않음 */
+ks.sort((a,b)=>a[0]-b[0]);const want=ks.slice(0,9),my=++spSeq,sg=want.map(([,x,y])=>x+'_'+y).sort().join(',');
+const A=await Promise.all(want.map(([,x,y])=>window._cellGet(x,y)));if(my!==spSeq)return;{const g2=sg+'|'+A.map(a=>(a||[]).length).join(',')+'|'+(window._bF||[]).length;if(g2===spSig)return;spSig=g2}const seen=new Set(),F=[];A.forEach(a=>(a||[]).forEach(f=>{const k=f.properties.cx.toFixed(6)+f.properties.cy.toFixed(6);if(!seen.has(k)){seen.add(k);F.push(f)}}));
+window._spFC=FC(F);_spDup();
 // 이름표는 도형 무게중심(면적 가중) 점으로 — 도형에 바로 붙이면 MapLibre가 타일마다 엉뚱한 자리에 놓아 건물과 어긋나 보였음
 // ㄱ·ㄷ자 아파트는 무게중심이 건물 밖에 떨어짐 → 건물 안에서 가장자리와 가장 먼 점(작은 격자로 찾고 두 번 좁힘). 깨진 이름(?·□)은 뺌
 const pole=r=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;r.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])});const k=Math.cos(y0*Math.PI/180),ins=(x,y)=>{let o=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[c,d]=r[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)o=!o}return o},ed=(x,y)=>{let m=1e9;for(let i=0,j=r.length-1;i<r.length;j=i++){const ax=r[j][0]*k,ay=r[j][1],bx=r[i][0]*k,by=r[i][1],px=x*k,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((px-ax)*dx+(y-ay)*dy)/l)):0;m=Math.min(m,Math.hypot(px-ax-t*dx,y-ay-t*dy))}return m};

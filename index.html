@@ -158,6 +158,9 @@ body.lvf .maplibregl-marker,body.lvf #mlg,body.rtf .maplibregl-marker,body.rtf #
 .card.min #info{display:none}.card.min #infoBar{display:flex}.card.min{max-height:none}
 #info{overflow:auto;overscroll-behavior:contain;padding:14px 16px 16px}
 #info h3{font-size:18px;margin:0 34px 2px 0}
+/* 단지 카드 즐겨찾기 별: 카드 오른쪽 위(접기·닫기 옆)에 늘 보이게 */
+#aFav{position:absolute;top:8px;right:80px;width:32px;height:32px;min-width:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;z-index:1;font-size:20px;line-height:1;background:none;color:var(--sub)}#aFav.on{color:#f59f00}#aFav:hover{background:var(--wash)}
+.card:has(#aFav) #info h3{margin-right:110px}
 #info .tag{display:inline-block;margin:8px 4px 2px 0;padding:2px 9px;border-radius:999px;color:#fff;font-size:12px;font-weight:500}
 #info dl{display:grid;grid-template-columns:fit-content(7.5em) minmax(0,1fr);gap:5px 10px;margin:10px 0 0;font-size:13px}
 #info dt{color:var(--sub)}#info dd{margin:0}
@@ -1430,7 +1433,7 @@ const sv=$('aSave'),has=()=>PL.some(q=>Math.abs(q.lng-d[1])<2e-5&&Math.abs(q.lat
 if(!p.nopan)focusPt(d[1],d[2]);
 sv.onclick=()=>{PL.push({n:d[0],lng:+d[1].toFixed(6),lat:+d[2].toFixed(6),z:16,a:d[5],t:new Date().toISOString().slice(0,10)});window._cmpAdd&&_cmpAdd(PL[PL.length-1]);plSave();plDraw();lab();cb()};
 $('aTour').onclick=()=>tourStart(p.i);
-{const fb=$('aFav'),fl=()=>{fb.textContent=isFav(d)?'★ 즐겨찾기됨':'☆ 즐겨찾기';fb.classList.toggle('on',isFav(d))};fl();fb.onclick=()=>{const k=akey(d),j=FAV.findIndex(f=>f.k===k);if(j>=0)FAV.splice(j,1);else FAV.push({k,n:d[0],t:new Date().toISOString().slice(0,10)});favSave();fl();favDraw()};
+{const fb=$('aFav'),fl=()=>{const f=isFav(d);fb.textContent=f?'★':'☆';fb.title=f?'즐겨찾기 빼기':'즐겨찾기(아파트 탭 즐겨찾는 단지에 넣기)';fb.setAttribute('aria-label',fb.title);fb.setAttribute('aria-pressed',f);fb.classList.toggle('on',f)};fl();fb.onclick=()=>{const k=akey(d),j=FAV.findIndex(f=>f.k===k);if(j>=0)FAV.splice(j,1);else FAV.push({k,n:d[0],t:new Date().toISOString().slice(0,10)});favSave();fl();favDraw()};
 const re=()=>{const b=$('aAsk');if(b){b.innerHTML=askHtml(d);askBind(d,re)}};askBind(d,re);histBox(d);planBind(d)}
 kxRoute(d).then(r=>{const el=$('aKx');if(!el)return;const k=d.kx;if(r&&r.k){const st=sts[r.k.i];el.innerHTML=`<b>${st[0]}역</b> 차로 약 <b>${mins(r.k.s)}분</b> · 도로 ${dkm(r.k.m/1000)} ${kxLink(st[0]+'역',st[2],st[1])}<small class="muted" style="display:block">${kxNote}</small>`}else el.querySelector('small').textContent='· 경로 서버에 닿지 않아 직선거리만 표시';
 const eb=$('aBt');if(eb&&r&&r.t)eb.innerHTML=`${esc(_term.t[d.bt[0]][0])} 차로 약 <b>${mins(r.t.s)}분</b> · 도로 ${dkm(r.t.m/1000)} ${kxLink(_term.t[d.bt[0]][0],_term.t[d.bt[0]][1],_term.t[d.bt[0]][2])}`});
@@ -1705,7 +1708,7 @@ TOPT={v:3,real:rl&&!!VK,price:!!o.price,base:rl?2:K,b3:d3&&!!bld,bld,dem:d3,sky:
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612151655';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612151702';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});

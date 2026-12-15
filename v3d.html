@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;font:15px/1.5 "Noto Sans KR",system-ui,sans-serif
 .bar a{display:inline-flex;align-items:center;height:40px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none;font-size:14px}
 #msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;max-width:min(460px,90vw);background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:16px 18px;display:none}
 #msg p{margin:0 0 8px}#msg small{color:var(--sub)}
-body.clean #naviTopPannel3d,body.clean #naviBottomPannel3d,body.clean #footer3d,body.clean .cesium-viewer-bottom,body.clean .hudCanvas,body.clean .distanceLegendCanvas{display:none!important}
+body.clean [id*="navi" i],body.clean [class*="navi" i],body.clean #naviTopPannel3d,body.clean #naviBottomPannel3d,body.clean #footer3d,body.clean .cesium-viewer-bottom,body.clean .hudCanvas,body.clean .distanceLegendCanvas{display:none!important}
 #src{position:absolute;right:10px;bottom:6px;z-index:1000;font-size:11px;color:#fff;text-shadow:0 0 3px #000}
 /* 단지 가격표(부모 지도의 .pill과 같은 모양) */
 #apl{position:absolute;inset:0;pointer-events:none;z-index:400;overflow:hidden;--st:30px}@media (max-width:700px){#apl{--st:22px}}

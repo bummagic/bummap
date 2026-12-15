@@ -47,7 +47,10 @@ ul{margin:0;padding-left:1.2em}li{margin:0 0 6px}
 #map{position:absolute;inset:0;z-index:0}
 #v3f{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#0d1c24}
 .fig.vw3 #v3f{display:block;opacity:0;transition:opacity .25s}.fig.vw3.v3ok #v3f{opacity:1}.fig.vw3:not(.v3ok) #v3f{pointer-events:none}
-.fig.v3ok .zoom,.fig.v3ok .abar,.fig.v3ok .rail,.fig.v3ok .mlg,.fig.v3ok .where,.fig.v3ok #q,.fig.v3ok .find>.ic{display:none}
+.fig.v3ok .zoom,.fig.v3ok .where,.fig.v3ok #q,.fig.v3ok .find>.ic{display:none}
+/* 실사 3D에서도 빠른 메뉴·시세 막대·범례를 보임 — 3D에 반영되는 것(메뉴·지도 설정·단지·임장)만 남기고 2D 지도에만 그려지는 버튼(순위·교통·지하철·버스·학군·규제·도로·이름)은 숨김 */
+.fig.v3ok .rail>button:not(#sideO):not(#moptB):not([data-g="apt"]):not(#tourQ){display:none}
+.fig.v3ok .rail{right:62px}/* 오른쪽 끝은 브이월드 3D 조작 단추 자리 */
 .fig.picking #map canvas{cursor:crosshair!important}
 .maplibregl-ctrl-scale{background:color-mix(in srgb,var(--panel) 75%,transparent)!important;color:var(--sub)!important;border-color:var(--faint)!important;font-size:10px!important}
 

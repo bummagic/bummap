@@ -47,7 +47,10 @@ ul{margin:0;padding-left:1.2em}li{margin:0 0 6px}
 #map{position:absolute;inset:0;z-index:0}
 #v3f{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#0d1c24}
 .fig.vw3 #v3f{display:block;opacity:0;transition:opacity .25s}.fig.vw3.v3ok #v3f{opacity:1}.fig.vw3:not(.v3ok) #v3f{pointer-events:none}
-.fig.v3ok .zoom,.fig.v3ok .abar,.fig.v3ok .rail,.fig.v3ok .mlg,.fig.v3ok .where,.fig.v3ok #q,.fig.v3ok .find>.ic{display:none}
+.fig.v3ok .zoom,.fig.v3ok .where,.fig.v3ok #q,.fig.v3ok .find>.ic{display:none}
+/* 실사 3D에서도 빠른 메뉴·시세 막대·범례를 보임 — 3D에 반영되는 것(메뉴·지도 설정·단지·임장)만 남기고 2D 지도에만 그려지는 버튼(순위·교통·지하철·버스·학군·규제·도로·이름)은 숨김 */
+.fig.v3ok .rail>button:not(#sideO):not(#moptB):not([data-g="apt"]):not(#tourQ){display:none}
+.fig.v3ok .rail{right:62px}/* 오른쪽 끝은 브이월드 3D 조작 단추 자리 */
 .fig.picking #map canvas{cursor:crosshair!important}
 .maplibregl-ctrl-scale{background:color-mix(in srgb,var(--panel) 75%,transparent)!important;color:var(--sub)!important;border-color:var(--faint)!important;font-size:10px!important}
 
@@ -1673,7 +1676,7 @@ TOPT={v:2,real:sat&&d3&&!!VK,price:!!o.price,base:sat?2:0,b3:d3,dem:d3,sky:d3,sp
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612151108';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612151111';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});

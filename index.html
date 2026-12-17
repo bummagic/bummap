@@ -171,7 +171,7 @@ body.lvf .maplibregl-marker,body.lvf #mlg,body.rtf .maplibregl-marker,body.rtf #
 .hero>div{display:flex;flex-direction:column;gap:1px;padding:9px 11px;background:var(--wash);border-radius:var(--r)}
 .hero b{font-size:22px;line-height:1.15;letter-spacing:-.3px}.hero small{font-size:11.5px;color:var(--sub)}
 .at{margin-top:12px;border-top:1px solid var(--edge);font-size:12.5px}
-.fv{padding:6px 0;border-bottom:1px solid var(--edge)}.fv .go{font-weight:700;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;text-align:left;font-size:14px}.fv .tag{margin-left:6px}.fv .sm{float:right;width:28px;height:28px;padding:0}.fv .tag{color:#fff}.ask input,.ask select{height:30px;border:1px solid var(--edge);border-radius:6px;padding:0 6px;background:var(--panel);color:var(--ink)}
+.fv{padding:6px 0;border-bottom:1px solid var(--edge)}.fvx{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;margin-top:4px}.fvx select,.fvx input{font:inherit;font-size:12px;height:26px}.fvx input{width:58px}.fvx .sm2{height:26px;font-size:12px;padding:0 8px}.fmemo{font-size:12px;background:var(--wash);border-radius:6px;padding:4px 6px;margin-top:4px;white-space:pre-wrap}.fv textarea{width:100%;font:inherit;font-size:12.5px;margin-top:4px;box-sizing:border-box}.favF{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px;align-items:center}.favF button{height:26px;font-size:12px;padding:0 8px}.favF button.on{background:var(--ink);color:var(--panel)}.fv .go{font-weight:700;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;text-align:left;font-size:14px}.fv .tag{margin-left:6px}.fv .sm{float:right;width:28px;height:28px;padding:0}.fv .tag{color:#fff}.ask input,.ask select{height:30px;border:1px solid var(--edge);border-radius:6px;padding:0 6px;background:var(--panel);color:var(--ink)}
 .at .r{display:grid;grid-template-columns:48px minmax(0,1.5fr) minmax(0,1fr) 64px;gap:8px;padding:7px 0;border-bottom:1px solid var(--edge)}
 .at .h{padding:5px 0;color:var(--sub);font-size:11.5px}
 .at b,.at small{display:block;white-space:nowrap}.at small{color:var(--sub);font-size:11px}
@@ -509,7 +509,7 @@ window.open('https://github.com/bummagic/bummap/new/main?filename=vwkey.js&value
 </div>
 <div class="lay" id="fav">
 <h3>즐겨찾는 단지</h3>
-<p class="muted" style="margin:0 0 8px;font-size:12.5px">단지 카드의 ☆ 즐겨찾기로 넣습니다. 단지끼리 가격 흐름을 한 그림에서 비교하고, 단지마다 12개월 추세선·3·6개월 변동·전세가율·거래량·새 거래·직접 적은 호가를 봅니다. 이 브라우저에만 저장되니 다른 기기로는 내보내기·가져오기로 옮기세요.</p>
+<p class="muted" style="margin:0 0 8px;font-size:12.5px">단지 카드의 ☆ 즐겨찾기로 넣습니다. 단지끼리 가격 흐름을 한 그림에서 비교하고, 단지마다 12개월 추세선·3·6개월 변동·전세가율·거래량·새 거래·직접 적은 호가를 보고, 진행 단계(관심→임장 예정→임장 완료→매수 후보·보류)·목표 매매가·임장 메모를 적어 둡니다. ‘지도에서 모아 보기’로 별 표시를 한눈에 봅니다. 이 브라우저에만 저장되니 다른 기기로는 내보내기·가져오기로 옮기세요.</p>
 <div id="favList"></div>
 <p style="margin:8px 0 0;font-size:12.5px"><button id="favEx" style="height:28px;font-size:12px">내보내기</button> <button id="favIm" style="height:28px;font-size:12px">가져오기</button> <button id="favAl" style="height:28px;font-size:12px">알림 목록 복사</button></p>
 <p class="muted" style="margin:4px 0 0;font-size:11.5px">새 실거래 텔레그램 알림: ‘알림 목록 복사’ 내용을 GitHub 저장소 Secret <code>WATCH_KEYS</code>에 붙여 넣으면 매일 자동 수집 때 이 단지들에 새 거래가 있으면 알려 줍니다(TELEGRAM_TOKEN·TELEGRAM_CHAT 필요, README 참고).</p>
@@ -1339,6 +1339,7 @@ $('ahA').onchange=e=>{cur=+e.target.value;draw()}};draw()}
 const favSer=d=>{const M=d[13]||[];return M.map((_,i)=>{let s=0,n=0;for(let k=Math.max(0,i-2);k<=i;k++){const x=M[k];if(x&&x[0]&&x[1]){s+=x[0]*x[1];n+=x[1]}}return n?s/n:null})};
 const favLast=d=>Math.max(0,...(d[12]||[]).flatMap(t=>[t[1]?t[2]:0,t[4]?t[2]:0]));
 const FCOL=['#e8590c','#1c7ed6','#2f9e44','#ae3ec9','#f08c00','#0c8599','#c2255c','#5c940d','#495057','#364fc7'];
+const FST=['관심','임장 예정','임장 완료','매수 후보','보류'],FSC=['#7d8a92','#1c7ed6','#2f9e44','#e8590c','#868e96'];let favFlt=(()=>{try{return +(localStorage.getItem('krmap_favf')??-1)}catch(e){return -1}})();
 let favSort=(()=>{try{return localStorage.getItem('krmap_favs')||'add'}catch(e){return 'add'}})();
 let favPer=(()=>{try{return localStorage.getItem('krmap_favp')||'1y'}catch(e){return '1y'}})();
 function favChart(R){const H3=favPer==='3y';const S=R.map(r=>{if(H3){if(!r.h)return {r,v:[]};const mn=histMain(r.h);return {r,v:histRoll(mn[1],r.h.m.length),ar:mn[0],mm:r.h.m}}return {r,v:favSer(r.d)}}).filter(x=>x.v.filter(v=>v).length>=3);
@@ -1360,16 +1361,29 @@ R.forEach((r,k)=>r.c=FCOL[k%FCOL.length]);
 if(favPer==='3y'&&R.some(r=>r.d&&r.h===undefined)){Promise.all(R.filter(r=>r.d).map(async r=>{r.d._h=await histOf(r.d)})).then(()=>{R.forEach(r=>{if(r.d)r.h=r.d._h});favDrawR(el,R)});R.forEach(r=>{if(r.d&&r.d._h!==undefined)r.h=r.d._h})}
 favDrawR(el,R)}
 function favDrawR(el,R){
-const key={add:r=>r.j,r3:r=>r.a&&r.a.r3!=null?-r.a.r3:1e9,r6:r=>r.a&&r.a.r6!=null?-r.a.r6:1e9,jr:r=>r.d&&r.d[8]>=0?-r.d[8]:1e9,ask:r=>r.g!=null?r.g:1e9,nw:r=>r.d?-r.nw*1e10-r.lt:1e12}[favSort]||(r=>r.j);const RS=R.slice().sort((x,y)=>key(x)-key(y));
+R.forEach(r=>{const t=r.d&&repT(r.d,'pm');r.tp=t?t[1]:0;r.tgGap=r.f.tg>0&&r.tp?Math.round((r.tp/(r.f.tg*1e4)-1)*1000)/10:null});
+const key={tg:r=>r.tgGap!=null?r.tgGap:1e9,st:r=>(r.f.st|0)*1e4+r.j,add:r=>r.j,r3:r=>r.a&&r.a.r3!=null?-r.a.r3:1e9,r6:r=>r.a&&r.a.r6!=null?-r.a.r6:1e9,jr:r=>r.d&&r.d[8]>=0?-r.d[8]:1e9,ask:r=>r.g!=null?r.g:1e9,nw:r=>r.d?-r.nw*1e10-r.lt:1e12}[favSort]||(r=>r.j);const RS=R.slice().sort((x,y)=>key(x)-key(y)).filter(r=>favFlt<0||(r.f.st|0)===favFlt);const SN=FST.map((n,k)=>R.filter(r=>(r.f.st|0)===k).length);
 const vc=v=>v==='오름세'?'#c92a2a':v==='내림세'?'#1864ab':'#7d8a92',pc=x=>x==null?'':`<b style="color:${x>0?'#c92a2a':x<0?'#1864ab':'inherit'}">${x>0?'+':''}${x}%</b>`;
-el.innerHTML=favChart(R.filter(r=>r.d))+`<div style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0 0 2px"><span class="muted">정렬</span><select id="favSort" style="font:inherit">${[['add','넣은 순'],['r3','3개월 많이 오른 순'],['r6','6개월 많이 오른 순'],['jr','전세가율 높은 순'],['ask','호가가 실거래에 가까운 순'],['nw','새 거래 먼저']].map(([v,t])=>`<option value="${v}"${v===favSort?' selected':''}>${t}</option>`).join('')}</select></div>`+
-RS.map(r=>{const {f,j,i,d,a,la,g}=r;if(!d)return `<div class="fv"><b>${esc(f.n)}</b> <small class="muted">이번 실거래 자료에 없음</small> <button class="sm" data-fdel="${j}">✕</button></div>`;const t=repT(d,'pm'),tj=repT(d,'jm');
-return `<div class="fv"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.c};margin-right:5px"></i><button class="go" data-fi="${i}" data-fj="${j}">${esc(d[0])}</button>${a.v?`<span class="tag" style="background:${vc(a.v)}">${a.v}</span>`:''}${r.nw?`<span class="tag" style="background:#e8590c">새 거래 ${r.nw}</span>`:''}<button class="sm" data-fdel="${j}" title="즐겨찾기에서 빼기">✕</button>${favSpark(d,r.c)}
+el.innerHTML=favChart(R.filter(r=>r.d))+`<div class="favF"><button data-ff="-1" class="${favFlt<0?'on':''}">전체 ${R.length}</button>${FST.map((n,k)=>SN[k]?`<button data-ff="${k}" class="${favFlt===k?'on':''}">${n} ${SN[k]}</button>`:'').join('')}<button id="favMap" style="margin-left:auto">${window._favMk?'지도 표시 끄기':'지도에서 모아 보기'}</button></div><div style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0 0 2px"><span class="muted">정렬</span><select id="favSort" style="font:inherit">${[['add','넣은 순'],['st','진행 단계 순'],['tg','목표가에 가까운 순'],['r3','3개월 많이 오른 순'],['r6','6개월 많이 오른 순'],['jr','전세가율 높은 순'],['ask','호가가 실거래에 가까운 순'],['nw','새 거래 먼저']].map(([v,t])=>`<option value="${v}"${v===favSort?' selected':''}>${t}</option>`).join('')}</select></div>`+
+(RS.length?'':'<p class="muted" style="font-size:12.5px">이 단계에 넣은 단지가 없습니다.</p>')+RS.map(r=>{const {f,j,i,d,a,la,g}=r;if(!d)return `<div class="fv"><b>${esc(f.n)}</b> <small class="muted">이번 실거래 자료에 없음</small> <button class="sm" data-fdel="${j}">✕</button></div>`;const t=repT(d,'pm'),tj=repT(d,'jm');
+return `<div class="fv"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${r.c};margin-right:5px"></i><button class="go" data-fi="${i}" data-fj="${j}">${esc(d[0])}</button>${f.st?`<span class="tag" style="background:${FSC[f.st]}">${FST[f.st]}</span>`:''}${r.tgGap!=null&&r.tgGap<=0?'<span class="tag" style="background:#2f9e44">목표가 도달</span>':''}${a.v?`<span class="tag" style="background:${vc(a.v)}">${a.v}</span>`:''}${r.nw?`<span class="tag" style="background:#e8590c">새 거래 ${r.nw}</span>`:''}<button class="sm" data-fdel="${j}" title="즐겨찾기에서 빼기">✕</button>${favSpark(d,r.c)}
 <div class="muted" style="font-size:12px">${t?`매매 ${t[0]}㎡ <b style="color:var(--ink)">${eok(t[1])}</b> (${ymdS(t[2])})`:''}${tj?` · 전세 ${eok(tj[4])}`:''}${d[8]>=0?` · 전세가율 ${d[8]}%`:''}</div>
-<div class="muted" style="font-size:12px">${a.r3!=null?`3개월 ${pc(a.r3)}`:'3개월 —'}${a.r6!=null?` · 6개월 ${pc(a.r6)}`:''}${d.vl!=null?` · 거래량 ${d.vl>0?'+':''}${d.vl}%`:''}${la?` · 호가 ${eok(la[2])}${g!=null?`(실거래 ${g>0?'+':''}${g}%)`:''}`:''}</div></div>`}).join('')+
+<div class="muted" style="font-size:12px">${a.r3!=null?`3개월 ${pc(a.r3)}`:'3개월 —'}${a.r6!=null?` · 6개월 ${pc(a.r6)}`:''}${d.vl!=null?` · 거래량 ${d.vl>0?'+':''}${d.vl}%`:''}${la?` · 호가 ${eok(la[2])}${g!=null?`(실거래 ${g>0?'+':''}${g}%)`:''}`:''}</div>
+<div class="fvx"><select data-fst="${j}" aria-label="진행 단계">${FST.map((n,k)=>`<option value="${k}"${(f.st|0)===k?' selected':''}>${n}</option>`).join('')}</select><label>목표 매매 <input data-ftg="${j}" type="number" step="0.1" min="0" inputmode="decimal" value="${f.tg||''}" placeholder="억" aria-label="목표 매매가(억)">억</label>${r.tgGap!=null?`<small class="muted">${r.tgGap<=0?`최근 매매 ${eok(r.tp)}가 목표 이하`:`최근 매매가 목표보다 +${r.tgGap}%`}</small>`:''}<button class="sm2" data-fme="${j}">${f.memo?'메모 고치기':'메모'}</button></div>
+${f.memo?`<div class="fmemo">${esc(f.memo)}</div>`:''}<textarea data-fmt="${j}" hidden rows="3" placeholder="임장 메모 (동 배치·소음·주차·학원가·중개사 이야기 등)">${esc(f.memo||'')}</textarea></div>`}).join('')+
 `<p class="muted" style="font-size:11.5px;margin:6px 0 0">‘새 거래’는 이 목록에서 단지를 마지막으로 눌러 본 뒤 국토부 실거래에 새로 올라온 면적 수(자료를 새로 받을 때 갱신). 단지 전체 3.3㎡당 값이라 어떤 면적이 거래됐는지에 따라 흔들릴 수 있습니다.</p>`;
 const pv=$('favPer');if(pv)pv.onchange=()=>{favPer=pv.value;try{localStorage.setItem('krmap_favp',favPer)}catch(e){}favDraw()};const sv=$('favSort');if(sv)sv.onchange=()=>{favSort=sv.value;try{localStorage.setItem('krmap_favs',favSort)}catch(e){}favDraw()};
-el.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>{const f=FAV[+b.dataset.fj],d=aptD.a[+b.dataset.fi];if(f&&d){f.lt=favLast(d);favSave()}window._goApt&&_goApt(+b.dataset.fi);setTimeout(favDraw,50)});el.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>{FAV.splice(+b.dataset.fdel,1);favSave();favDraw()})}
+el.querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>{const f=FAV[+b.dataset.fj],d=aptD.a[+b.dataset.fi];if(f&&d){f.lt=favLast(d);favSave()}window._goApt&&_goApt(+b.dataset.fi);setTimeout(favDraw,50)});el.querySelectorAll('[data-fdel]').forEach(b=>b.onclick=()=>{FAV.splice(+b.dataset.fdel,1);favSave();favDraw()});
+el.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{favFlt=+b.dataset.ff;try{localStorage.setItem('krmap_favf',favFlt)}catch(e){}favDraw()});
+el.querySelectorAll('[data-fst]').forEach(b=>b.onchange=()=>{const f=FAV[+b.dataset.fst];if(f){f.st=+b.value;favSave();favDraw();favMk(1)}});
+el.querySelectorAll('[data-ftg]').forEach(b=>b.onchange=()=>{const f=FAV[+b.dataset.ftg];if(f){const v=parseFloat(b.value);f.tg=v>0?v:0;favSave();favDraw()}});
+el.querySelectorAll('[data-fme]').forEach(b=>b.onclick=()=>{const t=el.querySelector(`[data-fmt="${b.dataset.fme}"]`);if(t){t.hidden=!t.hidden;if(!t.hidden)t.focus()}});
+el.querySelectorAll('[data-fmt]').forEach(t=>t.onchange=()=>{const f=FAV[+t.dataset.fmt];if(f){f.memo=t.value.trim();favSave();favDraw()}});
+const fm=$('favMap');if(fm)fm.onclick=()=>{if(window._favMk)favMk(0);else favMk(2)}}
+/* 즐겨찾는 단지를 지도에 별 표시로 모아 보기(단계 색) — 2: 켜고 화면 맞춤, 1: 켜져 있으면 다시 그림, 0: 끔 */
+function favMk(m){if(m===1&&!window._favMk)return;(window._favMk||[]).forEach(x=>x.remove());window._favMk=null;if(!m){favDraw();return}if(!aptD)return;const P=[];
+window._favMk=FAV.map(f=>{const i=aptOfKey(f.k),d=i>=0?aptD.a[i]:null;if(!d)return null;P.push([d[1],d[2]]);const e=document.createElement('div');e.textContent='★';e.title=d[0]+(f.st?' · '+FST[f.st]:'');e.style.cssText=`font-size:22px;line-height:1;color:${f.st?FSC[f.st]:'#f59f00'};text-shadow:0 0 3px #fff,0 0 2px #fff;cursor:pointer`;e.onclick=ev=>{ev.stopPropagation();window._goApt&&_goApt(i)};return new maplibregl.Marker({element:e}).setLngLat([d[1],d[2]]).addTo(map)}).filter(Boolean);
+if(m===2&&P.length){const b=P.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(P[0],P[0]));map.fitBounds(b,{padding:{top:80,bottom:isMob()?window.innerHeight*.45:80,left:isMob()?40:380,right:60},maxZoom:15,duration:800})}favDraw()}
 window._favDraw=favDraw;
 favDraw();if(FAV.length)setTimeout(()=>aptLoad(),2500);// 즐겨찾기가 있으면 시세 자료를 미리 받아 목록을 채움
 $('favEx').onclick=async()=>{const t=JSON.stringify({fav:FAV,ask:ASK});try{await navigator.clipboard.writeText(t);alert('즐겨찾기·호가 기록을 복사했습니다. 다른 기기에서 ‘가져오기’에 붙여 넣으세요.')}catch(e){prompt('아래 내용을 복사하세요',t)}};
@@ -1715,7 +1729,7 @@ TOPT={v:3,real:rl&&!!VK,price:!!o.price,base:rl?2:K,b3:d3&&!!bld,bld,dem:d3,sky:
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612151819';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612171308';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -2463,6 +2477,8 @@ $('names').innerHTML=[...idx.keys()].map(n=>`<option value="${n}">`).join('');
 const q=$('q');
 /* 검색: 띄어 쓴 낱말이 모두 들어 있으면 맞음(단지 이름 + 동·지번 + 시군구, 예: '은행 주공' → 은행동 은행주공). 지금 화면에서 가까운 순, 이름이 맞을수록 앞. 자체 목록(#qs) — 브라우저 datalist는 띄어 쓴 낱말 검색이 안 됨 */
 const qs=document.createElement('div');qs.id='qs';qs.hidden=true;q.parentElement.appendChild(qs);
+/* 혁신도시가 있는 시군·동(이름에 '혁신'이 없는 단지도 '혁신'으로 찾게) */
+const HXA=[['전주','중동'],['전주','장동'],['완주','이서면'],['나주','빛가람동'],['진주','충무공동'],['김천','율곡동'],['원주','반곡동'],['대구 동구','신서동'],['울산 중구','우정동'],['울산 중구','유곡동'],['진천','덕산'],['음성','맹동'],['제주','서호동']];
 const qN=v=>v.toLowerCase().replace(/\s+/g,''),qT=v=>v.toLowerCase().split(/\s+/).filter(t=>t&&!/^(아파트|apt)$/.test(t));
 const idxN=[...idx.keys()].map(k=>[k,qN(k)]);let qR=[],qI=-1,qTm,qAll=0;
 const goApt=async i=>{await aptLoad();$('L_apt').checked=true;await aptApply();const d=aptD.a[i];map.flyTo({center:[d[1],d[2]],zoom:Math.max(map.getZoom(),16),duration:700,offset:isMob()?[0,-map.getCanvas().clientHeight*.28]:[0,0]});SHOW.apt({i,nopan:1})};
@@ -2472,17 +2488,24 @@ const qMark=(t,T)=>{let h=esc(t);T.forEach(x=>{const k=h.toLowerCase().indexOf(x
 async function qFind(){const v=q.value.trim(),T=qT(v);qR=[];qI=-1;if(!T.length){qs.hidden=true;return}const vn=qN(v),c=map.getCenter(),R=[];
 idxN.forEach(([k,n])=>{if(T.every(t=>n.includes(t))){const w=k.toLowerCase().split(/[\s()]+/),sc=(n.startsWith(vn)||w.some(x=>x.startsWith(vn))?0:n.includes(vn)?1:2)+(/\(철도\)$/.test(k)?.5:0);R.push({t:'p',k,sc,sub:''})}});
 const P=R.sort((a,b)=>a.sc-b.sc||a.k.length-b.k.length).slice(0,6);
-if(!aptD)try{await aptLoad()}catch(e){}const A=[];if(aptD&&vn.length>=2){const D=aptD.a;for(let i=0;i<D.length;i++){const d=D[i],nm=d[0].toLowerCase(),nn=qN(d[0]);let hay=d._qh;if(!hay){hay=d._qh=(nm+' '+String(d[5]||'')+' '+(d.dg>=0&&fs[d.dg]?muniName(fs[d.dg].properties.code):'')).toLowerCase()}
-if(!(nn.includes(vn)||T.every(t=>hay.includes(t))))continue;const nmHit=T.filter(t=>nm.includes(t)).length,dx=(d[1]-c.lng)*Math.cos(c.lat*Math.PI/180),dy=d[2]-c.lat;
-A.push({t:'a',i,sc:(nn===vn?0:nn.startsWith(vn)?1:nn.includes(vn)?2:3)-nmHit*.5+Math.min(2,Math.sqrt(dx*dx+dy*dy)/.3),d})}
-A.sort((a,b)=>a.sc-b.sc);A.length=Math.min(A.length,12)}
+if(!aptD)try{await aptLoad()}catch(e){}const A=[];if(aptD&&vn.length>=2){const D=aptD.a;
+if(!window._muniW){const W=new Set();fs.forEach(f=>{try{muniName(f.properties.code).split(/\s+/).forEach(w=>{if(w.length>=2){W.add(w);const b=w.replace(/(특별자치시|특별자치도|광역시|특별시|시|군|구|도)$/,'');if(b.length>=2)W.add(b)}})}catch(e){}});window._muniW=W}
+const RT=T.filter(t=>window._muniW.has(t));for(let i=0;i<D.length;i++){const d=D[i],nm=d[0].toLowerCase(),nn=qN(d[0]);let hay=d._qh;if(!hay){hay=d._qh=(nm+' '+String(d[5]||'')+' '+(d.dg>=0&&fs[d.dg]?muniName(fs[d.dg].properties.code):'')).toLowerCase();if(HXA.some(([m,g])=>hay.includes(m)&&String(d[5]||'').startsWith(g)))hay=d._qh=hay+' 혁신도시'}
+if(RT.some(t=>!hay.includes(t)))continue;
+/* 낱말마다 이름→주소·시군구 순으로 맞춰 보고, 일부 낱말(혁신·1차 등)이 안 맞아도 이름 낱말이 맞고 절반 넘게 맞으면 후보로 둠 */
+const full=nn.includes(vn);let hit=0,nmHit=0,miss=0,ml=0;if(!full)for(const t of T){const nb=t.match(/^(\d+)(차|단지|블럭|bl)?$/);
+if(nb){const re=new RegExp('(^|\\D)'+nb[1]+'(?!\\d)');if(re.test(nn)){hit++;nmHit++}else if(nb[1]==='1'&&!/\d/.test(nn))hit+=.7;else miss++;continue}
+if(nn.includes(t)){hit++;nmHit+=t.length>=2?1:.5;ml+=t.length}else if(hay.includes(t))hit++;else miss++}
+if(!full&&(nmHit<1||hit<T.length*.5))continue;const dx=(d[1]-c.lng)*Math.cos(c.lat*Math.PI/180),dy=d[2]-c.lat;
+A.push({t:'a',i,sc:(nn===vn?0:nn.startsWith(vn)?1:full?2:3)-nmHit*.5+miss*1.2+(full?0:Math.min(.5,(nn.length-ml)*.04))+Math.min(1.5,Math.sqrt(dx*dx+dy*dy)/.4),d,miss})}
+A.sort((a,b)=>a.sc-b.sc);A.length=Math.min(A.length,30)}
 qR=[...P.filter(r=>r.sc===0),...A,...P.filter(r=>r.sc!==0)];
 const cnt=aptD?aptD.a.length:0;
-qs.innerHTML=qR.length?(qR[0].t==='a'?'<div class="h">아파트 단지 · 지금 화면에서 가까운 순</div>':'')+qR.map((r,j)=>(r.t==='p'&&(j===0||qR[j-1].t!=='p')?'<div class="h">지역·역·노선</div>':r.t==='a'&&j>0&&qR[j-1].t!=='a'?'<div class="h">아파트 단지 · 지금 화면에서 가까운 순</div>':'')+(r.t==='a'?`<div data-j="${j}"><b>${qMark(r.d[0],T)}</b><small>${qMark(String(r.d[5]||''),T)}${r.d.dg>=0&&fs[r.d.dg]?' · '+esc(muniName(fs[r.d.dg].properties.code)):''}${r.d[3]?' · '+r.d[3]+'년':''}</small></div>`:`<div data-j="${j}"><b>${qMark(r.k,T)}</b></div>`)).join('')
+qs.innerHTML=qR.length?(qR[0].t==='a'?`<div class="h">아파트 단지 ${qR.filter(r=>r.t==='a').length}곳 · 이름이 잘 맞는 순(같으면 가까운 순) · 눌러야 이동</div>`:'')+qR.map((r,j)=>(r.t==='p'&&(j===0||qR[j-1].t!=='p')?'<div class="h">지역·역·노선</div>':r.t==='a'&&j>0&&qR[j-1].t!=='a'?`<div class="h">아파트 단지 ${qR.filter(r=>r.t==='a').length}곳 · 이름이 잘 맞는 순(같으면 가까운 순) · 눌러야 이동</div>`:'')+(r.t==='a'?`<div data-j="${j}"><b>${qMark(r.d[0],T)}</b><small>${qMark(String(r.d[5]||''),T)}${r.d.dg>=0&&fs[r.d.dg]?' · '+esc(muniName(fs[r.d.dg].properties.code)):''}${r.d[3]?' · '+r.d[3]+'년':''}${r.miss?' · 일부 낱말 안 맞음':''}</small></div>`:`<div data-j="${j}"><b>${qMark(r.k,T)}</b></div>`)).join('')
 :`<div class="h">맞는 결과가 없습니다${window._aptAllDone?'':' (단지 자료를 더 받는 중…)'}</div>`;qs.hidden=false;
 if(!window._aptAllDone&&!qAll){qAll=1;window._aptAll().then(()=>{window._aptAllDone=1;qAll=0;if(document.activeElement===q&&q.value.trim())qFind()})}}
 const qPick=j=>{const r=qR[j];if(!r)return;qs.hidden=true;q.blur();if(r.t==='a'){q.value=r.d[0];goApt(r.i)}else{q.value=r.k;hitGo(r.k,idx.get(r.k))}};
-const go=async()=>{if(qR.length){qPick(qI>=0?qI:0);return}await qFind();if(qR.length)qPick(0)};
+const go=async()=>{if(qI>=0&&qR[qI]){qPick(qI);return}await qFind();if(qR.length===1)qPick(0);else if(qR.length){qs.hidden=false;q.focus()}};
 q.addEventListener('input',()=>{clearTimeout(qTm);qTm=setTimeout(qFind,180)});
 q.addEventListener('focus',()=>{if(q.value.trim())qFind()});
 q.addEventListener('blur',()=>setTimeout(()=>{qs.hidden=true},200));

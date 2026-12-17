@@ -3217,6 +3217,7 @@ const vis2=(id,on)=>map.setLayoutProperty(id,'visibility',on?'visible':'none');
 /* 위성 배경은 도로 선을 기본으로 숨김(사진 위 선이 지저분함) — 위성으로 갈 때 모든 도로·주요도로·고속도로를 끄고 원래 상태를 기억, 위성에서 나올 때 그동안 직접 켜지 않았으면 되돌림 */
 const RDS=['L_osr','L_rd','L_hw'],rdSet=(id,v)=>{const e=$(id);if(e&&e.checked!==v){e.checked=v;e.dispatchEvent(new Event('change'))}};let rdPrev=null;
 let bPrev=null;async function setBase(m){if(m===baseMode)return;await ready;/* 일반지도·위성은 건물 기본 끄기(단색에서 켜 둔 상태는 기억했다가 단색으로 돌아오면 되돌림) */if(m!==0&&baseMode===0){bPrev=bOn;if(bOn)$('bbtn').click()}else if(m===0&&baseMode!==0&&bPrev!=null){if(bPrev&&!bOn)$('bbtn').click();bPrev=null}if(m===2&&baseMode!==2){rdPrev={};RDS.forEach(id=>{rdPrev[id]=!!($(id)&&$(id).checked);rdSet(id,false)})}else if(baseMode===2&&m!==2&&rdPrev){if(RDS.every(id=>!($(id)&&$(id).checked)))RDS.forEach(id=>rdSet(id,rdPrev[id]));rdPrev=null}
+/* 단색 지도는 '모든 도로'를 늘 켠 상태로 시작(다른 배경에서 꺼졌거나 위성에서 다른 도로를 켜 되돌림이 안 된 경우도) — 단색 안에서 직접 끄는 것은 그대로 둠 */if(m===0)rdSet('L_osr',true);
 if(vw3)vw3Off();baseMode=m;['bm0','bm1','bm2'].forEach((id,i)=>$(id).classList.toggle('on',i===m));setBaseLayer();styBase();if(m===2&&mode3&&VK){vw3Fail=false;vw3On()}}
 [0,1,2].forEach(i=>$('bm'+i).onclick=()=>setBase(i));
 $('vks').onclick=()=>{VK=vkI.value.trim();vwFail=false;try{VK?localStorage.setItem('vwkey',VK):localStorage.removeItem('vwkey')}catch(e){}vkm.textContent=VK?'저장했습니다.':'키를 지웠습니다.';setBaseLayer()};

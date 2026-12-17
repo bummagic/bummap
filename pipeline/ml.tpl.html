@@ -371,8 +371,8 @@ body.touring .app{grid-template-columns:minmax(0,1fr)}body.touring .fig{inset:0!
 <span class="seg" role="group" aria-label="건물 보기"><button id="v2" class="on">2D</button><button id="v3">3D</button></span>
 <button id="vrot" style="display:none">↻ 45°</button></div>
 </div>
-<div class="abar" id="abar" role="toolbar" aria-label="아파트 시세 표시">
-<button id="abT" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-won"/></svg>아파트 시세</button>
+<div class="abar" id="abar" role="toolbar" aria-label="아파트 단지 표시">
+<button id="abT" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-won"/></svg>아파트 단지</button>
 <span class="seg" id="abM" role="group" aria-label="표시할 값"><button data-k="pm">매매</button><button data-k="jm">전세</button><button data-k="p">평당가</button><button data-k="j">전세가율</button><button data-k="g">변동</button><button data-k="h">호재</button><button id="abMore" aria-haspopup="true" aria-expanded="false">지표 더보기 ▾</button></span>
 <span class="seg" id="abA" role="group" aria-label="면적"><button data-a="0">전체 면적</button><button data-a="59">59㎡</button><button data-a="84">84㎡</button><button data-a="100">95㎡+</button></span>
 </div>
@@ -2432,7 +2432,7 @@ document.addEventListener('click',e=>{if(!$('abX').hidden&&!$('abX').contains(e.
 // ── 순위 보드: 지금 화면 안 단지를 고른 지표로 줄 세움(리치고 '랭킹 보드' 참고)
 let rkO='d';const rkLow=new Set(['f','s']);
 let rkK='';window._rkDraw=()=>{const box=$('rank');if(box.hidden)return;const k=$('aptc').value;if(k!==rkK){rkK=k;rkO=(XM[k]&&XM[k].low)||k==='s'||k==='f'?'a':'d';document.querySelectorAll('#rank .seg button').forEach(x=>x.classList.toggle('on',x.dataset.o===rkO))}$('rkT').textContent=MLT[k]+' 순위';
-if(!onId('L_apt')||!aptD){$('rkL').innerHTML='';$('rkF').textContent='아파트 시세를 켜면 나옵니다';return}
+if(!onId('L_apt')||!aptD){$('rkL').innerHTML='';$('rkF').textContent='아파트 단지를 켜면 나옵니다';return}
 const b=map.getBounds(),chg=k==='g'||k==='g6'||k==='g12'||!!(XM[k]&&XM[k].chg),xs=aptVis.filter(x=>b.contains([x.d[1],x.d[2]])&&(!chg||x.d[7]>=3));
 xs.sort((p,q)=>rkO==='d'?q.v-p.v:p.v-q.v);const top=xs.slice(0,20);
 $('rkL').innerHTML=top.map((x,i)=>`<li><button data-i="${x.i}"><i>${i+1}</i><span>${x.nm}<small>${x.d[5]} · ${chg?'12개월 매매 '+x.d[7]+'건':x.sub}</small></span><b style="--c:${colOf(k,x.v)}">${x.lb}</b></button></li>`).join('')||'<li style="padding:10px 12px;font-size:13px;color:var(--sub)">화면 안에 값이 있는 단지가 없습니다. 지도를 넓혀 보세요.</li>';

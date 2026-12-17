@@ -137,6 +137,7 @@ ul{margin:0;padding-left:1.2em}li{margin:0 0 6px}
 .pill small{font-size:10px;opacity:.92}.pill b{font-size:13.5px;letter-spacing:-.2px}
 .pill i{max-width:112px;margin-bottom:2px;padding-bottom:1px;overflow:hidden;text-overflow:ellipsis;font-style:normal;font-size:10.5px;border-bottom:1px solid rgba(255,255,255,.4)}
 .pill:hover{z-index:5;filter:brightness(1.08)}
+.maplibregl-marker.pill,.maplibregl-marker.rpl{position:absolute;top:0;left:0}/* .pill의 position:relative가 표지 기본(absolute)을 덮으면 표지들이 줄줄이 쌓여 아래로 밀려 그려짐 */
 .pill.sel{z-index:6;box-shadow:0 0 0 2.5px var(--ink),0 0 0 4.5px #fff,0 6px 14px rgba(20,35,43,.4)}
 .rpl{--c:#7d8a92;display:flex;width:max-content;align-items:center;gap:6px;height:28px;padding:0 11px 0 9px;border-radius:999px;background:var(--panel);color:var(--ink);font:12px/1 "Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:var(--sh1);cursor:pointer}
 .rpl i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}

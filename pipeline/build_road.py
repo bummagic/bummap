@@ -11,7 +11,7 @@ from shapely.prepared import prep
 from collections import defaultdict
 
 SHP = sys.argv[1]; SUB = sys.argv[2] if len(sys.argv) > 2 else 'data/sub.json'
-KEEP = ('11', '23', '25', '29', '31', '33', '34', '35')
+from regions import SGIS as KEEP  # 대상 시도(통계청 코드) — regions.py (REGIONS=all 이면 전국)
 T = Transformer.from_crs('+proj=tmerc +lat_0=38 +lon_0=127 +k=1 +x_0=200000 +y_0=600000 +ellps=GRS80 +units=m +no_defs', 4326, always_xy=True)
 
 t = json.load(open(SUB)); sc, tr = t['transform']['scale'], t['transform']['translate']

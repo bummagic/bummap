@@ -5,3 +5,4 @@ data/units/_umd.json
 pipeline/_osm_rail.json
 pipeline/_osm_cells/
 rtcache_presale/
+raw/

@@ -1,6 +1,7 @@
 import zipfile,io,csv,sys,collections
 z=zipfile.ZipFile(sys.argv[1])
 from regions import SHORT as KEEP  # 대상 시도 — regions.py
+KEEP = list(KEEP) + (['전남광주'] if ('광주' in KEEP or '전남' in KEEP) else [])  # 2026-09판부터 광주·전남은 '전남광주' 파일 하나
 L0,O0,DL,DO=33.0,124.5,0.00225,0.0028
 C=collections.defaultdict(collections.Counter); D=collections.defaultdict(collections.Counter)
 big=collections.Counter(); n=0

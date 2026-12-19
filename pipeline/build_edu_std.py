@@ -14,16 +14,17 @@ OP = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CJ))
 UA = {'User-Agent': 'Mozilla/5.0 (bummap; github.com/bummagic/bummap)', 'X-Requested-With': 'XMLHttpRequest'}
 PAGE = f'https://www.data.go.kr/data/{PK}/standard.do'
 
-def get(url):
-    for t in range(4):
+def get(url, tries=4):
+    for t in range(tries):
         try:
             with OP.open(urllib.request.Request(url, headers={**UA, 'Referer': PAGE}), timeout=120) as r:
                 return r.read().decode('utf-8', 'replace')
         except Exception as e:
             print('  재시도', t + 1, e, flush=True); time.sleep(5 + t * 10)
-    raise SystemExit('공공데이터포털 응답 없음 — 다음에 다시')
+    raise SystemExit('공공데이터포털 응답 없음 — 다음에 다시: ' + url[:80])
 
-get(PAGE)  # 쿠키
+try: get(PAGE, 1)  # 쿠키(해외 서버에서는 이 페이지가 500을 줄 때가 있어 실패해도 계속)
+except SystemExit: pass
 h = json.loads(get(f'https://www.data.go.kr/download/columList.json?pk={PK}&ext=JSON'))
 # 페이지의 preProcessDataParam과 같은 값: 표 이름·열 목록·전체 건수
 txt = json.dumps(h, ensure_ascii=False)

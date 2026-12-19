@@ -43,6 +43,7 @@
 - 2026-12-19부터 초·중·고는 전국 자동: pipeline/build_edu_std.py + .github/workflows/edu-std.yml(1월·7월, 키 없음 — 페이지가 쓰는 /download/standard.json을 1,000줄씩). data/edu.json의 s·ref만 바꾸고 대학(u, OSM 8개 시도)은 그대로. 위 브라우저 방법은 Actions가 막힐 때 대신.
 
 ## F. 학원 (분기: 상가(상권)정보는 분기마다 갱신 — 1·4·7·10월 반기 작업 때 함께, PC 필요)
+- 2026-12-19 전국: `REGIONS=all python3 pipeline/hagwon_extract.py <상가정보.zip> raw/hagwon_kr.txt`(위 device_bash 과정을 스크립트로, 8개 시도로 돌리면 이전과 같은 86,553행) → 저장소 루트에서 `HAGDATE="2026년 9월" PYTHONPATH=pipeline python3 pipeline/build_hagwon.py` → 114,908행. 2026-09판부터 광주·전남은 '전남광주' 파일 하나(hagwon_extract·shop_extract가 함께 읽음).
 - 원본: 공공데이터포털 '소상공인시장진흥공단_상가(상권)정보'(data.go.kr/data/15083033) ZIP(약 350MB, 시도별 CSV). 다운로드에 로그인이 필요하고 용량이 커서 **사용자가 자기 크롬으로 받아 다운로드 폴더에 저장**하는 방식이 가장 확실하다. 자동 실행 시에는 다운로드 폴더에 더 새 ZIP이 있을 때만 진행하고, 없으면 사용자에게 받아 달라고 보고.
 - device_bash로 다운로드 폴더에서 ZIP을 열어 서울·경기·인천·대전·세종·충북·충남·전북 CSV만 읽고, 상권업종소분류명이 입시·교과학원(a)·외국어학원(f)·음악/미술/태권도·무술/기타 예술·스포츠 교육기관(p)·컴퓨터/전문자격·고시학원(c)인 행만 `상호명(+지점명)\t분류\t위도e5\t경도e5\t건물명\t행정동명` 줄로 `hagwon_kr.txt`에 쓴다 → device_stage_files → `raw/hagwon_kr.txt`.
 - `HAGDATE="YYYY년 M월" python3 build_hagwon.py` → data/hagwon_grid.json(250m 격자·학원가 이름표), data/hagwon_pts.json(개별 학원, 확대 시 지연 로딩). 행 80,000 이상이면 게시.
@@ -50,6 +51,7 @@
 - 지도: 학원가 이름표 = 이름 + 입시·교과·외국어 수 두 줄(맨 위 레이어로 올려 먼저 자리 잡음), 누르면 종류·학년(이름 기준)별 수. 칸·개별 학원 정보창에도 학년. 단지 카드 '주변 학원'·관심 단지 비교 '학원 1km' = 단지에서 1km 안에 중심이 든 250m 칸 합계(대략값).
 
 ## G. 인구밀도·유동인구 (반기, PC 필요)
+- 2026-12-19 전국: SGIS ZIP의 `(인구)`·`(가구)` `*_1K.csv`를 컨테이너에서 직접 읽어 raw/grid1k.txt(7.5만 칸, 총인구 5,183만) → `REGIONS=all POPDATE="2024년" PYTHONPATH=pipeline python3 pipeline/build_pop.py data/sub.json` → pop.json 72,993칸(유동인구 flow.json은 서울만 그대로, 행정동 geojson이 없으면 pop.json만 쓰고 멈춤).
 - 인구밀도: 공공데이터포털 'SGIS 격자 통계 및 경계'(data.go.kr/data/15141768, 반기 갱신, ZIP 약 100MB, 로그인 필요 → 사용자가 크롬으로 받아 다운로드 폴더에 저장). device_bash로 ZIP 안 `1. 통계/1. ... (인구)`·`2. ... (가구)`의 `*_1K.csv`(cp949; 기준연도,격자코드,통계항목,통계값)를 읽어 격자별 to_in_001(총인구), in_age_002~004 합(5~19세), to_ga_001(가구), ga_sd_005(1인가구)를 `코드\t총인구\t5~19세\t가구\t1인가구`로 `grid1k.txt`에 쓴다. 격자코드 '다사0038' = EPSG:5179 x=700000+100000×('가나다라마바사아' 첫 글자 순번)+앞 2자리 km, y=1300000+100000×(둘째 글자 순번)+뒤 2자리 km.
 - 유동인구(서울): 서울 열린데이터광장 OA-14991 '행정동 단위 서울 생활인구(내국인)' 최신 월 ZIP(로그인 불필요, 사용자가 받아 둠) → 행정동코드(8자리)별 총생활인구수 평균, 9~18시 평균, 19~6시 평균을 `seoul_lp.txt`로.
 - 경기도 '유동인구 행정동별 시간대별 집계'는 동 값이 시군구 값 복제라 쓰지 않는다. 행정동 경계는 GitHub vuski/admdongkor 최신 ver 폴더 geojson(컨테이너에서 git sparse checkout) → `raw/HangJeongDong.geojson`.
@@ -65,11 +67,13 @@
 - 메인 지도(index.html)·old.html·bld.html이 같은 bld/ 파일을 쓴다. GitHub 저장소에 커밋(파일 하나 100MB 미만).
 
 ## I. 도로 (반기: 1월·7월, PC 필요)
+- 2026-12-19 전국: build_road.py의 대상 시도를 regions.py(SGIS)로 바꿈 → `REGIONS=all ROADDATE=2026-11-11 PYTHONPATH=pipeline python3 pipeline/build_road.py /tmp/nl/MOCT_LINK data/sub.json`(pyshp·pyproj 필요).
 - 원본: 국토교통부 ITS 국가교통정보센터 '표준노드링크' 전국 SHP(https://www.its.go.kr/nodelink/nodelinkRef, 로그인 없이 받음). 내장 브라우저로 받으면 다운로드 폴더에 GUID .tmp로 저장될 수 있어 `ls -t`로 최신 파일 확인 → device_stage_files → `/tmp/nl`에 MOCT_LINK.* 압축 해제.
 - `ROADDATE=YYYY-MM-DD python3 build_road.py /tmp/nl/MOCT_LINK data/sub.json` → data/roads_big.json(고속국도·도시고속 + 한 방향 4차로↑ = 왕복 8차선↑), data/roads_main.json(국도·시도·지방도 한 방향 2차로↑). 좌표계는 EPSG:5186(GRS80 TM 중부원점, FN 600000), 수도권·충청·전북만 남김.
 - LANES는 링크(한 방향) 차로 수라 왕복 차선 = 2×LANES로 추정(일방통행·분리 구간은 오차 가능).
 
 ## J. 상권 (분기, F 학원 작업과 같은 ZIP 사용, PC 필요)
+- 2026-12-19 전국: `REGIONS=all python3 shop_extract.py <zip> raw/shop_cells.txt`(275만 점포) → `SHOPDATE="2026년 9월" python3 pipeline/build_shop.py` → 83,000칸·상권 이름표 718. 상권 경계(shop_zone.json)는 원본이 서울·주요상권(2024-01)이라 그대로.
 - 점포 밀집도: 다운로드 폴더의 `소상공인시장진흥공단_상가(상권)정보_YYYYMMDD.zip`을 device_bash에서 `python3 shop_extract.py <zip> shop_cells.txt`로 8개 시도 점포를 250m 칸(학원과 같은 격자)·업종 대분류(I2 음식, G2 소매, S2 개인서비스, Q1 보건의료, P1 교육, R1 예술·스포츠, I1 숙박, L1 부동산, M1 과학·기술, N1 시설관리·임대)별로 센다 → device_stage_files → `raw/shop_cells.txt` → `SHOPDATE="YYYY년 M월" python3 build_shop.py` → data/shop.json(칸 + 상권 이름표: 생활업종 40곳 이상 칸을 이어 붙이고 너무 큰 덩어리는 기준을 1.6배씩 올려 나눔, 합계 400곳 이상만).
 - 상권 경계: ① 서울 열린데이터광장 OA-15560 '서울시 상권분석서비스(영역-상권)' ZIP(로그인 불필요, 페이지의 `downloadFile('5')`) → `raw/seoul.*`(EPSG:5181, UTF-8) ② 공공데이터포털 15090955 '소상공인시장진흥공단_주요상권현황'(로그인 불필요, 2024-01-01 기준 1회성, cp949, 좌표는 '경도,위도|…' 문자열) → `raw/major_zones.csv`. 내장 브라우저로 받으면 GUID .tmp로 저장됨. `SEOULZONE="2023년 10월 파일" python3 build_shop_zone.py` → data/shop_zone.json. 두 원본 모두 갱신이 드물어 새 파일이 올라왔을 때만 다시 만든다.
 

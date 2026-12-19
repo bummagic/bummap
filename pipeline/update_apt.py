@@ -176,11 +176,11 @@ SGN = {**SGA, **SGN}
 for r in T:
     if str(r[7])[:6] in recent and r[4]:
         k = r[2] + '|' + (r[3] + ' ' + r[4]).strip()
-        if k not in LOC: need[k] = 1
+        if k not in LOC: need[k] = need.get(k) if isinstance(need.get(k), str) else r[1]
 for r in R:
     if str(r[6])[:6] in recent and r[4]:
         k = r[2] + '|' + (r[3] + ' ' + r[4]).strip()
-        if k not in LOC: need[k] = 1
+        if k not in LOC and not isinstance(need.get(k), str): need[k] = r[1]
 VW = ''
 try: VW = re.search(r"'([^']+)'", open(P('vwkey.js')).read()).group(1)
 except Exception: pass
@@ -203,7 +203,7 @@ print('위치 모르는 주소', len(need), '새로 찾음', found)
 # 못 찾은 주소 목록(브이월드가 해외 서버 요청을 막는 경우 등) → 내장 브라우저에서 지오코딩해 apt_loc.json에 보태기용
 left = sorted(k for k in need if k not in LOC)
 with open(P('pipeline', 'apt_need.json'), 'w') as f:
-    f.write('[\n' + ',\n'.join(json.dumps([k, ' '.join(x for x in [SDN.get(k[:2], ''), SGN.get(k[:5], ''), k.split('|', 1)[1]] if x)], ensure_ascii=False) for k in left) + '\n]\n')
+    f.write('[\n' + ',\n'.join(json.dumps([k, ' '.join(x for x in [SDN.get(k[:2], ''), SGN.get(k[:5], ''), k.split('|', 1)[1]] if x), need[k] if isinstance(need[k], str) else ''], ensure_ascii=False) for k in left) + '\n]\n')
 with open(LOCF, 'w') as f:
     f.write('{\n' + ',\n'.join(json.dumps(k, ensure_ascii=False) + ':' + json.dumps(v) for k, v in sorted(LOC.items())) + '\n}\n')
 E = os.path.join(tempfile.gettempdir(), 'empty.json'); open(E, 'w').write('{}')

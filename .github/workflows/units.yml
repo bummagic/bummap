@@ -8,7 +8,7 @@ on:
     branches: [main]
     paths: ['pipeline/build_units.py', '.github/workflows/units.yml']
   schedule:
-    - cron: '17 21 * * *'
+    - cron: '41 3 * * *'   # 한국 12:41 — 새벽(06시대)엔 공공데이터포털 시간 초과가 잦았음
 permissions:
   contents: write
 concurrency: units

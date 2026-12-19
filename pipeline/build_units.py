@@ -27,7 +27,7 @@ def get(url, tries=3):
     for t in range(tries):
         try:
             calls += 1
-            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'bummap/1.0'}), timeout=30) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'bummap/1.0'}), timeout=60) as r:
                 return r.read().decode('utf-8', 'replace')
         except urllib.error.HTTPError as e:
             if e.code == 403:   # 활용신청 안 됨 — 기다려도 소용없음
@@ -46,7 +46,7 @@ def umd_table(sggs):
     for s in sggs:
         if any(k.startswith(s + '|') for k in T):
             continue
-        if fails >= 3:   # 공공데이터포털이 응답하지 않는 날 — 몇 시간 붙잡지 않고 끝냄
+        if fails >= 8:   # 공공데이터포털이 응답하지 않는 날(전에는 3번이면 멈춰 거의 매일 실패 — 시간 초과는 몇 개 시군구만 걸리는 경우가 많아 8번으로) — 몇 시간 붙잡지 않고 끝냄
             raise SystemExit('apis.data.go.kr 응답 없음(시간 초과) — 다음 실행에서 다시')
         before = len(T)
         for back in (0, 1, 2):

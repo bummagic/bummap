@@ -356,3 +356,7 @@
 - (2026-12-17 추가) 빠른 메뉴 '즐겨찾기'(#favQ): #fav 묶음을 떠 있는 창 #favP(#favPB)로 옮겼다가 닫으면 원래 자리(주석 표시) 뒤로 되돌림(window._fpSet). 순위 창과 같이 열리지 않게 순위를 닫음. 임장 중 숨김. '보고서'(window._favReport): 새 창에 favChart(고르기 select 뺌)·ana(d).L·repT·askOf·메모·목표가 + cmpBuild(more, life) 표(단지 이름 단추는 글자로), 인쇄 단추. 팝업이 막히면 안내.
 - (2026-12-17 추가) 단지별 비교 그림 vizHTML(R, o)·favVizDraw: data/apt_h의 a(면적별 [월 번호, 매매 중앙값, 건수]·전세 같은 꼴)로 면적대 안 면적을 거래 수 가중 합쳐 3개월 이동 선, t(매매 건 [계약일, 전용, 가격, 층])·r(전월세 건, 월세 0 = 전세)로 점. 면적대 59 = 50~66, 84 = 76~91, 100 = 95~111, 120 = 111 이상, 대표 = histMain. 설정 localStorage krmap_fviz {m,a,y,dot}. 가격대가 크게 다른 단지끼리는 '상승률(첫 달=100)'로 보는 게 맞음.
 - (2026-12-17) 단지 시군구 이름 = aptMuni(d): d[4](실거래 법정 시군구 코드) → SGGN(pipeline/sgg_all.json을 템플릿에 넣은 것, 시군구가 바뀌면 함께 고침) + SGSD(시도 앞 두 자리). 없을 때만 2013 경계 면(d.dg, muniName). 지도 위쪽 '지금 지역'(where)은 아직 2013 경계(data/sub.json) 기준이라 경계가 바뀐 곳은 다를 수 있음.
+
+## AQ. 즐겨찾는 단지 지도 비교 (데이터 갱신 없음, 2026-12-19)
+- window._fmSet(on): window._favOnly(키 Set)가 있으면 aptApply가 _aptLst를 그 단지로만 만듦 → 가격표·건물 색칠(aptBld)·점·지역 말풍선이 모두 따라옴. aptnl(단지 이름) 숨김. 끄면 되돌림.
+- 도구(FM.T, localStorage krmap_fmt): sum·work·ring·sch·hub·iso·radar·side. 원본 'fm'(레이어 fmF·fmO 면, fmLw·fmL·fmLd 선, fmP 점, fmT 글) + HTML 표지(FM.mk). 점수는 fmScore(d)=비교표와 같은 scoreParts/OBJW(d._fmP에 저장). 출근길 목적지 = ME.work + LIFE. 학군 = esZonesAt 중 공동구역이 아닌 통학구역(fmIn 점-다각형) + 학교까지 routeGeo 걷기. 교통거점 = hubNearest(2.5km) + xing.json 유형 1(운행 중 환승역, 4km). 차 30분 = carIso(ciso를 빌려 쓰고 비움). 나란히 지도 = OpenFreeMap positron 스타일 작은 지도 최대 4개(#fmSide).

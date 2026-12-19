@@ -39,6 +39,7 @@ SGG0 = sorted({k.split('|')[0] for k in json.load(open(P('pipeline', 'apt_loc.js
 SGA = json.load(open(P('pipeline', 'sgg_all.json'))) if os.environ.get('REGIONS', '') == 'all' and os.path.exists(P('pipeline', 'sgg_all.json')) else {}
 SGG = sorted(set(SGG0) | set(SGA))
 
+UMD = {}  # (시군구|법정동명) → 법정동코드 5자리 — 세대 타입 수집(build_units.py)이 쓰는 표를 여기서 함께 채움
 calls = {'T': 0, 'R': 0}; lock = threading.Lock(); last = [0.0]
 class Quota(Exception): pass
 
@@ -78,7 +79,9 @@ def fetch(op, sgg, ym):
         items = x.findall('.//item'); tot = int(x.findtext('.//totalCount') or 0)
         for it in items:
             ymd = int(g(it, 'dealYear') + g(it, 'dealMonth').zfill(2) + g(it, 'dealDay').zfill(2) or 0)
-            jb = g(it, 'jibun'); nm = g(it, 'aptNm'); umd = g(it, 'umdNm'); by = int(num(g(it, 'buildYear')))
+            jb = g(it, 'jibun'); nm = g(it, 'aptNm'); umd = g(it, 'umdNm')
+            if umd and g(it, 'umdCd'): UMD[f'{sgg}|{umd.strip()}'] = g(it, 'umdCd')[-5:]
+            by = int(num(g(it, 'buildYear')))
             ar = round(num(g(it, 'excluUseAr')), 2); fl = int(num(g(it, 'floor')))
             if op == 'T':
                 if g(it, 'cdealType') == 'O': continue  # 해제 거래 제외
@@ -167,6 +170,12 @@ for ym in have: T += load('T', ym); R += load('R', ym)
 import tempfile
 raw = os.path.join(tempfile.gettempdir(), 'rt_raw.json.gz')
 with gzip.open(raw, 'wt') as f: json.dump({'T': T, 'R': R, 'M': have}, f, ensure_ascii=False, separators=(',', ':'))
+if UMD:   # 세대 타입 수집용 법정동 코드 표에 보탬(그 작업은 실거래 API 하루 한도를 나눠 써서 표를 못 만들던 날이 많았음)
+    UF = P('data', 'units', '_umd.json'); os.makedirs(os.path.dirname(UF), exist_ok=True)
+    U0 = json.load(open(UF)) if os.path.exists(UF) else {}
+    if any(U0.get(k) != v for k, v in UMD.items()):
+        U0.update(UMD); json.dump(U0, open(UF, 'w'), ensure_ascii=False)
+    print('법정동 코드 표', len(U0))
 LOCF = P('pipeline', 'apt_loc.json'); LOC = json.load(open(LOCF))
 # 최근 12개월에 거래가 있는데 위치를 모르는 단지 → 브이월드 지오코더(PARCEL). 키는 저장소의 vwkey.js(이미 공개된 지도용 키)
 recent = set(have[-12:]); need = {}

@@ -1,6 +1,6 @@
 # K-apt 부대복리시설(커뮤니티)·전기차 충전기 → data/kapt_fac.json
 # GitHub Actions(.github/workflows/kapt-fac.yml)에서 매일 돌린다. 키: 저장소 Secret DATA_GO_KR_KEY
-#  - 공공데이터포털 활용신청 2개 필요: 단지목록 15057332(AptListService3), 기본·상세 15058453(AptBasisInfoServiceV4)
+#  - 공공데이터포털 활용신청 2개 필요: 단지목록 15057332(AptListService4 — 2026년 판올림), 기본·상세 15058453(AptBasisInfoServiceV5)
 #  - 하루 호출 한도(개발계정 API별 1만 건)에 걸리면 멈추고 저장 → 다음 날 이어서(캐시에 있는 단지는 다시 안 부름)
 # 매칭: apt.json 의 "시군구코드|동 지번" 키(data/kapt.json 과 같은 키)에 K-apt 기본정보 지번주소(kaptAddr)를 잇는다.
 #       같은 동·본번에 하나뿐이면 본번만으로, 그래도 안 되면 같은 동 안에서 단지 이름이 가장 비슷한 것.
@@ -101,7 +101,7 @@ def main():
                 for code in alt(sgg):
                     pg = 1
                     while True:
-                        b = get('AptListService3/getSigunguAptList3', sigunguCode=code, numOfRows=1000, pageNo=pg)
+                        b = get('AptListService4/getSigunguAptList4', sigunguCode=code, numOfRows=1000, pageNo=pg)
                         its = items(b); got += [[i.get('kaptCode'), i.get('kaptName'), i.get('as3') or ''] for i in its if i.get('kaptCode')]
                         if not b or pg * 1000 >= int(b.get('totalCount') or 0): break
                         pg += 1
@@ -114,7 +114,7 @@ def main():
                 C['L'][sgg] = L = [date.today().toordinal(), got]
             for code, nm, dong in L[1]:
                 if code not in C['B']:
-                    b = get('AptBasisInfoServiceV4/getAphusBassInfoV4', kaptCode=code)
+                    b = get('AptBasisInfoServiceV5/getAphusBassInfoV5', kaptCode=code)
                     it = (b or {}).get('item') or {}
                     if isinstance(it, list): it = it[0] if it else {}
                     C['B'][code] = [it.get('kaptAddr') or '', it.get('kaptName') or nm]
@@ -148,7 +148,7 @@ def main():
         if not stop:
             for k, code in M.items():
                 if code in C['D']: continue
-                b = get('AptBasisInfoServiceV4/getAphusDtlInfoV4', kaptCode=code)
+                b = get('AptBasisInfoServiceV5/getAphusDtlInfoV5', kaptCode=code)
                 it = (b or {}).get('item') or {}
                 if isinstance(it, list): it = it[0] if it else {}
                 ev = sum(int(re.sub(r'\D', '', str(it.get(f) or '0')) or 0) for f in ('groundElChargerCnt', 'undergroundElChargerCnt'))
@@ -164,7 +164,7 @@ def main():
         for i, (_, rx) in enumerate(T):
             if re.search(rx, d[0]): bits |= 1 << i
         out[k] = [bits, d[1]]
-    json.dump({'ref': TODAY, 'src': 'K-apt 공동주택 상세정보(국토교통부 AptBasisInfoServiceV4, 부대복리시설)', 't': [t[0] for t in T], 'k': out},
+    json.dump({'ref': TODAY, 'src': 'K-apt 공동주택 상세정보(국토교통부 AptBasisInfoServiceV5, 부대복리시설)', 't': [t[0] for t in T], 'k': out},
               open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f'호출 {calls}회 · 시군구 {len(C["L"])}/{len(A)} · 기본정보 {len(C["B"])} · 매칭 {len(M)} · 시설 자료 {len(out)}' + (f' · 멈춤: {stop}(내일 이어서)' if stop else ' · 완료'))
 

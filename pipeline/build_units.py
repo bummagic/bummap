@@ -46,19 +46,22 @@ def umd_table(sggs):
     for s in sggs:
         if any(k.startswith(s + '|') for k in T):
             continue
-        if fails >= 8:   # 공공데이터포털이 응답하지 않는 날(전에는 3번이면 멈춰 거의 매일 실패 — 시간 초과는 몇 개 시군구만 걸리는 경우가 많아 8번으로) — 몇 시간 붙잡지 않고 끝냄
-            raise SystemExit('apis.data.go.kr 응답 없음(시간 초과) — 다음 실행에서 다시')
-        before = len(T)
+        if fails >= 8:   # 응답 자체가 8번 연속 없으면(시간 초과) 표 만들기는 여기서 멈추고, 지금까지 찾은 동 코드로 세대 타입 수집은 계속
+            print('apis.data.go.kr 응답 없음(시간 초과) 8번 — 동 코드 표는 다음 실행에서 이어서', flush=True); break
+        before = len(T); noresp = True
         for back in (0, 1, 2):
             y = (datetime.date.today().replace(day=1) - datetime.timedelta(days=40 + 31 * back)).strftime('%Y%m')
             x = get(f'{RT}?serviceKey={KEY}&' + urllib.parse.urlencode({'LAWD_CD': s, 'DEAL_YMD': y, 'numOfRows': 1000, 'pageNo': 1}))
+            if x: noresp = False
             for it in re.findall(r'<item>(.*?)</item>', x, re.S):
                 nm = re.search(r'<umdNm>(.*?)</umdNm>', it); cd = re.search(r'<umdCd>(\d+)</umdCd>', it)
                 if nm and cd:
                     T[f'{s}|{nm.group(1).strip()}'] = cd.group(1)[-5:]
             if any(k.startswith(s + '|') for k in T):
                 break
-        fails = fails + 1 if len(T) == before else 0
+        # 전에는 '최근 거래가 없는 시군구'도 실패로 세어 8곳 연속이면 전체를 버리고 끝났음 → 응답이 아예 없을 때만 셈, 찾은 것은 바로 저장
+        fails = fails + 1 if noresp else 0
+        if len(T) > before: json.dump(T, open(cache, 'w'), ensure_ascii=False)
     if T:
         json.dump(T, open(cache, 'w'), ensure_ascii=False)
     return T

@@ -25,6 +25,7 @@ jobs:
           UNIT_SIDO: '11'
         run: python3 pipeline/build_units.py
       - name: 저장
+        if: always()   # 중간에 멈춰도 받은 만큼은 남김
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -40,6 +40,7 @@
 - 대학: maps.mail.ru Overpass 탭에서 `[out:json][timeout:180];(nwr["amenity"~"^(university|college)$"](35.25,125.8,38.4,129.0););out center tags;` → `이름\t종류\t위도×1e5\t경도×1e5` 줄로 같은 방식 저장 → `raw/uni_osm.txt`.
 - `EDUDATE=YYYY-MM-DD python3 build_edu.py data/sub.json` (sub.json은 아티팩트에서 read_file) → data/edu.json. 학교 6,000개·대학 250개 이상이면 게시(data/edu.json 포함).
 - 사용자 PC가 꺼져 있거나 폴더 접근이 없으면 E는 건너뛰고 보고.
+- 2026-12-19부터 초·중·고는 전국 자동: pipeline/build_edu_std.py + .github/workflows/edu-std.yml(1월·7월, 키 없음 — 페이지가 쓰는 /download/standard.json을 1,000줄씩). data/edu.json의 s·ref만 바꾸고 대학(u, OSM 8개 시도)은 그대로. 위 브라우저 방법은 Actions가 막힐 때 대신.
 
 ## F. 학원 (분기: 상가(상권)정보는 분기마다 갱신 — 1·4·7·10월 반기 작업 때 함께, PC 필요)
 - 원본: 공공데이터포털 '소상공인시장진흥공단_상가(상권)정보'(data.go.kr/data/15083033) ZIP(약 350MB, 시도별 CSV). 다운로드에 로그인이 필요하고 용량이 커서 **사용자가 자기 크롬으로 받아 다운로드 폴더에 저장**하는 방식이 가장 확실하다. 자동 실행 시에는 다운로드 폴더에 더 새 ZIP이 있을 때만 진행하고, 없으면 사용자에게 받아 달라고 보고.

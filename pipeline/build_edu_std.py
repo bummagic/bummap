@@ -28,18 +28,20 @@ except SystemExit: pass
 h = json.loads(get(f'https://www.data.go.kr/download/columList.json?pk={PK}&ext=JSON'))
 # 페이지의 preProcessDataParam과 같은 값: 표 이름·열 목록·전체 건수
 txt = json.dumps(h, ensure_ascii=False)
-tbl = re.search(r'tn_pubr_[a-z_]+', txt)
+tbl = re.search(r'tn_pubr_[a-z_]+_svc', txt)
 tbl = tbl.group(0) if tbl else 'tn_pubr_public_elesch_mskul_lc_svc'
+TOT = int((re.search(r'"totalCount":\s*(\d+)', txt) or [0, 12004])[1])
 COLS = ['SCHOOL_ID', 'SCHOOL_NM', 'SCHOOL_SE', 'FOND_DATE', 'FOND_TYPE', 'BNHH_SE', 'OPER_STTUS', 'LNMADR', 'RDNMADR', 'CDDC_CODE',
         'CDDC_NM', 'EDC_SPORT', 'EDC_SPORT_NM', 'CREAT_DATE', 'CHANGE_DATE', 'LATITUDE', 'LONGITUDE', 'REFERENCE_DATE']
 rows, page, per = [], 1, 1000
 while True:
-    q = [('publicDataPk', PK), ('svcTableNm', tbl), ('page', page), ('perPage', per)] + [('colNmList', c) for c in COLS]
+    # 페이지(jQuery traditional)와 같은 순서·항목: colNmList…, totalCount, svcTableNm, perPage, page (totalCount가 없으면 404)
+    q = [('publicDataPk', PK)] + [('colNmList', c) for c in COLS] + [('totalCount', TOT), ('svcTableNm', tbl), ('perPage', per), ('page', page)]
     a = json.loads(get('https://www.data.go.kr/download/standard.json?' + urllib.parse.urlencode(q)))
     if isinstance(a, dict): a = a.get('data') or a.get('list') or []
     rows += a
     print('쪽', page, len(a), flush=True)
-    if len(a) < per: break
+    if len(a) < per or len(rows) >= TOT: break
     page += 1; time.sleep(1)
 if len(rows) < 10000: raise SystemExit(f'받은 학교가 {len(rows)}곳뿐 — 원본 확인 필요(게시 안 함)')
 

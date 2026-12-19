@@ -23,6 +23,8 @@ T = [('피트니스', r'헬스|피트니스|휘트니스|체력단련|운동시�
      ('어린이집', r'보육|어린이집'), ('경로당', r'노인정|경로'), ('놀이터', r'놀이터'), ('주민공동시설', r'주민공동|커뮤니티|다목적')]
 
 calls = 0
+LASTERR = ''
+FAILS = 0
 class Quota(Exception): pass
 
 def get(op_path, **p):
@@ -35,10 +37,13 @@ def get(op_path, **p):
         try:
             with urllib.request.urlopen(url, timeout=20) as r: txt = r.read().decode('utf-8', 'replace')
         except urllib.error.HTTPError as e:
+            global LASTERR
+            LASTERR = f'HTTP {e.code} ({op_path})'
             if e.code == 429: raise Quota('HTTP 429')
             if t == 2: return None
             time.sleep(2); continue
-        except Exception:
+        except Exception as e:
+            LASTERR = f'{type(e).__name__}: {str(e)[:80]} ({op_path})'
             if t == 2: return None
             time.sleep(2); continue
         if 'LIMITED_NUMBER_OF_SERVICE_REQUESTS' in txt or '<returnReasonCode>22' in txt: raise Quota('한도 초과')
@@ -90,7 +95,8 @@ def main():
     try:
         for sgg in order:
             L = C['L'].get(sgg)
-            if not L or L[0] < (date.today().toordinal() - 30):
+            # 빈 목록(전에 API가 거부·실패해 0건)은 다음 날 다시 받음 — 전에는 30일 동안 다시 안 받아 '호출 0회'가 계속됐음
+            if not L or L[0] < (date.today().toordinal() - 30) or (not L[1] and L[0] < date.today().toordinal()):
                 got = []
                 for code in alt(sgg):
                     pg = 1
@@ -100,6 +106,11 @@ def main():
                         if not b or pg * 1000 >= int(b.get('totalCount') or 0): break
                         pg += 1
                     if got: break
+                global FAILS
+                if not got:
+                    FAILS += 1
+                    if FAILS >= 5 and not any(v[1] for v in C['L'].values()):
+                        print('목록 API가 5개 시군구 연속 빈 결과 — 마지막 오류:', LASTERR or '오류 없이 0건(활용신청·코드 확인)'); stop = '목록 실패'; break
                 C['L'][sgg] = L = [date.today().toordinal(), got]
             for code, nm, dong in L[1]:
                 if code not in C['B']:

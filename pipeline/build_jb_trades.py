@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """서울 정비구역 안 빌라(연립·다세대) 매매 실거래 — 구역 카드의 '구역 안 실거래·대지지분 평당가'.
 
-출처: 국토교통부 연립다세대 매매 실거래가(RTMSDataSvcRHTrade) — 법정동·지번·전용·대지권면적·층·건축년도·금액
+출처: 국토교통부 연립다세대 매매 실거래가(RTMSDataSvcRHTrade2) — 법정동·지번·전용·대지권면적·층·건축년도·금액
 키:   Secret DATA_GO_KR_KEY 로 '국토교통부_연립다세대 매매 실거래가 자료' 활용신청 필요
 구역 매칭: pipeline/build_old.py 가 만든 구역 안 지번 목록(pipeline/jb_parcels.json, 국토부 건물 지번)과 법정동·지번이 같은 거래.
 단독·다가구 실거래는 지번 일부가 가려져(예: 1**) 구역에 붙일 수 없어 넣지 않음.
@@ -14,7 +14,7 @@ KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 RTD = os.environ.get('JBRT', os.path.join(ROOT, 'jbrt'))
 MONTHS = int(os.environ.get('JB_MONTHS', '36'))
 MAXCALL = int(os.environ.get('JB_CALLS', '3000'))
-URL = 'https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade'
+URL = 'https://apis.data.go.kr/1613000/RTMSDataSvcRHTrade2/getRTMSDataSvcRHTrade2'  # 2026 판올림(옛 주소는 403)
 calls = 0
 
 def get(sgg, ym, page):

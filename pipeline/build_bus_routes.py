@@ -394,6 +394,8 @@ def build(C):
     for nm, la, lo, ix in stops.values():
         tiles[f'{int(la*10)}_{int(lo*10)}'].append([nm, round(la*1e5), round(lo*1e5), sorted(ix)])
     for t, a in tiles.items(): json.dump(a, open(os.path.join(OUTD, 's', t + '.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    # 칸 목록(지도 정류장 레이어가 국토부 정류장 자료 data/bus가 없는 지역에서 이 칸들로 대신 그림)
+    json.dump({'ref': TODAY, 'c': {t: len(a) for t, a in tiles.items()}}, open(os.path.join(OUTD, 's', 'index.json'), 'w', encoding='utf8'), separators=(',', ':'))
     for g, a in geo.items(): json.dump(a, open(os.path.join(OUTD, 'g', f'{g}.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
     n = collections.Counter(r[3] for r in routes)
     tot_meta = collections.Counter(m['rg'] for m in meta.values())

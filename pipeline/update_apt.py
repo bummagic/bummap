@@ -45,11 +45,13 @@ SGG = sorted(set(SGG0) | set(SGA))
 
 UMD = {}  # (시군구|법정동명) → 법정동코드 5자리 — 세대 타입 수집(build_units.py)이 쓰는 표를 여기서 함께 채움
 calls = {'T': 0, 'R': 0}; lock = threading.Lock(); last = [0.0]
+T0 = time.time(); TBUDGET = float(os.environ.get('APT_TBUDGET', '0')) * 60  # 분 — 넘으면 받기를 멈추고 받은 만큼으로 빌드·저장(공공데이터포털이 느린 날 Actions 시간 제한에 걸려 통째로 버려지지 않게)
 class Quota(Exception): pass
 
 def call(op, sgg, ym, page):
     with lock:
         if calls[op] >= MAXCALL: raise Quota(op + ' 하루 상한')
+        if TBUDGET and time.time() - T0 > TBUDGET: raise Quota('시간 한도')
         calls[op] += 1
         w = 0.26 - (time.time() - last[0])
         if w > 0: time.sleep(w)

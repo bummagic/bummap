@@ -26,6 +26,7 @@ jobs:
           KIND: offi
           RTDIR: rtcache_offi
           APT_HIST: '36'
+          APT_TBUDGET: '240'
           REGIONS: all
         run: |
           if [ -z "$DATA_GO_KR_KEY" ]; then echo "DATA_GO_KR_KEY 없음 — 건너뜀"; exit 0; fi

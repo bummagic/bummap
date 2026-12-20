@@ -367,3 +367,9 @@
 ## AQ. 즐겨찾는 단지 지도 비교 (데이터 갱신 없음, 2026-12-19)
 - window._fmSet(on): window._favOnly(키 Set)가 있으면 aptApply가 _aptLst를 그 단지로만 만듦 → 가격표·건물 색칠(aptBld)·점·지역 말풍선이 모두 따라옴. aptnl(단지 이름) 숨김. 끄면 되돌림.
 - 도구(FM.T, localStorage krmap_fmt): sum·work·ring·sch·hub·iso·radar·side. 원본 'fm'(레이어 fmF·fmO 면, fmLw·fmL·fmLd 선, fmP 점, fmT 글) + HTML 표지(FM.mk). 점수는 fmScore(d)=비교표와 같은 scoreParts/OBJW(d._fmP에 저장). 출근길 목적지 = ME.work + LIFE. 학군 = esZonesAt 중 공동구역이 아닌 통학구역(fmIn 점-다각형) + 학교까지 routeGeo 걷기. 교통거점 = hubNearest(2.5km, 없으면 hub.json 전체에서 8km 안 가장 가까운 곳) + xing.json 유형 1(운행 중 환승역, 4km; 없으면 stations.json 운행 중 철도역 15km 안). 꼬리표 겹침은 fmDecl(안쪽 margin-bottom으로 위로 비킴, zoomend마다 다시). 차 30분 = carIso(ciso를 빌려 쓰고 비움). 나란히 지도 = OpenFreeMap positron 스타일 작은 지도 최대 4개(#fmSide).
+
+## AR. 오피스텔 실거래 (2026-12-20)
+- 수집: `.github/workflows/offi.yml`(매일 06:47 KST) → `KIND=offi APT_HIST=36 python3 pipeline/update_apt.py` → `KIND=offi python3 pipeline/split_apt.py`. 아파트와 같은 스크립트·형식, 자료는 data/offi.json·data/offi/<시도>.json·data/offi_h/<시군구>.json, 원본 캐시는 Actions 캐시 `offi-`(rtcache_offi).
+- API: 국토교통부_오피스텔 매매 실거래가(15126464, RTMSDataSvcOffiTrade) · 전월세(15126475, RTMSDataSvcOffiRent) — 둘 다 활용신청 승인(2026-12-14), 하루 1만 건은 아파트와 따로. 응답 이름 칸은 offiNm, 단지 고유번호(aptSeq)·도로명 없음 → '시군구|동 지번|이름'으로 묶음.
+- 위치: ① 아파트 위치 표(apt_loc.json)에 같은 지번이 있으면 그대로 ② 국토부 건물 자료(bld/, 8개 시도) 지번 → 좌표(build_bld_addr.py, 실행마다 만듦) ③ 나머지는 pipeline/offi_need.json(내장 브라우저 지오코딩용, apt_need와 같은 형식). 찾은 위치는 pipeline/offi_loc.json(아파트 표와 같은 줄은 빼고 저장).
+- 화면: 지도 위 '아파트 | 오피스텔' 단추(#abK, krmap_hk). 바꾸면 새로고침해 자료 경로만 바꿈(data/${HK}/…), 단지 표시는 자동으로 켬. 오피스텔은 '면적 가까운 값' 기준이 30㎡(아파트 84㎡), 59·84·95㎡ 면적 단추는 숨김. 즐겨찾기·비교·단지 카드는 같은 기능을 씀(K-apt 세대수·학교 배정 점수 등 아파트 전용 자료는 오피스텔에선 비어 있을 수 있음).

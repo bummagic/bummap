@@ -124,17 +124,26 @@ if KEY and not DRY:
         # 최근 달은 전부 다시, 옛 달은 아직 안 받은 시군구만
         part = ym not in MS[-RECENT:] and prev is not None
         want = sorted(set(SGG) - cov(op, ym)) if part else SGG
+        # 시군구 하나가 끝내 응답이 없어도 그 달 전체를 버리지 않음(전에는 한 곳만 실패해도 달을 통째로 건너뛰어, 응답이 느린 날 오피스텔 첫 수집이 0개월이 됨)
+        # → 받은 시군구만 저장하고 못 받은 곳은 coverage에서 빼서 다음 실행에 다시 받음. 최근 달을 다시 받다 실패한 시군구는 전에 받은 줄을 그대로 둠
+        def one(sg):
+            try: return sg, fetch(op, sg, ym)
+            except RuntimeError as e: print('건너뜀:', e); return sg, None
         try:
-            with ThreadPoolExecutor(3) as ex: parts = list(ex.map(lambda s: fetch(op, s, ym), want))
+            with ThreadPoolExecutor(3) as ex: res = list(ex.map(one, want))
         except Quota as e:
             print('멈춤:', e); stop[op] = True; continue
-        except RuntimeError as e:
-            print('건너뜀:', e); continue
-        rows = [r for p in parts for r in p]
-        if part: rows = prev + rows
-        elif prev is not None and op == 'T': old[ym] = prev
-        save(op, ym, rows); cov_save(op, ym, set(SGG) if not part else cov(op, ym) | set(want)); got += 1
-        print(op, ym, len(rows), '건', '호출', calls)
+        ok = {sg for sg, r in res if r is not None}; bad = set(want) - ok
+        if not ok: continue
+        rows = [x for sg, r in res if r for x in r]
+        if part: rows = prev + rows; cv = cov(op, ym) | ok
+        else:
+            if prev is not None and op == 'T': old[ym] = prev
+            keep = bad & cov(op, ym) if prev is not None else set()
+            if keep: rows += [r for r in prev if r[2] in keep]
+            cv = ok | keep
+        save(op, ym, rows); cov_save(op, ym, cv); got += 1
+        print(op, ym, len(rows), '건', '호출', calls, f'· 못 받은 시군구 {len(bad)}' if bad else '')
 elif not KEY:
     print('DATA_GO_KR_KEY 없음 — 받기 건너뜀(캐시만으로 빌드)')
 

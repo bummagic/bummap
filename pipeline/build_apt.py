@@ -70,13 +70,14 @@ def ms(T12, J):   # 월별 [평당 매매 중앙값, 매매 수, 평당 전세 �
         o.append([round(med(a)) if a else 0, len(a), round(med(b)) if b else 0, len(b)])
     while o and not any(o[-1]) and False: o.pop()
     return o
-out = []; unm = {}; nb = ng = 0
+out = []; unm = {}; nb = ng = 0; ADD = {}
 for k, c in C.items():
     if not c['j']: continue
     p, how = loc(c)
     if not p:
         unm[gkey(c)] = 1; continue
     nb += how == 'b'; ng += how == 'g'
+    if how == 'b': ADD[c['s'] + '|' + (c['u'] + ' ' + c['j']).strip()] = [round(p[0], 5), round(p[1], 5)]
     T = c['T']; R = c['R']
     T12 = [t for t in T if t[0] // 100 >= M12]; T6 = [t for t in T12 if t[0] // 100 >= M6]
     pp = lambda ts: [t[1] / (t[2] / PY) for t in ts]
@@ -138,3 +139,4 @@ if HD:
     print('history', len(H), 'sgg', len(HM), 'months')
 print('complexes', len(C), 'out', len(out), 'bld', nb, 'geo', ng, 'unmatched', len(unm))
 if UNM: json.dump(sorted(unm), open(UNM, 'w'), ensure_ascii=False)
+if os.environ.get('APTLOCADD'): json.dump({k: v for k, v in ADD.items() if k not in LOC}, open(os.environ['APTLOCADD'], 'w'), ensure_ascii=False)  # 건물 자료로 새로 찾은 위치(update_apt.py가 위치 표에 보탬)

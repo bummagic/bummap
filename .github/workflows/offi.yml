@@ -1,0 +1,47 @@
+name: 오피스텔 실거래가 매일 갱신
+# 2026-12-20 시작. 아파트(apt.yml)와 같은 update_apt.py를 KIND=offi로 돌린다.
+# 활용신청: 국토교통부_오피스텔 매매 실거래가 자료(15126464), 오피스텔 전월세 실거래가 자료(15126475) — API별 하루 1만 건(아파트와 따로)
+# 처음엔 최근 12개월부터 받아 지도를 만들고, 36개월까지 빈 달은 이어서 채움. 위치는 국토부 건물 자료(bld/) 지번 → 좌표 + 아파트 위치 표.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 21 * * *'
+permissions:
+  contents: write
+concurrency: offi-update
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: rtcache_offi
+          key: offi-${{ github.run_id }}
+          restore-keys: offi-
+      - name: 받기·빌드
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KIND: offi
+          RTDIR: rtcache_offi
+          APT_HIST: '36'
+          REGIONS: all
+        run: |
+          if [ -z "$DATA_GO_KR_KEY" ]; then echo "DATA_GO_KR_KEY 없음 — 건너뜀"; exit 0; fi
+          python3 pipeline/update_apt.py
+          [ -f data/offi.json ] && python3 pipeline/split_apt.py || true
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: rtcache_offi
+          key: offi-${{ github.run_id }}
+      - name: 저장
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in data/offi.json data/offi data/offi_h pipeline/offi_loc.json pipeline/offi_need.json; do [ -e "$f" ] && git add "$f"; done
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -m "오피스텔 실거래가 자동 갱신 $(TZ=Asia/Seoul date +%F)"
+          git pull --rebase -q origin main && git push origin HEAD:main

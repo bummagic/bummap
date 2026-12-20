@@ -4,8 +4,9 @@
 apt.yml 에서 update_apt.py 다음에 실행. data/apt.json 은 다른 파이프라인(학구도 등)이 읽으므로 그대로 둠."""
 import json, os, glob
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-D = json.load(open(os.path.join(ROOT, 'data', 'apt.json'), encoding='utf-8'))
-od = os.path.join(ROOT, 'data', 'apt'); os.makedirs(od, exist_ok=True)
+K = os.environ.get('KIND', 'apt')   # offi = 오피스텔(data/offi.json → data/offi/)
+D = json.load(open(os.path.join(ROOT, 'data', K + '.json'), encoding='utf-8'))
+od = os.path.join(ROOT, 'data', K); os.makedirs(od, exist_ok=True)
 meta = {k: v for k, v in D.items() if k != 'a'}
 G = {}
 for a in D['a']:

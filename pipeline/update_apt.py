@@ -11,20 +11,24 @@
 #  위치: pipeline/apt_loc.json("시군구코드|동 지번" → [lon,lat]). 새 단지는 브이월드 지오코더로 찾아 보탠다(실패하면 다음 날 다시).
 import gzip, json, os, re, sys, time, threading, subprocess, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
+# KIND=offi 이면 오피스텔(매매 RTMSDataSvcOffiTrade·전월세 RTMSDataSvcOffiRent, 2026-12-20부터) — 같은 흐름으로 data/offi.json·data/offi/·data/offi_h/, 위치 pipeline/offi_loc.json
+KIND = os.environ.get('KIND', 'apt')
+NMK = 'offiNm' if KIND == 'offi' else 'aptNm'
 from datetime import date, datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
-RTDIR = os.environ.get('RTDIR', P('rtcache'))
+RTDIR = os.environ.get('RTDIR', P('rtcache' if KIND == 'apt' else 'rtcache_' + KIND))
 HIST = int(os.environ.get('APT_HIST', '60'))      # 모아 둘 개월 수(5년)
 RECENT = int(os.environ.get('APT_RECENT', '3'))   # 매일 다시 받는 최근 개월 수
 MAXCALL = int(os.environ.get('APT_MAXCALL', '9500'))  # API별 하루 상한보다 조금 작게
 DRY = os.environ.get('APT_DRY')                   # 시험: 받기 없이 캐시만으로 빌드
 KST = timezone(timedelta(hours=9)); TODAY = datetime.now(KST).date()
 BASE = 'https://apis.data.go.kr/1613000'
-OPS = {'T': 'RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev', 'R': 'RTMSDataSvcAptRent/getRTMSDataSvcAptRent'}
+OPS = {'T': 'RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev', 'R': 'RTMSDataSvcAptRent/getRTMSDataSvcAptRent'} if KIND == 'apt' else \
+      {'T': 'RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade', 'R': 'RTMSDataSvcOffiRent/getRTMSDataSvcOffiRent'}
 os.makedirs(RTDIR, exist_ok=True)
 
 def months(n):
@@ -79,7 +83,7 @@ def fetch(op, sgg, ym):
         items = x.findall('.//item'); tot = int(x.findtext('.//totalCount') or 0)
         for it in items:
             ymd = int(g(it, 'dealYear') + g(it, 'dealMonth').zfill(2) + g(it, 'dealDay').zfill(2) or 0)
-            jb = g(it, 'jibun'); nm = g(it, 'aptNm'); umd = g(it, 'umdNm')
+            jb = g(it, 'jibun'); nm = g(it, NMK); umd = g(it, 'umdNm')
             if umd and g(it, 'umdCd'): UMD[f'{sgg}|{umd.strip()}'] = g(it, 'umdCd')[-5:]
             by = int(num(g(it, 'buildYear')))
             ar = round(num(g(it, 'excluUseAr')), 2); fl = int(num(g(it, 'floor')))
@@ -176,7 +180,9 @@ if UMD:   # 세대 타입 수집용 법정동 코드 표에 보탬(그 작업은
     if any(U0.get(k) != v for k, v in UMD.items()):
         U0.update(UMD); json.dump(U0, open(UF, 'w'), ensure_ascii=False)
     print('법정동 코드 표', len(U0))
-LOCF = P('pipeline', 'apt_loc.json'); LOC = json.load(open(LOCF))
+LOCF = P('pipeline', f'{KIND}_loc.json'); LOC = json.load(open(LOCF)) if os.path.exists(LOCF) else {}
+if KIND != 'apt':   # 아파트와 같은 지번이면 그 위치를 그대로(주상복합 등)
+    for k, v in json.load(open(P('pipeline', 'apt_loc.json'))).items(): LOC.setdefault(k, v)
 # 최근 12개월에 거래가 있는데 위치를 모르는 단지 → 브이월드 지오코더(PARCEL). 키는 저장소의 vwkey.js(이미 공개된 지도용 키)
 recent = set(have[-12:]); need = {}
 from regions import NAME as SDN
@@ -211,10 +217,24 @@ if need and VW and not DRY:
 print('위치 모르는 주소', len(need), '새로 찾음', found)
 # 못 찾은 주소 목록(브이월드가 해외 서버 요청을 막는 경우 등) → 내장 브라우저에서 지오코딩해 apt_loc.json에 보태기용
 left = sorted(k for k in need if k not in LOC)
-with open(P('pipeline', 'apt_need.json'), 'w') as f:
+with open(P('pipeline', f'{KIND}_need.json'), 'w') as f:
     f.write('[\n' + ',\n'.join(json.dumps([k, ' '.join(x for x in [SDN.get(k[:2], ''), SGN.get(k[:5], ''), k.split('|', 1)[1]] if x), need[k] if isinstance(need[k], str) else ''], ensure_ascii=False) for k in left) + '\n]\n')
 with open(LOCF, 'w') as f:
     f.write('{\n' + ',\n'.join(json.dumps(k, ensure_ascii=False) + ':' + json.dumps(v) for k, v in sorted(LOC.items())) + '\n}\n')
 E = os.path.join(tempfile.gettempdir(), 'empty.json'); open(E, 'w').write('{}')
-env = dict(os.environ, APTLOC=LOCF, APTHIST=P('data', 'apt_h'), APTDATE=TODAY.isoformat(), PYTHONPATH=P('pipeline'))
-subprocess.run([sys.executable, P('pipeline', 'build_apt.py'), raw, E, E, E, P('data', 'apt.json')], env=env, check=True)
+BA, SGJ = E, E
+if KIND != 'apt' and os.path.isdir(P('bld')):   # 국토부 건물 자료(8개 시도)의 '지번 → 좌표'로 처음 위치를 한꺼번에 찾음(브이월드는 Actions에서 막힘)
+    BA = os.path.join(tempfile.gettempdir(), 'bld_addr.json'); SGJ = os.path.join(tempfile.gettempdir(), 'sgg_n.json')
+    subprocess.run([sys.executable, P('pipeline', 'build_bld_addr.py'), P('bld'), BA], env=dict(os.environ, PYTHONPATH=P('pipeline')), check=True)
+    json.dump(SGN, open(SGJ, 'w'), ensure_ascii=False)
+env = dict(os.environ, APTLOC=LOCF, APTHIST=P('data', f'{KIND}_h'), APTDATE=TODAY.isoformat(), PYTHONPATH=P('pipeline'))
+LA = os.path.join(tempfile.gettempdir(), 'locadd.json'); env['APTLOCADD'] = LA
+subprocess.run([sys.executable, P('pipeline', 'build_apt.py'), raw, BA, SGJ, E, P('data', f'{KIND}.json')], env=env, check=True)
+if KIND != 'apt' and os.path.exists(LA):   # 건물 자료로 찾은 위치는 위치 표에 저장하고 '못 찾은 목록'에서 뺌. 아파트 위치 표와 같은 줄은 저장하지 않음
+    LOC.update(json.load(open(LA))); AL = json.load(open(P('pipeline', 'apt_loc.json')))
+    with open(LOCF, 'w') as f:
+        f.write('{\n' + ',\n'.join(json.dumps(k, ensure_ascii=False) + ':' + json.dumps(v) for k, v in sorted(LOC.items()) if AL.get(k) != v) + '\n}\n')
+    left = [k for k in left if k not in LOC]
+    with open(P('pipeline', f'{KIND}_need.json'), 'w') as f:
+        f.write('[\n' + ',\n'.join(json.dumps([k, ' '.join(x for x in [SDN.get(k[:2], ''), SGN.get(k[:5], ''), k.split('|', 1)[1]] if x), need[k] if isinstance(need[k], str) else ''], ensure_ascii=False) for k in left) + '\n]\n')
+    print('건물 자료로 위치 찾음', len(json.load(open(LA))), '· 못 찾은 주소', len(left))

@@ -146,8 +146,14 @@ def main():
     # 맞춰진 단지만 상세(부대복리시설) 조회
     try:
         if not stop:
+            T0 = time.time(); n0 = 0
             for k, code in M.items():
                 if code in C['D']: continue
+                # 4시간이 넘으면 멈추고 받은 만큼 저장(전에는 5시간 제한에 걸려 9천 건 가까이 받고도 통째로 버려짐), 500건마다 중간 저장
+                if time.time() - T0 > float(os.environ.get('FAC_TBUDGET', '240')) * 60: stop = '시간 한도'; break
+                n0 += 1
+                if n0 % 500 == 0:
+                    with gzip.open(CACHE, 'wt', encoding='utf-8') as f: json.dump(C, f, ensure_ascii=False, separators=(',', ':'))
                 b = get('AptBasisInfoServiceV5/getAphusDtlInfoV5', kaptCode=code)
                 it = (b or {}).get('item') or {}
                 if isinstance(it, list): it = it[0] if it else {}

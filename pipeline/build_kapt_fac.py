@@ -147,7 +147,9 @@ def main():
     try:
         if not stop:
             T0 = time.time(); n0 = 0
-            for k, code in M.items():
+            # 전북 먼저, 그다음 거래 많은 단지부터(며칠 나눠 받는 동안 많이 보는 단지에 먼저 나오게)
+            N = {f'{x[4]}|{x[5] or ""}': (x[7] if len(x) > 7 and isinstance(x[7], (int, float)) else 0) for x in apt}
+            for k, code in sorted(M.items(), key=lambda kv: (kv[0][:2] not in ('52', '45'), -N.get(kv[0], 0))):
                 if code in C['D']: continue
                 # 4시간이 넘으면 멈추고 받은 만큼 저장(전에는 5시간 제한에 걸려 9천 건 가까이 받고도 통째로 버려짐), 500건마다 중간 저장
                 if time.time() - T0 > float(os.environ.get('FAC_TBUDGET', '240')) * 60: stop = '시간 한도'; break

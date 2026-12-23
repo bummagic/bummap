@@ -21,3 +21,21 @@ for sd, L in G.items():
     B[sd] = [round(min(xs), 4), round(min(ys), 4), round(max(xs), 4), round(max(ys), 4), len(L)]
 json.dump(dict(meta, b=B), open(os.path.join(od, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('시도', len(B), '단지', sum(v[4] for v in B.values()))
+
+# 배정 초등학교(data/apt_esch.json, 전국 2.8MB)도 시도별로 나눔 → data/esch/<시도>.json (같은 형식, 그 시도 단지와 거기 나온 학교만). edu-zone.yml 도 이 스크립트를 부름
+EF = os.path.join(ROOT, 'data', 'apt_esch.json')
+if K == 'apt' and os.path.exists(EF):
+    E = json.load(open(EF, encoding='utf-8')); eo = os.path.join(ROOT, 'data', 'esch'); os.makedirs(eo, exist_ok=True)
+    for f in glob.glob(os.path.join(eo, '*.json')): os.remove(f)
+    tot = 0
+    for sd, L in G.items():
+        ix, S, A = {}, [], {}
+        def no(i):
+            if i not in ix: ix[i] = len(S); S.append(E['s'][i])
+            return ix[i]
+        for a in L:
+            key = f'{a[0]}|{a[5]}'; v = E['a'].get(key)
+            if v: A[key] = [[no(i) for i in v[0]], v[1], [no(i) for i in v[2]]] + ([[no(i) for i in v[3]]] if len(v) > 3 else [])
+        json.dump({'ref': E.get('ref'), 's': S, 'a': A}, open(os.path.join(eo, sd + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        tot += len(A)
+    print('배정 초등학교', tot, '/', len(E['a']))

@@ -11,7 +11,7 @@
 3) 결과: data/units/<시군구코드>.json  {"단지 이름|동 지번": {"동명칭": [[전용면적, 세대 수, 최저층, 최고층], ...]}}
    하루 호출 한도 안에서 큰 단지부터 이어서 채우고(이미 받은 단지는 건너뜀), 매주 한 번은 오래된 것부터 다시 받는다.
 """
-import json, os, re, sys, time, urllib.parse, urllib.request, urllib.error, glob, datetime
+import json, os, re, sys, threading, time, urllib.parse, urllib.request, urllib.error, glob, datetime
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 LIMIT = int(os.environ.get('UNIT_CALLS', '9000'))   # 이번 실행 최대 호출 수
@@ -21,20 +21,27 @@ OUT = os.path.join(ROOT, 'data', 'units')
 HUB = 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrExposPubuseAreaInfo'
 RT = 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev'
 calls = 0
+T_END = time.time() + float(os.environ.get('UNIT_TBUDGET', '250')) * 60   # 이 시간이 되면 멈추고 저장(전에는 5시간 제한에 걸려 한 건도 못 남김)
+LK = threading.Lock()
+FAILS = 0   # 응답이 아예 없던 요청 수(연속) — 많으면 그날은 끝냄
 
 def get(url, tries=3):
-    global calls
+    global calls, FAILS
     for t in range(tries):
+        if time.time() > T_END or FAILS >= 40: return ''
         try:
-            calls += 1
+            with LK: calls += 1
             with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'bummap/1.0'}), timeout=60) as r:
-                return r.read().decode('utf-8', 'replace')
+                x = r.read().decode('utf-8', 'replace'); FAILS = 0
+                return x
         except urllib.error.HTTPError as e:
             if e.code == 403:   # 활용신청 안 됨 — 기다려도 소용없음
                 raise SystemExit('403 Forbidden — 공공데이터포털에서 이 키로 해당 API 활용신청(승인)이 필요합니다: ' + url.split('?')[0])
             print('  재시도', t + 1, e, flush=True); time.sleep(3 + t * 5)
         except Exception as e:
-            print('  재시도', t + 1, e, flush=True); time.sleep(3 + t * 5)
+            FAILS += 1
+            if t: print('  재시도', t + 1, e, flush=True)
+            time.sleep(1 + t * 5)
     return ''
 
 def umd_table(sggs):
@@ -80,7 +87,7 @@ def units_of(sgg, bj, plat, bun, ji):
         try:
             j = json.loads(t)
         except Exception:
-            print('  응답 이상:', t[:200].replace('\n', ' '), flush=True); return None
+            t and print('  응답 이상:', t[:200].replace('\n', ' '), flush=True); return None
         body = (j.get('response') or {}).get('body') or {}
         if (j.get('response') or {}).get('header', {}).get('resultCode') not in ('00', None):
             print('  오류:', j['response']['header'], flush=True); return None
@@ -92,7 +99,7 @@ def units_of(sgg, bj, plat, bun, ji):
         if page * got >= tot or not it:
             break
         page += 1
-        if calls >= LIMIT:
+        if calls >= LIMIT or time.time() > T_END or FAILS >= 40:
             return None
     D = {}
     for r in rows:
@@ -145,11 +152,10 @@ def main():
             files[s] = json.load(open(p)) if os.path.exists(p) else {}
         return files[s]
     done = new = miss = 0
+    todo = []
     for a in apts:
-        if calls >= LIMIT:
-            break
-        s = str(a[4]); key = f'{a[0]}|{a[5]}'; F = load(s)
-        if key in F:
+        s = str(a[4]); key = f'{a[0]}|{a[5]}'
+        if key in load(s):
             done += 1; continue
         pj = parse_jb(a[5])
         if not pj:
@@ -158,15 +164,26 @@ def main():
         bj = T.get(f'{s}|{dong}')
         if not bj:
             miss += 1; continue
-        r = units_of(s, bj, plat, bun, ji)
-        if r is None:
-            if calls >= LIMIT: break
-            continue
-        F[key] = r; new += 1
-        if new % 50 == 0:
-            for k, v in files.items():
-                json.dump(v, open(os.path.join(OUT, k + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
-            print(f'  {new}곳 · 호출 {calls}', flush=True)
+        todo.append((s, key, bj, plat, bun, ji))
+    def save():
+        for k, v in files.items():
+            json.dump(v, open(os.path.join(OUT, k + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    # 한 요청이 20초 넘게 걸리는 날이 많아 여러 단지를 동시에 받음(하루 호출 한도는 그대로)
+    it = iter(todo)
+    def work():
+        nonlocal new
+        while calls < LIMIT and time.time() < T_END and FAILS < 40:
+            with LK: x = next(it, None)
+            if x is None: return
+            s, key, *q = x
+            r = units_of(s, *q)
+            if r is None: continue
+            with LK:
+                files[s][key] = r; new += 1
+                if new % 20 == 0:
+                    save(); print(f'  {new}곳 · 호출 {calls} · 남은 시간 {round((T_END - time.time()) / 60)}분', flush=True)
+    th = [threading.Thread(target=work) for _ in range(int(os.environ.get('UNIT_THREADS', '6')))]
+    [t.start() for t in th]; [t.join() for t in th]
     for k, v in files.items():
         json.dump(v, open(os.path.join(OUT, k + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print(f'새로 {new}곳 · 이미 {done}곳 · 법정동 못 찾음 {miss} · 호출 {calls}')

@@ -2069,7 +2069,7 @@ if(!me.hr){prog('3D 건물',.42);const pts=[...new Map(st.filter(s=>s.at).map(s=
 const BS=await race(spbdLoad(pts.map((q,k)=>[q,k?.005:.008]),c,nm,n=>prog(`3D 건물 ${n.toLocaleString()}동`,Math.min(.56,.42+n/20000)),d[5]),60000);
 if(BS&&BS.length){prog('3D 건물 세우기',.57);const r6=x=>Math.round(x*1e6)/1e6,GH=await race(Promise.all(BS.map(f=>ele(f.properties.cx,f.properties.cy).catch(()=>null))),15000)||[];await v3Ask({v3c:'blds',f:BS.map((f,k)=>{const g=f.geometry,ring=g.type==='MultiPolygon'?g.coordinates[0][0]:g.coordinates[0];return [ring.map(q=>[r6(q[0]),r6(q[1])]),f.properties.h,f.properties.t,GH[k]!=null?Math.round(GH[k]):null]})},30000)}}}
 };
-if(!O.mix)await rPrep();
+if(!O.mix)await rPrep();document.body.classList.toggle('tour2d',!me.real);/* 실사 3D에서는 빠른 버튼 줄을 숨김 */
 if(!me.real){if(O.base>=0&&O.base!==baseMode){const m0=mode3;mode3=false;await setBase(O.base);mode3=m0;map.getLayer('baseover')&&map.setLayoutProperty('baseover','visibility','none')/* 배경을 바꾸면 다시 켜지므로 여기서도 숨김 */}
 if(O.b3){if(!bOn){bOn=true;$('bbtn').classList.add('on')}mode3=true;rot(true);sty();
 // 임장용 건물: 브이월드 도로명주소 건물(LT_C_SPBD, 지상층수) — 국토부 건물자료에 빠진 신축 단지도 서게. 모두 회색, 이 단지만 주황

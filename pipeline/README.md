@@ -389,5 +389,5 @@
 - 표·보안 규칙: `pipeline/board.sql`을 Supabase SQL Editor에 실행. 읽기는 누구나(숨김 제외), 쓰기·삭제는 본인, 신고 3건 자동 숨김, 관리자는 `board_admins`에 넣음.
 - 현재: Supabase 조직 bummap·프로젝트 bummap(서울 ap-northeast-2, 무료, 2026-12-23 생성, GitHub 계정 bummagic으로 로그인). 'Confirm email' 끔. board.sql 실행 완료.
 - 켜기: Supabase 프로젝트 주소(URL)와 공개용 키(publishable/anon)를 템플릿 `const SB={url:'',key:''}`에 넣고 게시. 비어 있으면 '준비 중' 안내만 나옴. 비밀 키(service_role/secret)는 절대 넣지 않음.
-- 무료 요금제는 1주일 안 쓰면 일시 정지 → 매일 한 번 읽는 Actions 추가 예정.
+- 무료 요금제는 1주일 안 쓰면 일시 정지 → `.github/workflows/board-ping.yml`이 매일 09:13(KST) 글 목록을 한 번 읽음.
 - 개인정보 처리방침: 루트 `privacy.html`(초안, ○○ 칸 채워야 함).

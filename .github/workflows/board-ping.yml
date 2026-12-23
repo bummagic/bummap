@@ -1,0 +1,13 @@
+# 게시판(Supabase 무료) 일시 정지 막기: 무료 프로젝트는 1주일 동안 안 쓰이면 멈추므로 매일 한 번 글 목록을 읽음(README AT절)
+name: board-ping
+on:
+  schedule: [{cron: '13 0 * * *'}]
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          # 공개용(publishable) 키 — 지도 화면에도 들어 있는 키, 읽기만 가능
+          curl -fsS "https://ekldbbfzcgyjkhomedbr.supabase.co/rest/v1/posts?select=id&limit=1" \
+            -H "apikey: sb_publishable_rlqHLLT_BO0uN9_hYeZyXA_T0paNKNc" -o /dev/null -w "%{http_code}\n"

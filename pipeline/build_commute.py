@@ -19,7 +19,7 @@ def proj(p, a, b):
     dx, dy = bx-ax, by_-ay; L2 = dx*dx+dy*dy
     t = 0 if L2 == 0 else max(0, min(1, ((px-ax)*dx+(py-ay)*dy)/L2))
     return t, math.hypot(ax+t*dx-px, ay+t*dy-py)
-SN = {}
+SN = {}; GAP = 1; JOIN = []
 # 같은 이름 노선(예: 서해선 일반철도·전철 두 줄)은 역 목록을 함께 씀
 SAME = collections.defaultdict(set)
 for i, r in enumerate(rail): SAME[r['n']].add(i)
@@ -54,6 +54,32 @@ for i, r in enumerate(rail):
             for dy in (-1, 0, 1):
                 for f in gg.get((int(e[1]/.001)+dx, int(e[2]/.001)+dy), []):
                     if e < f and km(e[1:], f[1:]) < .03: edge(e, f, 0)
+    # 선형 자료가 역 사이에서 끊긴 곳 잇기: 같은 노선에서 떨어진 조각끼리 가장 가까운 두 점(역 포함)을 곧게 이음(GAP km 안만)
+    # (2026-12-23: 부산 2호선·경의중앙선·경춘선·5호선 하남·진접선이 끊겨 갈 수 있는 역이 몇 곳뿐이던 문제)
+    P = {e: e[1:] for e in es}
+    par = {e: e for e in es}
+    def fd(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    for e in es:
+        stk = [e]; vis = {e}
+        if fd(e) != e: continue
+        while stk:
+            u = stk.pop()
+            for v, _ in G[u]:
+                if v in vis: continue
+                vis.add(v); stk.append(v)
+                if v in par: par[fd(v)] = fd(e)
+    while True:
+        best = None
+        for x in range(len(es)):
+            for y in range(x+1, len(es)):
+                a, b = es[x], es[y]
+                if abs(a[2]-b[2]) > .04 or abs(a[1]-b[1]) > .05 or fd(a) == fd(b): continue
+                d = km(P[a], P[b])
+                if d <= GAP and (best is None or d < best[0]): best = (d, a, b)
+        if not best: break
+        d, a, b = best; edge(a, b, d / sp * 60); par[fd(a)] = fd(b); JOIN.append((r['n'], round(d, 2)))
 by = collections.defaultdict(list)
 for (s, i) in SN: by[s].append(i)
 for s, ls in by.items():
@@ -107,4 +133,5 @@ for n in nodes:
             nc = c + w
             if nc < D.get(m, 1e9): D[m] = nc; cnt += 1; heapq.heappush(h, (nc, cnt, m))
 json.dump({'n': [n[1] for n in nodes], 'e': [[a, b, round(w * 10)] for (a, b), w in E.items()]}, open(__import__('os').path.join(__import__('os').path.dirname(OUT) or '.', 'rgraph.json'), 'w'), separators=(',', ':'))
+print('끊긴 선형 이음', len(JOIN), collections.Counter(n for n, _ in JOIN).most_common(40), '가장 긴 곳', sorted(JOIN, key=lambda x: -x[1])[:12])
 print('rgraph nodes', len(nodes), 'edges', len(E))

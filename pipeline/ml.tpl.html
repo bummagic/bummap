@@ -335,7 +335,7 @@ body.sidec .app{grid-template-columns:minmax(0,1fr) 0}body.sidec .side{visibilit
 }
 /* 임장 코스 자동 재생(화면 녹화용): 틀을 숨기고 지도 + 자막만 */
 body.touring .tools,body.touring .abar,body.touring .rail,body.touring .zoom,body.touring .mlg,body.touring .card,body.touring .rank,body.touring #abX,body.touring #bst,body.touring .maplibregl-ctrl-scale,body.touring .side{display:none!important}
-body.touring.tour2d .rail{display:flex!important;opacity:.85}body.touring.tour2d .rail:hover{opacity:1}body.touring.tour2d .rail #tourQ,body.touring.tour2d .rail #sideO,body.touring.tour2d .rail #rkB{display:none!important}
+/* 재생 막대(위 12~52px) 아래에서 시작해 '끝내기'를 가리지 않게 */body.touring.tour2d .rail{display:flex!important;opacity:.85;top:62px;max-height:calc(100% - 78px);overflow-y:auto;scrollbar-width:none}body.touring.tour2d .rail:hover{opacity:1}body.touring.tour2d .rail #tourQ,body.touring.tour2d .rail #sideO,body.touring.tour2d .rail #rkB{display:none!important}
 body.touring .rpl{display:none}body.touring.tnopill .pill{display:none}
 .tdlg{position:absolute;inset:0;display:grid;place-items:center;background:rgba(13,28,36,.35);z-index:9}.tdlg[hidden]{display:none}
 .tdlg>div{width:min(420px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;padding:16px 18px;background:var(--panel);border-radius:var(--R);box-shadow:var(--sh2)}

@@ -335,7 +335,7 @@ body.sidec .app{grid-template-columns:minmax(0,1fr) 0}body.sidec .side{visibilit
 }
 /* 임장 코스 자동 재생(화면 녹화용): 틀을 숨기고 지도 + 자막만 */
 body.touring .tools,body.touring .abar,body.touring .rail,body.touring .zoom,body.touring .mlg,body.touring .card,body.touring .rank,body.touring #abX,body.touring #bst,body.touring .maplibregl-ctrl-scale,body.touring .side{display:none!important}
-body.touring.tour2d .rail{display:flex!important;opacity:.85}body.touring.tour2d .rail:hover{opacity:1}body.touring.tour2d .rail #tourQ,body.touring.tour2d .rail #sideO,body.touring.tour2d .rail #rkB{display:none!important}
+/* 재생 막대(위 12~52px) 아래에서 시작해 '끝내기'를 가리지 않게 */body.touring.tour2d .rail{display:flex!important;opacity:.85;top:62px;max-height:calc(100% - 78px);overflow-y:auto;scrollbar-width:none}body.touring.tour2d .rail:hover{opacity:1}body.touring.tour2d .rail #tourQ,body.touring.tour2d .rail #sideO,body.touring.tour2d .rail #rkB{display:none!important}
 body.touring .rpl{display:none}body.touring.tnopill .pill{display:none}
 .tdlg{position:absolute;inset:0;display:grid;place-items:center;background:rgba(13,28,36,.35);z-index:9}.tdlg[hidden]{display:none}
 .tdlg>div{width:min(420px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;padding:16px 18px;background:var(--panel);border-radius:var(--R);box-shadow:var(--sh2)}
@@ -1852,7 +1852,7 @@ TOPT={v:3,real:rl&&!!VK,price:!!o.price,base:rl?2:K,b3:d3&&!!bld,bld,dem:d3,sky:
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612231829';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612231836';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});

@@ -387,6 +387,7 @@
 - 화면: 단지 정보창 '💬 이 단지 게시판' → 오른쪽 게시판 창. 맨 위 '글쓰기'(쓰는 칸이 목록 위에 열림) → 분류 탭(전체·자유·질문·임장후기·정보) → 글 목록(댓글 수) → 글 보기·댓글. 단지 키는 `${HK}|akey(d)`(집 종류별로 따로).
 - 회원: Supabase Auth 이메일+비밀번호(인증 메일 없이 시작). 나중에 카카오를 붙여도 같은 이메일이면 같은 회원으로 자동 연결(Supabase 'Identity Linking' 문서). 인증 메일·비밀번호 찾기를 쓰려면 Authentication→SMTP에 메일 서버 연결 필요(기본 메일은 팀원에게만, 시간당 2통).
 - 표·보안 규칙: `pipeline/board.sql`을 Supabase SQL Editor에 실행. 읽기는 누구나(숨김 제외), 쓰기·삭제는 본인, 신고 3건 자동 숨김, 관리자는 `board_admins`에 넣음.
+- 현재: Supabase 조직 bummap·프로젝트 bummap(서울 ap-northeast-2, 무료, 2026-12-23 생성, GitHub 계정 bummagic으로 로그인). 'Confirm email' 끔. board.sql 실행 완료.
 - 켜기: Supabase 프로젝트 주소(URL)와 공개용 키(publishable/anon)를 템플릿 `const SB={url:'',key:''}`에 넣고 게시. 비어 있으면 '준비 중' 안내만 나옴. 비밀 키(service_role/secret)는 절대 넣지 않음.
 - 무료 요금제는 1주일 안 쓰면 일시 정지 → 매일 한 번 읽는 Actions 추가 예정.
 - 개인정보 처리방침: 루트 `privacy.html`(초안, ○○ 칸 채워야 함).

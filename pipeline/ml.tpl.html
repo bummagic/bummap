@@ -2553,7 +2553,7 @@ document.addEventListener('click',e=>{if(rgCur&&e.target.isConnected&&!rgp.conta
 document.querySelectorAll('#rail button[data-g]').forEach(b=>b.onclick=e=>{e.stopPropagation();rgOpen(b.dataset.g,b)});
 /* 단지별 커뮤니티 게시판(2026-12-23): Supabase(회원·글·댓글·신고). 표·보안 규칙은 pipeline/board.sql, 안내는 README AT절.
    SB.url·SB.key는 Supabase 프로젝트 주소와 공개용(publishable/anon) 키 — 공개돼도 되는 키이고 권한은 표의 보안 규칙(RLS)이 막음. 비어 있으면 '준비 중' */
-const SB={url:'',key:''};let sbc=null,sbU=null,sbNick=null;
+const SB={url:'https://ekldbbfzcgyjkhomedbr.supabase.co',key:'sb_publishable_rlqHLLT_BO0uN9_hYeZyXA_T0paNKNc'};let sbc=null,sbU=null,sbNick=null;
 const BCAT={free:'자유',qna:'질문',visit:'임장후기',info:'정보'};
 const sbGet=async()=>{if(!SB.url||!SB.key)return null;if(sbc)return sbc;if(!window.supabase)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});sbc=window.supabase.createClient(SB.url,SB.key);const {data}=await sbc.auth.getSession();sbU=data.session&&data.session.user||null;if(sbU){const {data:p}=await sbc.from('profiles').select('nick').eq('id',sbU.id).maybeSingle();sbNick=p&&p.nick||null}return sbc};
 const bdP=document.createElement('div');bdP.id='bdP';bdP.hidden=true;bdP.setAttribute('role','dialog');bdP.setAttribute('aria-label','단지 게시판');document.body.appendChild(bdP);

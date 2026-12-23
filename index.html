@@ -1831,7 +1831,7 @@ TOPT={v:3,real:rl&&!!VK,price:!!o.price,base:rl?2:K,b3:d3&&!!bld,bld,dem:d3,sky:
 const bPre=async c=>{if(!bIdx)bIdx=await fetch('bld/index.json').then(r=>r.json()).catch(()=>({z:13,t:{}}));const [x0,y0]=tileOf(c[0],c[1],bIdx.z),ks=[];for(let x=x0-1;x<=x0+1;x++)for(let y=y0-1;y<=y0+1;y++){const k=x+'_'+y;if(bIdx.t[k]&&!bCache.has(k))ks.push(k)}
 await Promise.all(ks.map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}))};
 // 새 버전 확인: 휴대폰 브라우저가 예전 화면을 그대로 되살리는 경우가 있어, 열 때·다시 볼 때 version.json을 확인해 바뀌었으면 새로 불러옴(임장 재생 중에는 안 함)
-{const B='202612231052';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
+{const B='202612231100';const chk=()=>{if(B.startsWith('__')||document.body.classList.contains('touring'))return;fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.b&&j.b!==B){const u=new URL(location.href);if(u.searchParams.get('v')===j.b)return;/* 이미 그 버전으로 다시 불러온 뒤면 되풀이하지 않음 */u.searchParams.set('v',j.b);location.replace(u.toString())}}).catch(()=>{})};
 setTimeout(chk,1500);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('pageshow',e=>{if(e.persisted)chk()})}
 // 실사 3D 창에 명령 보내기
 let v3Id=0;const v3Wait=new Map();addEventListener('message',e=>{if(e.source!==v3f.contentWindow||!e.data)return;const r=v3Wait.get(e.data.id);if(r){v3Wait.delete(e.data.id);r(e.data)}});
@@ -2553,7 +2553,7 @@ document.addEventListener('click',e=>{if(rgCur&&e.target.isConnected&&!rgp.conta
 document.querySelectorAll('#rail button[data-g]').forEach(b=>b.onclick=e=>{e.stopPropagation();rgOpen(b.dataset.g,b)});
 /* 단지별 커뮤니티 게시판(2026-12-23): Supabase(회원·글·댓글·신고). 표·보안 규칙은 pipeline/board.sql, 안내는 README AT절.
    SB.url·SB.key는 Supabase 프로젝트 주소와 공개용(publishable/anon) 키 — 공개돼도 되는 키이고 권한은 표의 보안 규칙(RLS)이 막음. 비어 있으면 '준비 중' */
-const SB={url:'',key:''};let sbc=null,sbU=null,sbNick=null;
+const SB={url:'https://ekldbbfzcgyjkhomedbr.supabase.co',key:'sb_publishable_rlqHLLT_BO0uN9_hYeZyXA_T0paNKNc'};let sbc=null,sbU=null,sbNick=null;
 const BCAT={free:'자유',qna:'질문',visit:'임장후기',info:'정보'};
 const sbGet=async()=>{if(!SB.url||!SB.key)return null;if(sbc)return sbc;if(!window.supabase)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});sbc=window.supabase.createClient(SB.url,SB.key);const {data}=await sbc.auth.getSession();sbU=data.session&&data.session.user||null;if(sbU){const {data:p}=await sbc.from('profiles').select('nick').eq('id',sbU.id).maybeSingle();sbNick=p&&p.nick||null}return sbc};
 const bdP=document.createElement('div');bdP.id='bdP';bdP.hidden=true;bdP.setAttribute('role','dialog');bdP.setAttribute('aria-label','단지 게시판');document.body.appendChild(bdP);

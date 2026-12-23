@@ -3269,7 +3269,7 @@ el.onclick=ev=>{ev.stopPropagation();map.fire('click',{point:map.project(c),lngL
 vis('jbn',onId('L_jb')&&map.getZoom()<13.5)};
 map.on('moveend',()=>{clearTimeout(jbMkT);jbMkT=setTimeout(jbLabels,120)});window._jbLabels=jbLabels;
 ['L_jb','jbc','jbf'].forEach(id=>$(id).addEventListener('change',()=>{if(id!=='L_jb')$('L_jb').checked=true;jbApply()}));
-let jgD=null;const jgApply=async()=>{const on=onId('L_jg');['jgf','jgl','jgld','jgn'].forEach(i=>vis(i,on));if(!on)return;if(!jgD){bst.textContent='택지·신도시 지구 불러오는 중…';jgD=await fetch('data/jigu.json').then(r=>r.json()).catch(()=>null);bst.textContent='';if(!jgD)return;map.getSource('jg').setData(jgD);window._jgD=jgD}
+let jgD=null;const jgApply=async()=>{const on=onId('L_jg');['jgf','jgl','jgld','jgn'].forEach(i=>vis(i,on));if(!on)return;/* 이름표는 단지·역 이름표에 가려 안 보이므로 맨 위로 */try{map.moveLayer('jgn')}catch(e){}if(!jgD){bst.textContent='택지·신도시 지구 불러오는 중…';jgD=await fetch('data/jigu.json').then(r=>r.json()).catch(()=>null);bst.textContent='';if(!jgD)return;map.getSource('jg').setData(jgD);window._jgD=jgD}
 $('jglg').innerHTML=Object.values(JGK).map(x=>`<span style="white-space:nowrap;margin-right:8px"><span style="display:inline-block;width:10px;height:10px;border:2px solid ${x[1]};background:${x[1]}33;vertical-align:-1px"></span> ${x[0]}</span>`).join('')+'<br>굵은 선·큰 이름 = 1·2·3기 신도시(국토교통부 발표 기준)'};
 $('L_jg').addEventListener('change',jgApply);window._jgApply=jgApply;
 /* 단지가 어느 택지·신도시 지구 안인지(카드 한 줄) */let jgP=null;const jgPip=(x,y,rings)=>{let ins=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins};

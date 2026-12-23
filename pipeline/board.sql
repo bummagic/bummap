@@ -92,9 +92,10 @@ create trigger reports_apply after insert on public.reports for each row execute
 -- 수정 시: 본인은 제목·본문·분류만, hidden/reports는 관리자만
 create or replace function public.board_guard_update() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if not is_board_admin() then
-    new.hidden := old.hidden; new.reports := old.reports; new.user_id := old.user_id; new.nick := old.nick; new.k := old.k; new.created_at := old.created_at;
-  end if;
+  -- 신고·댓글 수 트리거가 고치는 경우(pg_trigger_depth()>1)는 그대로 둠
+  if pg_trigger_depth() > 1 then return new; end if;
+  new.ncomm := old.ncomm; new.user_id := old.user_id; new.nick := old.nick; new.k := old.k; new.kn := old.kn; new.created_at := old.created_at;
+  if not is_board_admin() then new.hidden := old.hidden; new.reports := old.reports; end if;
   new.updated_at := now();
   return new;
 end $$;
@@ -124,5 +125,14 @@ drop policy if exists c_del on public.comments; create policy c_del on public.co
 drop policy if exists r_ins on public.reports; create policy r_ins on public.reports for insert with check (auth.uid() is not null);
 drop policy if exists r_read on public.reports; create policy r_read on public.reports for select using (is_board_admin());
 drop policy if exists a_read on public.board_admins; create policy a_read on public.board_admins for select using (user_id = auth.uid());
+
+-- API 권한(프로젝트 설정에서 '새 표 API 자동 허용'을 껐으므로 직접 줌). 실제로 무엇을 할 수 있는지는 위 RLS가 정함
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.posts, public.comments to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+grant insert, update, delete on public.posts, public.comments to authenticated;
+grant insert, select on public.reports to authenticated;
+grant select on public.board_admins to authenticated;
+grant execute on function public.is_board_admin() to anon, authenticated;
 
 -- 관리자 지정(범님 가입 후 한 번): insert into public.board_admins select id from auth.users where email = '○○';

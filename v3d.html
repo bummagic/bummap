@@ -139,6 +139,8 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.v
    if(dur>1){const step=()=>{if(did!==DOTN)return;const f=Math.min(1,(performance.now()-t0)/dur),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2,Lm=T*e;cur=upto(Lm);head=cur[cur.length-1];v.scene.requestRender();if(f<1)requestAnimationFrame(step)};step()}});
   /* 3D 이름표는 핀 모양: 땅 위 점 + 세로 막대(화면 px) + 그 위 이름 상자 — 높이 떠 있는 상자만으로는 어느 건물인지 알기 어려웠음 */
   (m.pts||[]).forEach(q=>{q._dy=-(q.big||q.hero?STB:STS);let gh=0;try{gh=v.scene.globe.getHeight(C.Cartographic.fromDegrees(q.lon,q.lat))||0}catch(er){}try{const en=(v.entities.add({position:C.Cartesian3.fromDegrees(q.lon,q.lat,gh+2),label:{text:q.n||'',font:(q.big?'bold ':'500 ')+(FS+(q.big?2:0))+'px "Noto Sans KR",sans-serif',fillColor:C.Color.WHITE.withAlpha(0),style:C.LabelStyle.FILL,showBackground:false,verticalOrigin:C.VerticalOrigin.BOTTOM,pixelOffset:new C.Cartesian2(0,q._dy),disableDepthTestDistance:Number.POSITIVE_INFINITY}}));en._q=q;MK.push(en)}catch(er){}});DCL(1);tsApply3();kick(2200)}}
+ else if(m.v3c==='lite'){// 느린 기기: 3D 선명도(resolutionScale)와 건물 조각의 세밀함을 낮춤
+  const k=m.k||1;v.resolutionScale=k;const P=v.scene.primitives;for(let i=0;i<P.length;i++){const q=P.get(i);if(q&&q._url&&'maximumScreenSpaceError' in q){if(q._sse0==null)q._sse0=q.maximumScreenSpaceError;q.maximumScreenSpaceError=k<1?Math.max(q._sse0,16)/k/k:q._sse0}}v.scene.requestRender()}
  else if(m.v3c==='tshow'){window._TSOFF=new Set(m.off||[]);tsApply3()}
  else if(m.v3c==='sun'){// 일조·그림자: 해 위치 = 정한 날짜·시각(한국 시간), 건물(실사 모델·상자)이 그림자를 드리우고 땅이 받음
   const sc=v.scene;if(!m.on){try{v.shadows=false;sc.globe.enableLighting=false;v.clock.currentTime=C.JulianDate.now()}catch(er){}sc.requestRender();return}

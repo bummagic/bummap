@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>아빠수저 맛집 지도</title>
+<meta name="description" content="아빠수저가 직접 다녀온 맛집과 소문난 맛집, 관광지를 한 지도에서. 싫어하는 메뉴는 빼고 가까운 순서로 볼 수 있어요.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1210);--ink:light-dark(#2a1512,#fbeee6);--dim:light-dark(#6f5751,#c9aca2);--line:light-dark(#ecdcd4,#46302b);--soft:light-dark(#fff3d6,#33211c);--red:#c3271b;--blu:light-dark(#1c5fc4,#8db8ff);--grn:light-dark(#187a45,#6fd49b);--redt:light-dark(#b32116,#ff8d7c);--yel:#ffd02e;--sea:light-dark(#cfe6ea,#10191c);--land:light-dark(#fbf7ef,#2b1e1a);--land2:light-dark(#f1e9da,#221815);--edge:light-dark(#d3c3ab,#584039)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-x:clip}
+h1,h2,h3{font-family:"Do Hyeon","Gothic A1",sans-serif;font-weight:400;margin:0;line-height:1.1}
+button,select,input{font:inherit;font-size:16px;color:inherit;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 14px}
+button{cursor:pointer}a{color:var(--redt)}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#taste-b{padding:0 10px;font-size:15px}header{background:var(--red);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(23px,6.6vw,32px);flex:1;white-space:nowrap;display:flex;align-items:center;gap:10px}
+header svg{height:44px;width:auto;flex:none}
+#taste-b{background:var(--yel);color:#2a1512;border:0;font-weight:800}
+#kinds{display:flex;gap:8px;padding:10px 16px 0;overflow-x:auto}#kinds button{flex:none;display:flex;align-items:center;gap:7px;font-weight:600;color:var(--dim)}#kinds button[aria-pressed=true]{color:var(--ink);border-color:currentColor;font-weight:800}#kinds button[aria-pressed=false] i{opacity:.35}#kinds i{width:14px;height:14px;border-radius:50%}
+#bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+#bar select,#bar input{width:100%}
+#taste{background:var(--soft);padding:16px;border-bottom:1px solid var(--line)}
+#taste h2{font-size:24px}#taste p{margin:4px 0 12px;color:var(--dim)}
+#tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:6px 20px}
+.t{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}.t b{flex:1;font-weight:600}
+.t button{padding:0 12px}.t .y[aria-pressed=true]{background:var(--yel);color:#2a1512;border-color:var(--yel);font-weight:800}.t .n[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red);font-weight:800}
+.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}#done{background:var(--red);color:#fff;border:0;font-weight:800}
+</style>
+<header>
+<h1><svg viewBox="0 0 24 64" aria-hidden="true"><path d="M12 1C5.500 1 2 7.500 2 14.500S6 27 10 28.500L9.600 58a2.400 2.400 0 0 0 4.800 0L14 28.500C18 27 22 21.500 22 14.500S18.500 1 12 1Z" fill="#f4f1ec"/><path d="M12 4.500c-4.300 0-6.700 4.600-6.700 9.700 0 4.800 2.600 8.600 5.600 10.100C7.600 18 8.600 9 14.800 5.300A6 6 0 0 0 12 4.500Z" fill="#c9c2ba"/></svg>아빠수저 맛집 지도</h1>
+<button id="taste-b" aria-expanded="false" aria-controls="taste">내 입맛 정하기</button>
+</header>
+<section id="taste" hidden>
+<h2>어떤 메뉴를 좋아하세요?</h2>
+<p>좋아요는 위로 올리고, 싫어요는 지도와 목록에서 아예 뺍니다. 고른 내용은 이 기기에만 저장돼요.</p>
+<div id="tags"></div>
+<div class="row"><button id="done">이대로 보기</button><button id="reset">모두 지우기</button></div>
+</section>
+<div id="kinds" role="group" aria-label="지도에 보일 곳"></div>
+<div id="bar">
+<select id="region" aria-label="지역"><option value="">전체 지역</option><option>전주·완주</option><option>익산</option><option>춘천</option><option>제주</option></select>
+<select id="origin" aria-label="기준 위치"></select>
+<select id="radius" aria-label="거리"><option value="">거리 상관없음</option><option value="1">1km 안</option><option value="3">3km 안</option><option value="5">5km 안</option><option value="10">10km 안</option></select>
+<input id="q" type="search" placeholder="가게·메뉴 검색" aria-label="가게나 메뉴 검색">
+</div>
+<style>
+main{display:grid;grid-template-rows:46vh auto}
+#map{background:var(--sea);height:100%;min-height:300px;z-index:0;font:inherit}
+#list{padding:12px 16px 40px}
+#sum{margin:0 0 8px;color:var(--dim);font-size:15px}#sum b{color:var(--ink)}
+.s{border-bottom:1px solid var(--line)}
+.s>button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;padding:12px 0}
+.s>button:focus-visible{outline:3px solid var(--yel)}
+.s h3{font-size:22px}.s .d{font-weight:800;color:var(--redt);white-space:nowrap}.s .m{grid-column:1/-1;color:var(--dim);font-size:15px}
+.k{font-weight:800;margin-right:8px}.k1{color:var(--redt)}.k2{color:var(--blu)}.k3{color:var(--grn)}.like{background:var(--yel);color:#2a1512;border-radius:6px;padding:1px 7px;font-weight:800;font-size:13px;margin-right:6px}
+.s.on{background:var(--soft);margin-inline:-16px;padding-inline:16px}
+.x{padding:0 0 16px}.x p{margin:0 0 8px}.x dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:15px}.x dt{color:var(--dim)}.x dd{margin:0}
+.x .row{margin-top:0}.x a.b{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--red);color:#fff;text-decoration:none;font-weight:600}.x a.b+a.b{background:none;color:inherit;border:1px solid var(--edge)}
+.chk{font-size:14px;color:var(--dim)}
+.empty{padding:28px 0}
+footer{padding-top:18px;font-size:13px;color:var(--dim)}
+.pin{cursor:pointer;filter:drop-shadow(0 2px 2px #0005);width:27px;height:45px;background:none;border:0;padding:0;min-height:0}.pin.sm{width:25px;height:34px}.pin.big{width:39px;height:65px}.pin.sm.big{width:36px;height:49px}.pin span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--bg);color:var(--ink);font-weight:800;font-size:13px;padding:2px 8px;border-radius:7px;display:none}.pin:hover span,.pin.big span{display:block}.pin svg{width:100%;height:100%;display:block}
+.pin.big{z-index:900!important}
+.maplibregl-ctrl button{min-height:0;border-radius:0;padding:0}.maplibregl-ctrl-attrib a{color:inherit}.maplibregl-ctrl-group{overflow:hidden}#b3{width:44px;height:44px;font:800 15px sans-serif;color:#2a1512;min-height:44px}
+.me{width:18px;height:18px;background:#1467d8;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #1467d8}
+@media(min-width:860px){body{display:flex;flex-direction:column;overflow:hidden}main{flex:1;min-height:0;grid-template:minmax(0,1fr)/minmax(0,1.35fr) minmax(360px,1fr)}#list{overflow-y:auto}#taste{max-height:60vh;overflow:auto;flex:none}}
+</style>
+<main><div id="map" aria-label="맛집 지도"></div>
+<section id="list" aria-label="맛집 목록"><p id="sum" aria-live="polite"></p><div id="rows"></div>
+<footer>거리는 직선거리예요. 영업시간은 2026년 12월 25일에 확인한 내용이라 가기 전에 다시 확인해 주세요. 출처마다 다른 곳은 적지 않았어요. 소문난 맛집은 구글 지도 후기가 600개 넘는 곳을 고른 것으로, 아빠수저가 아직 다녀오지 않은 곳이에요.</footer></section></main>
+<script src="lib/maplibre-gl-csp.js"></script><script src="vwkey.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const TAGS=['국밥·탕','콩나물국밥','순대·내장','해장국','라멘','우동·국수','막국수','짬뽕·중식','태국·아시아','김밥','순두부·두부','버섯·전골','족발','치킨','돈까스','소갈비·고기','삼계탕','흑염소','새우·생선회','비빔밥','닭갈비','흑돼지','빵','카페·브런치'];const KD={1:['아빠수저 다녀온 곳','#c3271b'],2:['소문난 맛집','#2468d0'],3:['관광지','#1c8a4e']};
+// 이름, 지역, 주소, 위도, 경도, 메뉴, 한 줄, 영업시간, 휴무, 릴스[날짜,주소], 확인할 점
+const A=[
+['연와미당','전주·완주','전주 완산구 백제대로 128',35.80451,127.12419,['국밥·탕','소갈비·고기'],'젓가락으로 쏙 발라지는 갈비탕. 룸이 많고 유아의자도 있어 가족모임에 좋아요.','08:00~21:30 (16:30~17:30 쉼)','연중무휴',[['12.12','Dg2Ua4fSlV8']]],
+['청학동 버섯전골','전주·완주','전주 완산구 효자로 331',35.81939,127.12170,['버섯·전골'],'버섯 탕수와 버섯 깐풍이 깜짝 놀랄 맛. 부모님 모시고 가기 좋고 주차장은 좁아요.','11:00~21:00 (15:00~16:45 쉼)','일요일',[['11.19','Df7GP3MOsgH']]],
+['부광족발 효자점','전주·완주','전주 완산구 우전로 291',35.82045,127.10170,['족발'],'주먹밥은 필수. 맵기는 순한맛, 보통, 매운맛 중에 골라요. 자리가 적은 편이에요.','','일요일',[['11.14','DfuGs_fBf4V']]],
+['앤드원','전주·완주','전주 덕진구 만성북4길 23',35.84802,127.07572,['빵','카페·브런치'],'밤몬드와 갈릭 크로와상이 최고. 샌드위치와 크림빵도 인기예요.','10:00~19:00','월·일요일',[['11.10','DfkCIjtRdmG']]],
+['승구우동','전주·완주','전주 완산구 홍산남로 51',35.81608,127.10755,['우동·국수','돈까스'],'칼칼한 멸치육수 우동에 경양식 돈까스. 점심은 오픈런이 필요해요.','11:00~22:00 (15:00~17:00 쉼)','일요일',[['11.06','DfZRUXDBU8T']]],
+['짬뽕공장','전주·완주','전주 덕진구 만성북1길 38, 1층',35.84923,127.07505,['짬뽕·중식'],'올해 제일 맛있게 먹은 짬뽕. 3주 동안 다섯 번 갔어요.','09:10~20:30','',[['11.05','DfWTUFTtQXh']]],
+['두거리우신탕','전주·완주','전주 완산구 우전로 93',35.80349,127.10094,['국밥·탕','소갈비·고기'],'칼칼하고 매콤하면서 진득한 소고기 국물.','10:30~21:00','',[['9.23','DdoS0IbT9ts']]],
+['이서순대','전주·완주','완주 이서면 이서로 54',35.82005,127.02262,['순대·내장','국밥·탕'],'차 타고 가야 해서 아는 사람만 아는 순대국밥. 찐친이랑만 가기로 약속.','10:00~20:30','일요일',[['9.13','DdOZqWthk1H']]],
+['깻잎수산','전주·완주','완주 이서면 콩쥐팥쥐로 1360',35.82308,127.04824,['새우·생선회'],'새우와 전어를 가성비 있게 먹는 수산물 직판장.','09:00~21:00','',[['9.4','Dc3QvxTSx3k']]],
+['면담','전주·완주','전주 완산구 중화산동2가 616-15',35.81602,127.11839,['김밥','우동·국수'],'우엉폭포김밥에 국수 곱빼기 세트까지, 가성비가 좋아요. 주차 자리는 없어요.','','',[['8.30','DcqI7I3J7Ti']]],
+['꾸지뽕시대','전주·완주','전주 완산구 효자동2가 1210-3',35.80322,127.09998,['삼계탕'],'숨은 삼계탕 맛집. 반찬 가짓수가 많아요.','10:00~21:30','',[['8.14','DcBO6XwvJ9-']],'영상에 나온 가게가 맞는지 확인하고 있어요.'],
+['쇼류켄라멘','전주·완주','전주 완산구 효자동4가 1632-5',35.82377,127.10296,['라멘'],'후쿠오카에 안 가도 되는 라멘. 감기 걸렸을 때 찾는 소울푸드예요.','11:30~14:30, 17:30~20:30','월요일',[['8.3','DblPPVSOLAH'],['5.26','DYyEyuZSxaK'],['5.18','DYe-ExzyiqL']]],
+['포차나','전주·완주','전주 완산구 효자동2가 1305-6',35.81169,127.09422,['태국·아시아'],'전주대 앞 숨은 팟타이 맛집. 가성비까지 좋아요.','11:30~21:00','',[['7.23','DbItr94y6tV']]],
+['약선흑염소 혁신도시점','전주·완주','전주 완산구 콩쥐팥쥐로 1638',35.82386,127.07883,['흑염소','국밥·탕'],'보약 같은 국밥, 여름 보양식.','평일 11:00~15:00, 17:00~21:00 / 주말 11:00~21:00','',[['7.17','Da5GJfKMGvs']]],
+['늘가옥 (옛 미가옥 본점)','전주·완주','전주 완산구 황강서원1길 3-8',35.82785,127.09791,['콩나물국밥','국밥·탕'],'해장에 좋은 생명수 같은 콩나물국밥.','06:00~14:00','월요일',[['7.11','Dapux2RsWaA']]],
+['원조화심두부','전주·완주','완주 소양면 화심리 520',35.84302,127.27061,['순두부·두부'],'화심순두부 원조의 맛.','10:00~21:00','',[['7.1','DaQHpZcSqMa']]],
+['화심순두부 본점','전주·완주','완주 소양면 전진로 1051',35.84421,127.26978,['순두부·두부'],'원조집과 길 하나 사이, 50년 라이벌 순두부찌개.','','',[['6.14','DZkXvwqSrQ1']]],
+['동원순대집','전주·완주','전주 완산구 쑥고개로 391',35.80458,127.10769,['순대·내장','국밥·탕'],'아빠들이 혼자 오는 데는 이유가 있는 순대국밥집.','월~토 07:00~22:00 / 일 07:00~21:00','',[['6.26','DaDAIPmxs5g']]],
+['오선모옛날김밥','전주·완주','전주 완산구 송정2길 5',35.79951,127.11942,['김밥'],'추억이 담긴 당근김밥.','','',[['6.21','DZ2OLnMtJQE']]],
+['프프프 신시가지점','전주·완주','전주 완산구 마전중앙로 16, 1층',35.82311,127.10357,['태국·아시아'],'전주에서 만나는 홍콩 분위기 식당. 우육면이 대표 메뉴예요.','','',[['6.19','DZwuWSEhtpd']]],
+['스캣','전주·완주','전주 덕진구 오정2길 13',35.83488,127.06136,['카페·브런치','빵'],'브런치가 있는 혁신도시 카페. 요약하면 강추.','','목요일',[['6.7','DZRWlE8SExf']]],
+['산쪼메 전북대점','전주·완주','전주 덕진구 명륜3길 18-2, 2층',35.84255,127.12803,['라멘'],'전주 라멘 3대장 중 한 곳.','','',[['5.26','DYyEyuZSxaK']]],
+['새마을통닭','익산','익산 평동로11길 12, 남부시장',35.93210,126.95329,['치킨'],'바삭하고 먹기 좋은 치킨깡과 깨통닭. 자꾸 손이 가요.','07:00~20:00','월요일',[['8.11','Db5dImupd3I'],['5.18','DYd57eHyu--']]],
+['유포리막국수','춘천','춘천 신북읍 맥국2길 123',37.94610,127.77835,['막국수'],'시골에 있는데도 현지인이 줄 서는 집. 반찬은 열무김치 하나로 승부.','11:00~19:30 (마지막 주문 19:00)','설·추석 연휴 중 2일',[['5.29','DY6nn6VSzsz']]],
+['바우옹심이메밀칼국수','춘천','춘천 영서로2753번길 8',37.89936,127.72762,['우동·국수'],'이게 진짜 감자옹심이. 줄이 긴 편이에요.','10:30~21:00','토요일',[['6.11','DZbxsgwyWK1']]],
+['조부자매운순대가 명동점','춘천','춘천 명동 (CGV점도 추천)',37.87945,127.72983,['순대·내장','국밥·탕'],'닭갈비 말고 현지인이 가는 매운 순대국. 명동점과 CGV점을 추천해요.','','월요일',[['5.27','DY1XKSAJj21']]],
+['산지해장국 본점','제주','제주시 임항로 34, 1층',33.51643,126.52856,['해장국','국밥·탕','순대·내장'],'아침 7시부터 줄 서는 도민 해장국. 마늘을 꼭 풀어서 드세요.','06:00~14:30','수요일',[['11.30','DgXkue0SX7v']]],
+['탐라옵데강','제주','제주시 동문시장 근처',33.51288,126.52611,['새우·생선회'],'동문시장 고등어회는 여기.','','',[['11.24','DgH9WAWSSqR','p']]],
+['밭디','제주','서귀포 표선면 번영로 2486',33.40786,126.77262,['카페·브런치'],'말을 볼 수 있는 초대형 목장카페. 가족여행에 좋아요.','09:00~19:00','수요일',[['5.22','DYoE4xMSXei']]],
+['오드랑베이커리','제주','제주시 조천읍 조함해안로 552-3',33.54208,126.67155,['빵'],'100만 개 팔린 제주도 빵집.','07:00~22:00','',[['5.15','DYWVMJbBd8a']],'영상에는 "오드리베이커리"로 적혀 있어 같은 가게인지 확인하고 있어요.']
+].map(a=>[...a.slice(0,10),a[10]||'',1]).concat([
+// 소문난 맛집: 이름, 지역, 주소, 위도, 경도, 메뉴, 쉬는 날
+['현대옥 전주본점','전주·완주','전주 완산구 화산천변2길 7-4',35.81974,127.11714,['콩나물국밥','국밥·탕']],
+['전주왱이콩나물국밥','전주·완주','전주 완산구 동문길 88',35.81833,127.14916,['콩나물국밥','국밥·탕']],
+['삼백집 본점','전주·완주','전주 완산구 전주객사2길 22',35.81783,127.14102,['콩나물국밥','국밥·탕']],
+['가마솥비빔밥','전주·완주','전주 완산구 전라감영5길 19-3',35.81741,127.14580,['비빔밥']],
+['고궁','전주·완주','전주 덕진구 송천중앙로 33',35.85007,127.11942,['비빔밥']],
+['백송회관','전주·완주','전주 완산구 기린대로 177',35.82343,127.14914,['비빔밥']],
+['조점례남문피순대','전주·완주','전주 완산구 풍남문2길 39',35.81255,127.14707,['순대·내장','국밥·탕']],
+['금암피순대','전주·완주','전주 덕진구 기린대로 400-61',35.83838,127.13284,['순대·내장','국밥·탕']],
+['베테랑칼국수','전주·완주','전주 완산구 경기전길 135',35.81343,127.15142,['우동·국수']],
+['외할머니솜씨','전주·완주','전주 완산구 오목대길 81-8',35.81272,127.15209,['카페·브런치']],
+['한일식당','익산','익산 황등면 황등로 106',36.00141,126.94474,['비빔밥'],'월요일'],
+['시장비빔밥','익산','익산 황등면 황등리 588-2',36.00594,126.94565,['비빔밥'],'일요일'],
+['진미식당','익산','익산 황등면 황등리 902-11',36.00588,126.94487,['비빔밥'],'일요일'],
+['통나무집닭갈비','춘천','춘천 신북읍 신샘밭로 763',37.93311,127.79324,['닭갈비']],
+['토담숯불닭갈비','춘천','춘천 신북읍 신샘밭로 662',37.92942,127.78302,['닭갈비']],
+['1.5닭갈비','춘천','춘천 후만로 77',37.87634,127.75308,['닭갈비']],
+['남춘천닭갈비','춘천','춘천 충혼길5번길 4-3',37.86290,127.72347,['닭갈비'],'수요일'],
+['원조숯불닭불고기집','춘천','춘천 낙원길 28-4',37.87876,127.72533,['닭갈비']],
+['명가막국수','춘천','춘천 신북읍 상천3길 8',37.93290,127.79207,['막국수']],
+['샘밭막국수','춘천','춘천 신북읍 신샘밭로 644',37.92960,127.78120,['막국수']],
+['삼교리동치미막국수','춘천','춘천 동면 장학리 592',37.91175,127.75266,['막국수'],'화요일'],
+['자매국수','제주','제주시 항골남길 46',33.49862,126.45877,['우동·국수'],'수요일'],
+['올래국수','제주','제주시 귀아랑길 24',33.49152,126.49726,['우동·국수'],'일요일'],
+['국시트멍 제주고기국수','제주','제주시 진군길 31-3',33.47935,126.48139,['우동·국수']],
+['우진해장국','제주','제주시 서사로 11',33.51150,126.52003,['해장국','국밥·탕']],
+['용두네해장국','제주','제주시 서해안로 456-4',33.51827,126.48873,['해장국','국밥·탕']],
+['명진전복','제주','제주시 구좌읍 해맞이해안로 1282',33.53249,126.85021,['새우·생선회'],'화요일'],
+['돌담흑돼지','제주','제주시 연동7길 35, 2층',33.48677,126.49086,['흑돼지']],
+['훈도','제주','제주시 애월읍 애월리 37, 1층',33.46221,126.31234,['흑돼지']],
+['금돗 성산흑돼지','제주','서귀포 성산읍 성산리 234-16, 1층',33.46527,126.93251,['흑돼지']]
+].map(a=>[...a.slice(0,6),'','',a[6]||'',[],'',2]),[
+// 관광지: 이름, 지역, 주소, 위도, 경도, 한 줄, 쉬는 날
+['전주한옥마을','전주·완주','전주 완산구 기린대로 99',35.81754,127.15204,'한옥이 모여 있는 전주 대표 관광지.'],
+['경기전','전주·완주','전주 완산구 태조로 44',35.81535,127.14979,'조선 태조의 어진을 모신 곳.'],
+['전동성당','전주·완주','전주 완산구 태조로 51',35.81336,127.14926,'한옥마을 입구의 붉은 벽돌 성당.'],
+['덕진공원','전주·완주','전주 덕진구 권삼득로 390',35.84757,127.12190,'여름 연꽃으로 이름난 호수 공원.'],
+['전주동물원','전주·완주','전주 덕진구 소리로 68',35.85515,127.14435,'아이와 가기 좋은 동물원.'],
+['팔복예술공장','전주·완주','전주 덕진구 구렛들1길 46',35.86071,127.10108,'옛 공장을 고쳐 만든 전시 공간.','월요일'],
+['국립전주박물관','전주·완주','전주 완산구 쑥고개로 249',35.80129,127.08976,'전북의 역사와 문화를 보는 박물관.'],
+['아원고택','전주·완주','완주 소양면 송광수만로 516-7',35.90347,127.24462,'산자락 한옥과 미술관.'],
+['삼례문화예술촌','전주·완주','완주 삼례읍 삼례역로 81-13',35.90593,127.06614,'옛 창고를 고친 문화공간.','월요일'],
+['대둔산 케이블카','전주·완주','완주 운주면 대둔산공원길 57',36.11664,127.32973,'구름다리 가까이 올라가는 케이블카.'],
+['미륵사지','익산','익산 금마면 기양리 97',36.01079,127.03063,'백제 절터와 석탑, 세계유산.','월요일'],
+['보석박물관','익산','익산 왕궁면 호반로 8',35.99060,127.10257,'보석과 원석을 모아 둔 박물관.','월요일'],
+['남이섬','춘천','춘천 남산면 남이섬길 1',37.78994,127.52581,'배를 타고 들어가는 가로수길 섬.'],
+['소양강스카이워크','춘천','춘천 영서로 2663',37.89334,127.72341,'호수 위 유리 다리.','화요일'],
+['레고랜드 코리아','춘천','춘천 하중도길 128',37.88478,127.69700,'아이들이 좋아하는 놀이공원. 겨울에는 쉬는 날이 많아 확인이 필요해요.'],
+['삼악산 호수케이블카','춘천','춘천 스포츠타운길 245',37.86440,127.69137,'의암호 위를 지나는 케이블카.'],
+['성산일출봉','제주','서귀포 성산읍',33.45806,126.94250,'바닷가 화산 분화구, 세계유산.'],
+['함덕해수욕장','제주','제주시 조천읍',33.54342,126.66978,'물빛이 고운 얕은 바다.'],
+['동문시장','제주','제주시 관덕로14길 20',33.51151,126.52626,'먹거리가 많은 전통시장.'],
+['비자림','제주','제주시 구좌읍 비자숲길 55',33.48427,126.80648,'비자나무 숲 산책길.']
+].map(a=>[...a.slice(0,5),['관광지'],a[5],'',a[6]||'',[],'',3])).map((a,i)=>({i,k:a[11],n:a[0],r:a[1],ad:a[2],p:[a[3],a[4]],t:a[5],m:a[6],h:a[7],off:a[8],v:a[9],c:a[10]}));
+const O={uni:['전주대 앞',35.8143,127.0905],shin:['전주 신시가지',35.8170,127.1060],han:['전주 한옥마을',35.8150,127.1530],jst:['전주역',35.8498,127.1617],ist:['익산역',35.9405,126.9465],cst:['춘천역',37.8848,127.7167],air:['제주공항',33.5071,126.4930]};
+const KEY='appasuzeo-map-1';let S={t:{},k:{1:1,2:1,3:1},region:'전주·완주',origin:'',radius:'',q:'',pt:null},open=-1,map,mk=[],me;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const km=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const from=()=>S.origin==='pick'||S.origin==='gps'?S.pt:O[S.origin]?.slice(1)||null;
+const spoon=c=>`<svg viewBox="0 0 24 40"><path d="M12 1C5.500 1 2 7 2 13.500S6 25 10.300 26.500L12 39l1.700-12.500C18 25 22 20 22 13.500S18.500 1 12 1Z" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.500"/><ellipse cx="12" cy="13" rx="5.500" ry="7.500" fill="${c[2]}"/></svg>`;
+const drop=(c,on,k)=>`<svg viewBox="0 0 26 35"><path d="M13 34C10 27 2 21 2 13a11 11 0 0 1 22 0c0 8-8 14-11 21Z" fill="${c}" stroke="${on?'#2a1512':'#fff'}" stroke-width="${on?2.500:1.500}"/>${k===2?'<path d="M9 7v4.500a2.200 2.200 0 0 0 4.400 0V7M11.200 7v12M17 19V7c-2 1-2.600 4-2.400 6.500H17" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>':'<path d="M10 20V7l8 3.200-8 3.300" fill="#fff" stroke="#fff" stroke-width="1.500" stroke-linejoin="round"/>'}</svg>`;
+const paint=(m,s,on)=>{const e=m.getElement(),lk=likes(s).length;e.className=e.className.replace(/ ?\b(big|sm)\b/g,'')+(on?' big':'')+(s.k>1?' sm':'');e.style.zIndex=on?9:s.k===1?3:s.k===2?2:1;e.innerHTML=(s.k===1?spoon(on?['#2a1512','#fff','#ffd02e']:lk?['#ffd02e','#2a1512','#fff']:['#c3271b','#fff','#e8685c']):drop(KD[s.k][1],on,s.k))+`<span>${esc(s.n)}</span>`};
+const likes=s=>s.t.filter(t=>S.t[t]===1);
+function pick(){const f=from(),q=S.q.trim().toLowerCase();let hid=0;
+ const r=A.filter(s=>{if(!S.k[s.k]||S.region&&s.r!==S.region)return 0;if(s.t.some(t=>S.t[t]===-1)){hid++;return 0}
+  s.d=f?km(f,s.p):null;if(f&&S.radius&&s.d>+S.radius)return 0;
+  return !q||[s.n,s.ad,s.m,...s.t].join(' ').toLowerCase().includes(q)});
+ r.sort((a,b)=>(likes(b).length>0)-(likes(a).length>0)||(f?a.d-b.d:a.k-b.k||a.i-b.i));return[r,hid]}
+function draw(fit){save();const[r,hid]=pick(),f=from();if(!r.some(s=>s.i===open))open=-1;
+ $('radius').disabled=!f;
+ $('sum').innerHTML=`<b>${r.length}곳</b>${f?' · 가까운 순':''}${Object.values(S.t).includes(1)?' · 좋아하는 메뉴 먼저':''}${hid?` · 싫어하는 메뉴 ${hid}곳 뺌`:''}`;
+ $('rows').innerHTML=r.map(s=>{const k=likes(s),on=s.i===open;return`<article class="s${on?' on':''}" id="s${s.i}"><button data-i="${s.i}" aria-expanded="${on}"><h3>${esc(s.n)}</h3><span class="d">${f?(s.d<1?Math.round(s.d*100)*10+'m':s.d.toFixed(1)+'km'):S.region?'':s.r}</span><span class="m"><span class="k k${s.k}">${KD[s.k][0]}</span>${k.length?'<span class="like">내 입맛</span>':''}${s.k===3?'':esc(s.t.join(', '))}</span></button>${on?`<div class="x">${s.m?`<p>${esc(s.m)}</p>`:''}<dl><dt>주소</dt><dd>${esc(s.ad)}</dd>${s.k===1?`<dt>영업</dt><dd>${s.h?esc(s.h):'확인 중이에요'}</dd>`:''}${s.off?`<dt>쉬는 날</dt><dd>${esc(s.off)}</dd>`:''}</dl>${s.c?`<p class="chk">${esc(s.c)}</p>`:''}<div class="row">${s.v.map((v,j)=>`<a class="b" target="_blank" rel="noopener" href="https://www.instagram.com/${v[2]||'reel'}/${v[1]}/">${v[0]} 영상 보기</a>`).join('')}<a class="b" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent((s.r==='전주·완주'?'':s.r+' ')+s.n.replace(/ \(.*/,''))}">네이버지도로 길찾기</a></div></div>`:''}</article>`}).join('')||`<div class="empty"><h3>조건에 맞는 곳이 없어요</h3><p>거리를 넓히거나 지역을 바꿔 보세요.</p><button id="clr">조건 풀기</button></div>`;
+ if(!map)return;
+ mk.forEach((m,i)=>{const s=A[i],v=r.includes(s);if(v){paint(m,s,i===open);if(!m._on){m.addTo(map);m._on=1}}else if(m._on){m.remove();m._on=0}});
+ if(me){me.remove();me=null}if(f){const e=document.createElement('div');e.className='me';me=new maplibregl.Marker({element:e}).setLngLat([f[1],f[0]]).addTo(map)}
+ if(first){first=0;if(S.region==='전주·완주'&&!f&&!S.q){map.jumpTo({center:[127.1065,35.8135],zoom:14.1});return}}
+ if(fit&&r.length){let p=r;if(S.region)p=r.filter(s=>!/대둔산|남이섬/.test(s.n));if(f&&!S.radius)p=r.slice().sort((a,b)=>a.d-b.d).slice(0,14);const B=new maplibregl.LngLatBounds();p.forEach(s=>B.extend([s.p[1],s.p[0]]));if(f)B.extend([f[1],f[0]]);map.fitBounds(B,{padding:{top:62,bottom:24,left:34,right:34},maxZoom:15,duration:0})}}
+function sel(i,pan){open=open===i&&!pan?-1:i;draw();if(open<0)return;if(map&&!pan)map.easeTo({center:[A[i].p[1],A[i].p[0]],zoom:Math.max(map.getZoom(),16)});if(pan)$('s'+i)?.scrollIntoView({block:'nearest'})}
+function tags(){$('tags').innerHTML=TAGS.map((t,i)=>`<div class="t"><b>${t}</b><button class="y" id="y${i}" data-t="${t}" data-v="1" aria-pressed="${S.t[t]===1}" aria-label="${t} 좋아요">좋아요</button><button class="n" id="n${i}" data-t="${t}" data-v="-1" aria-pressed="${S.t[t]===-1}" aria-label="${t} 싫어요">싫어요</button></div>`).join('')}
+function toggle(v){$('taste').hidden=!v;$('taste-b').setAttribute('aria-expanded',v);map?.resize()}
+function origins(){$('origin').innerHTML='<option value="">내 위치 정하기</option>'+'<option value="gps">지금 있는 곳</option>'+'<option value="pick">지도에서 찍기</option>'+Object.entries(O).map(([k,o])=>`<option value="${k}">${o[0]}</option>`).join('')}
+const kinds=()=>$('kinds').innerHTML=Object.entries(KD).map(([k,v])=>`<button id="k${k}" data-k="${k}" aria-pressed="${!!S.k[k]}"><i style="background:${v[1]}"></i>${v[0]}</button>`).join('');$('kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.k[b.dataset.k]=S.k[b.dataset.k]?0:1;kinds();$('k'+b.dataset.k).focus();draw()};
+
+// ── 지도: 사이버 임장지도의 단색 지도(OpenFreeMap 벡터 타일)와 같은 색·선, 건물은 국토부 건물자료(bld/)와 브이월드 도로명주소 건물
+const EM={type:'FeatureCollection',features:[]};let bIdx,bSeq=0;const bC=new Map(),bB=new Map(),vC=new Map();
+function mapInit(){maplibregl.setWorkerUrl('lib/maplibre-gl-csp-worker.js');
+ const th=document.documentElement.dataset.theme,dk=th?th==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+ const V=dk?{bg:'#18262e',res:'#1b2a32',com:'#232f37',ind:'#1f292f',edu:'#1f3030',hos:'#2e2329',wood:'#1c3227',grass:'#1f352a',farm:'#1f2d27',sand:'#2b2a22',water:'#13384b',ww:'#1f5872',rd:'#34505d',rdc:'#152730',mn:'#2b434e',mw:'#7a5f2a',mwc:'#3a2c14',bld:'#2a3f4a',bl:'#4a6470',lab:'#c9d4d8',halo:'#13262f',rail:'#5d747f'}
+ :{bg:'#f4f2ec',res:'#f1efe8',com:'#f5ebe8',ind:'#ecebe5',edu:'#efece0',hos:'#f7e6e6',wood:'#d3e5c6',grass:'#dfeccf',farm:'#eef1e0',sand:'#f2ead0',water:'#a9d2e8',ww:'#8cc2dc',rd:'#ffffff',rdc:'#b9b3a4',mn:'#ffffff',mw:'#fbd38d',mwc:'#e3a64a',bld:'#d9d4c8',bl:'#a9b1b6',lab:'#4b575f',halo:'#ffffff',rail:'#a3a8ab'};
+ const cl=['get','class'],nm=['coalesce',['get','name:ko'],['get','name']],ln=['match',['geometry-type'],['LineString','MultiLineString'],true,false],o={source:'ofm'},rj={'line-cap':'round','line-join':'round'},F=['Noto Sans Medium'];
+ const rf=['all',ln,['in',cl,['literal',['motorway','trunk','primary','secondary','tertiary','minor','service']]],['!=',['get','brunnel'],'tunnel']];
+ const w=['interpolate',['exponential',1.4],['zoom'],8,['match',cl,['motorway','trunk'],1,'primary',.8,'secondary',.5,0],12,['match',cl,['motorway','trunk'],3,'primary',2.6,'secondary',2,'tertiary',1.6,'minor',.8,0],15,['match',cl,['motorway','trunk'],7,'primary',6,'secondary',5,'tertiary',4.4,'minor',3,'service',1.6,0],18,['match',cl,['motorway','trunk'],18,'primary',16,'secondary',14,'tertiary',12,'minor',9,'service',5,0]];
+ const wc=w.map((v,i)=>i>3&&i%2===0?['+',v,[0,0,0,0,.6,0,1,0,1.6,0,2.4][i]]:v),tx={'text-color':V.lab,'text-halo-color':V.halo,'text-halo-width':1.6};
+ map=new maplibregl.Map({container:'map',center:[127.12,35.82],zoom:11,maxPitch:60,attributionControl:false,style:{version:8,glyphs:new URL('fonts/',location.href).href+'{fontstack}/{range}.pbf',sources:{ofm:{type:'vector',url:'https://tiles.openfreemap.org/planet'},b:{type:'geojson',data:EM},v:{type:'geojson',data:EM}},layers:[
+  {id:'bg',type:'background',paint:{'background-color':V.bg}},
+  {id:'lc',type:'fill',...o,'source-layer':'landcover',paint:{'fill-color':['match',cl,'wood',V.wood,'farmland',V.farm,'sand',V.sand,V.grass],'fill-opacity':['interpolate',['linear'],['zoom'],6,.5,10,.9]}},
+  {id:'lu',type:'fill',...o,'source-layer':'landuse',minzoom:9,paint:{'fill-color':['match',cl,['commercial','retail'],V.com,['industrial','railway'],V.ind,['school','university','college','kindergarten'],V.edu,'hospital',V.hos,['cemetery','park','pitch','stadium'],V.grass,V.res],'fill-opacity':['interpolate',['linear'],['zoom'],9,0,11,1]}},
+  {id:'pk',type:'fill',...o,'source-layer':'park',paint:{'fill-color':V.wood,'fill-opacity':.5}},
+  {id:'wa',type:'fill',...o,'source-layer':'water',paint:{'fill-color':V.water}},
+  {id:'ww',type:'line',...o,'source-layer':'waterway',minzoom:8,layout:rj,paint:{'line-color':V.ww,'line-width':['interpolate',['linear'],['zoom'],8,['match',cl,'river',1,.3],13,['match',cl,'river',2.5,1],17,['match',cl,'river',6,2.5]]}},
+  {id:'pt',type:'line',...o,'source-layer':'transportation',minzoom:14.5,filter:['all',ln,['in',cl,['literal',['path','track']]]],paint:{'line-color':V.rdc,'line-width':1.2,'line-dasharray':[2,2]}},
+  {id:'rc',type:'line',...o,'source-layer':'transportation',minzoom:8,filter:rf,layout:rj,paint:{'line-color':['match',cl,['motorway','trunk'],V.mwc,V.rdc],'line-width':wc}},
+  {id:'rd',type:'line',...o,'source-layer':'transportation',minzoom:8,filter:rf,layout:rj,paint:{'line-color':['match',cl,['motorway','trunk'],V.mw,['minor','service'],V.mn,V.rd],'line-width':w}},
+  {id:'ra',type:'line',...o,'source-layer':'transportation',minzoom:9,filter:['all',ln,['==',cl,'rail']],paint:{'line-color':V.rail,'line-width':1.4,'line-dasharray':[4,2]}},
+  {id:'bo',type:'line',...o,'source-layer':'boundary',filter:['<=',['get','admin_level'],6],paint:{'line-color':V.lab,'line-opacity':.3,'line-width':1,'line-dasharray':[3,2]}},
+  {id:'bz',type:'fill',...o,'source-layer':'building',minzoom:13.5,paint:{'fill-color':V.bld,'fill-outline-color':V.bl,'fill-opacity':['interpolate',['linear'],['zoom'],13.5,0,14.5,1]}},
+  {id:'v2',type:'fill',source:'v',minzoom:14.5,paint:{'fill-color':V.bld,'fill-outline-color':V.bl}},
+  {id:'b2',type:'fill',source:'b',minzoom:14,paint:{'fill-color':V.bld,'fill-outline-color':V.bl}},
+  ...['v','b'].map(q=>({id:q+'3',type:'fill-extrusion',source:q,minzoom:14,layout:{visibility:'none'},paint:{'fill-extrusion-color':dk?'#6b7a82':'#d5d3cc','fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.9}})),
+  {id:'rn',type:'symbol',...o,'source-layer':'transportation_name',minzoom:13.5,layout:{'symbol-placement':'line','symbol-spacing':320,'text-field':nm,'text-size':['interpolate',['linear'],['zoom'],13.5,10.5,17,13],'text-font':['Noto Sans Regular'],'text-max-angle':30},paint:tx},
+  {id:'bn',type:'symbol',source:'b',minzoom:16.5,filter:['!=',['get','n'],''],layout:{'text-field':['get','n'],'text-size':11,'text-font':F,'text-max-width':7,'text-padding':6},paint:tx},
+  {id:'po',type:'symbol',...o,'source-layer':'poi',minzoom:14.5,filter:['all',['has','name'],['in',cl,['literal',['hospital','school','college','park','library','town_hall','grocery','museum','stadium','attraction','railway','bus']]],['<=',['get','rank'],['step',['zoom'],8,16,20,17,40]]],layout:{'text-field':nm,'text-size':12,'text-font':F,'text-max-width':7,'text-padding':4,'symbol-sort-key':['get','rank']},paint:{...tx,'text-color':['match',cl,'hospital',dk?'#ff9c9c':'#b02525',['school','college','park'],dk?'#8fd6a9':'#2a7047',V.lab]}},
+  {id:'pl',type:'symbol',...o,'source-layer':'place',filter:['in',cl,['literal',['city','town','village','suburb','quarter','neighbourhood','province']]],layout:{'text-field':nm,'text-font':F,'text-size':['match',cl,'city',17,'town',14.5,'province',16,12.5],'text-max-width':7,'text-padding':8,'symbol-sort-key':['match',cl,'city',0,'town',1,2]},paint:{...tx,'text-halo-width':2}}]}});
+ map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
+ map.addControl({onAdd(){const d=document.createElement('div');d.className='maplibregl-ctrl maplibregl-ctrl-group';d.innerHTML='<button id="b3" type="button" aria-pressed="false" aria-label="건물 입체로 보기">3D</button>';d.firstChild.onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);e.target.style.background=on?'#ffd02e':'';for(const l of['v3','b3'])map.setLayoutProperty(l,'visibility',on?'visible':'none');map.easeTo({pitch:on?55:0,zoom:on?Math.max(map.getZoom(),15.5):map.getZoom()})};return d},onRemove(){}},'top-left');
+ map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'© OpenFreeMap · OpenMapTiles · OpenStreetMap · 건물: 국토교통부, 브이월드'}),'bottom-right');
+ let bad=0;map.on('error',e=>{if(e.sourceId==='ofm'&&!bad++)console.warn('바탕지도',e.error)});
+ mk=A.map(s=>{const e=document.createElement('button');e.type='button';e.className='pin';e.setAttribute('aria-label',s.n);e.onclick=v=>{v.stopPropagation();sel(s.i,true)};return new maplibregl.Marker({element:e,anchor:'bottom'}).setLngLat([s.p[1],s.p[0]])});
+ map.on('click',e=>{if(picking){picking=false;S.origin='pick';S.pt=[e.lngLat.lat,e.lngLat.lng];map.getCanvas().style.cursor='';draw(true)}});
+ let t;map.on('load',()=>{blds();const q=document.querySelector('.maplibregl-ctrl-attrib');q?.classList.remove('maplibregl-compact-show');q?.removeAttribute('open')});map.on('moveend',()=>{clearTimeout(t);t=setTimeout(blds,200)});
+ let wd=$('map').clientWidth;const rs=new ResizeObserver(()=>{map.resize();const n=$('map').clientWidth;if(Math.abs(n-wd)>60){wd=n;draw(true)}});rs.observe($('map'))}
+const tl=(x,y)=>[Math.floor((x+180)/360*8192),Math.floor((1-Math.log(Math.tan(y*Math.PI/180)+1/Math.cos(y*Math.PI/180))/Math.PI)/2*8192)];
+const dec=j=>j.r.map(r=>{let x=0,y=0;const g=[],f=r[8];for(let k=0;k<f.length;k+=2){x+=f[k];y+=f[k+1];g.push([j.o[0]+x/1e5,j.o[1]+y/1e5])}g.push(g[0]);return{type:'Feature',properties:{h:Math.max(r[2],30)/10,n:r[6]||''},geometry:{type:'Polygon',coordinates:[g]}}});
+async function blds(){const z=map.getZoom(),my=++bSeq;if(z<14)return;const b=map.getBounds(),c=map.getCenter();
+ bIdx=bIdx||await fetch('bld/index.json').then(r=>r.json()).catch(()=>({t:{}}));
+ const[x0,y0]=tl(b.getWest(),b.getNorth()),[x1,y1]=tl(b.getEast(),b.getSouth()),[cx,cy]=tl(c.lng,c.lat);let q=[];
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)if(bIdx.t[x+'_'+y])q.push([(x-cx)**2+(y-cy)**2,x+'_'+y]);
+ q=q.sort((a,b)=>a[0]-b[0]).slice(0,9).map(a=>a[1]);
+ await Promise.all(q.filter(k=>!bC.has(k)).map(async k=>{try{const[f,o,n]=bIdx.t[k];if(!bB.has(f))bB.set(f,fetch('bld/'+f+'.txt').then(r=>r.arrayBuffer()));const u=await bB.get(f);bC.set(k,dec(await new Response(new Blob([u.slice(o,o+n)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()))}catch(e){bC.set(k,[])}}));
+ if(my!==bSeq)return;const B=q.flatMap(k=>bC.get(k)||[]);map.getSource('b').setData({type:'FeatureCollection',features:B});if(bC.size>40)bC.clear();if(bB.size>8)bB.clear();
+ if(z<14.5)return;/* 국토부 자료에 없는 곳(춘천·제주·신축)은 브이월드 도로명주소 건물로 채움 */
+ let key='';try{key=localStorage.getItem('vwkey')||''}catch(e){}key=key||self.VWKEY_DEFAULT;if(!key)return;const g=[];
+ for(let x=Math.floor(b.getWest()*100);x<=Math.floor(b.getEast()*100);x++)for(let y=Math.floor(b.getSouth()*100);y<=Math.floor(b.getNorth()*100);y++)g.push([Math.hypot(x/100+.005-c.lng,y/100+.005-c.lat),x,y]);
+ const R=await Promise.all(g.sort((a,b)=>a[0]-b[0]).slice(0,9).map(([,x,y])=>vw(key,x,y)));if(my===bSeq)map.getSource('v').setData({type:'FeatureCollection',features:R.flat()})}
+const jsonp=u=>new Promise(res=>{const n='_v'+Math.random().toString(36).slice(2),e=document.createElement('script'),end=x=>{self[n]=()=>{};e.remove();res(x)};self[n]=end;e.onerror=()=>end(null);e.src=u+'&callback='+n;document.head.append(e);setTimeout(()=>end(null),12000)});
+function vw(key,x,y){const k=x+'_'+y;if(vC.has(k))return vC.get(k);const p=(async()=>{const o=[];for(let g=1;g<=4;g++){const j=await jsonp(`https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LT_C_SPBD&key=${encodeURIComponent(key)}&domain=${location.hostname}&format=json&size=1000&page=${g}&crs=EPSG:4326&geometry=true&attribute=true&geomFilter=BOX(${x/100},${y/100},${(x+1)/100},${(y+1)/100})`),R=j&&j.response;if(!R||R.status!=='OK'){if(!R)vC.delete(k);break}for(const f of R.result.featureCollection.features)o.push({type:'Feature',properties:{h:Math.min(+f.properties.gro_flo_co||1,80)*3.1},geometry:f.geometry});if(g>=(+R.page.total||1))break}return o})();vC.set(k,p);return p}
+let picking=false,first=1;const say=t=>$('sum').textContent=t;
+function start(d){try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(S,o)}catch(e){}if(d&&d.S)S=d.S;
+ origins();if(!S.pt&&/pick|gps/.test(S.origin))S.origin='';for(const k of['region','origin','radius','q'])$(k).value=S[k];tags();kinds();
+ try{mapInit() }catch(e){map=null;$('map').textContent='지도를 불러오지 못했어요. 목록은 그대로 쓸 수 있어요.'}
+ draw(true)}
+$('taste-b').onclick=()=>toggle($('taste').hidden);$('done').onclick=()=>{toggle(false);draw(true)};$('reset').onclick=()=>{S.t={};tags();draw(true)};
+$('tags').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.v,t=b.dataset.t;if(S.t[t]===v)delete S.t[t];else S.t[t]=v;const id=b.id;tags();$(id).focus();draw()};
+$('region').onchange=e=>{S.region=e.target.value;draw(true)};$('radius').onchange=e=>{S.radius=e.target.value;draw(true)};$('q').oninput=e=>{S.q=e.target.value;draw()};
+$('origin').onchange=e=>{const v=e.target.value;picking=false;map&&(map.getCanvas().style.cursor='');
+ if(v==='pick'){picking=true;map&&(map.getCanvas().style.cursor='crosshair');say('지도에서 지금 있는 곳을 눌러 주세요.');return}
+ if(v==='gps'){say('위치를 찾는 중이에요.');navigator.geolocation.getCurrentPosition(p=>{S.origin='gps';S.pt=[p.coords.latitude,p.coords.longitude];S.region='';$('region').value='';draw(true)},()=>{$('origin').value=S.origin='';draw();say('위치를 가져오지 못했어요. 지도에서 찍거나 목록에서 골라 주세요.')});return}
+ S.origin=v;if(!v)S.radius=$('radius').value='';else{S.region=v==='ist'?'익산':v==='cst'?'춘천':v==='air'?'제주':'전주·완주';$('region').value=S.region}draw(true)};
+$('rows').onclick=e=>{if(e.target.id==='clr'){S.region=S.radius=S.q='';S.k={1:1,2:1,3:1};kinds();$('region').value=$('radius').value=$('q').value='';draw(true);return}const b=e.target.closest('button[data-i]');if(b)sel(+b.dataset.i)};
+start();
+}</script></body></html>

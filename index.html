@@ -3479,7 +3479,11 @@ const b=map.getBounds(),Z=bIdx.z,[x0,y0]=tileOf(b.getWest(),b.getNorth(),Z),[x1,
 const cc=map.getCenter(),[cx0,cy0]=tileOf(cc.lng,cc.lat,Z),cand=[];
 for(let x=Math.max(x0,cx0-4);x<=Math.min(x1,cx0+4);x++)for(let y=Math.max(y0,cy0-4);y<=Math.min(y1,cy0+4);y++){const k=x+'_'+y;if(bIdx.t[k])cand.push([(x-cx0)**2+(y-cy0)**2,k])}
 cand.sort((p,q)=>p[0]-q[0]);const want=cand.slice(0,window._bMax||16).map(c=>c[1]);
-if(!want.length){src.setData(EMPTY);bst.textContent='이 지역은 건물 자료 범위 밖입니다 (서울·경기·인천·대전·세종·충북·충남·전북만 수록)';return}
+/* 국토부 건물자료를 아직 안 담은 곳(또는 자료에 없는 섬·산지): 도로명주소 건물(브이월드, 0.01° 칸 — 가운데 가까운 9칸)로 모양·층수만 그림. 용도는 이름이 '○○아파트'·'○동'일 때만 공동주택, 준공 연도는 없음 */
+if(!want.length){window._bF=[];if(!VK||!window._cellGet||z<14.5){src.setData(EMPTY);bst.textContent=VK?'건물은 조금 더 확대하면 나타납니다':'이 지역은 건물 자료가 아직 없습니다';window._spDup&&_spDup();return}
+bst.textContent='건물 불러오는 중…';const ks=[];for(let x=Math.floor(b.getWest()/.01);x<=Math.floor(b.getEast()/.01);x++)for(let y=Math.floor(b.getSouth()/.01);y<=Math.floor(b.getNorth()/.01);y++)ks.push([Math.hypot(x*.01+.005-cc.lng,y*.01+.005-cc.lat),x,y]);ks.sort((p,q)=>p[0]-q[0]);
+const A=await Promise.all(ks.slice(0,9).map(([,x,y])=>window._cellGet(x,y)));if(my!==bSeq)return;const seen=new Set(),F=[];A.flat().forEach(f=>{const p=f&&f.properties;if(!p)return;const k=p.cx.toFixed(6)+p.cy.toFixed(6);if(seen.has(k))return;seen.add(k);const m=+String(p.sn).slice(11,15),u=+String(p.sn).slice(15,19);F.push({type:'Feature',properties:{c:p.f>=5&&/아파트|\d동$/.test(p.nm+' '+p.lb)?1:0,f:p.f,h:Math.round(p.h*10),y:0,d:p.gu,j:m?m+(u?'-'+u:''):'',n:p.nm||p.lb||'',a:0,s:1,r:1},geometry:f.geometry})});
+window._bF=F.filter(f=>f.geometry.type==='Polygon');src.setData({type:'FeatureCollection',features:F});window._spDup&&_spDup();bst.textContent=F.length?`건물 ${F.length.toLocaleString()}동 · 도로명주소 건물(모양·층수만, 용도·준공 연도 자료 없음)`:'이 화면에는 건물이 없습니다';return}
 bst.textContent='건물 불러오는 중…';
 await Promise.all(want.filter(k=>!bCache.has(k)).map(k=>{const [bk,off,len]=bIdx.t[k];return getB(bk).then(buf=>new Response(new Blob([buf.slice(off,off+len)]).stream().pipeThrough(new DecompressionStream('gzip'))).json()).then(j=>bCache.set(k,bDecode(j))).catch(()=>bCache.set(k,[]))}));
 if(my!==bSeq)return;

@@ -64,6 +64,8 @@
   2. 내장 브라우저를 `https://api.vworld.kr/` 탭에 두고(탭이 뒤에 있으면 타이머가 느려지므로 앞으로) vwkey.js를 fetch해 키를 쓰고, 칸마다 `/req/data?service=data&request=GetFeature&data=LT_C_SPBD&domain=bummagic.github.io&size=1000&geomFilter=BOX(...)`로 도로명주소 건물 도형을 받아, 점 건물이 안에 있거나 30m 안인 도형만 모은다(2026-11: 2.8만 칸, 23.9만 도형, 130ms 간격 9개 동시로 약 1시간). gzip 두 개로 나눠 다운로드.
   3. `python3 spbd_filter.py spbd_raw.json spbd_ok.json AL_D010_*.zip` → 이미 그려진 GIS 건물과 겹치는 도형 제외(2026-11: 6.1만 남음).
 - `SPBD=spbd_ok.json BLDDATE=YYYY-MM-DD python3 build_bld.py bld AL_D010_*.zip` → bld/{z11묶음}.txt + bld/index.json. 여러 조각 건물은 가장 큰 링을 쓰고, 단순화로 면적이 20% 넘게 줄면 원본 유지. 점 건물은 같은 자리 도로명주소 도형으로 채우고 레코드 끝에 1을 붙여 정보창에 '도로명주소 건물 도형으로 채움'을 표시, 못 채운 점 건물은 버림.
+- **2026-12-26 전국**: 나머지 8개 파일(12 전남광주·26 부산·27 대구·31 울산·47 경북·48 경남·50 제주·51 강원, 2026-12-09 기준)을 시도별로 `build_bld.py`로 따로 만든 뒤 `merge_bld.py`로 기존 bld/에 합침(650만 → 1,390만 동, bld/ 114 → 235MB, 사이트 735MB). 새 지역의 점 건물(모양 없는 건물)은 아직 도로명주소 도형으로 채우지 않음(위 1~3 미실시) — 단색 지도에서는 실시간 도로명주소 건물로 보임. 기존 8개 시도는 2026-11-09 그대로.
+- **파일을 PC 폴더 연결 없이 옮기는 법**: 크롬(브이월드·깃허브 로그인)에서 브이월드 페이지가 fetch로 ZIP을 받고, 그 페이지가 연 깃허브 '릴리스 초안' 창에 postMessage로 넘겨 첨부 → 작업 공간에서 `gh api …/releases/assets/{id}`로 받음(1.27GB에 약 6분).
 - 메인 지도(index.html)·old.html·bld.html이 같은 bld/ 파일을 쓴다. GitHub 저장소에 커밋(파일 하나 100MB 미만).
 
 ## I. 도로 (반기: 1월·7월, PC 필요)
